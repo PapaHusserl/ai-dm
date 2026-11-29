@@ -22,7 +22,15 @@ from ai_dm.state.relations import (
     WARM_KINDS,
     NpcEvent,
 )
-from ai_dm.state.world import NPC, Connection, DangerMark, GlobalEvent, Location, TradeProfile
+from ai_dm.state.world import (
+    NPC,
+    Connection,
+    DangerMark,
+    GarrisonEntry,
+    GlobalEvent,
+    Location,
+    TradeProfile,
+)
 
 MASTER_DEATH_CAUSES = ("goal", "hazard")
 # события, которые возникают только из сработавшего триггера (ТЗ 4.1.2)
@@ -230,6 +238,20 @@ def edge_problem(ctx, request, spec, connections):
     return None
 
 
+def garrison_problem(ctx, garrison):
+    # Invalid: неизвестный монстр или число меньше 1; иначе None
+    for entry in garrison:
+        if not ctx.registry.has("monster", entry.monster_id):
+            return Invalid(
+                code="unknown_monster",
+                message=f"нет монстра {entry.monster_id!r}"
+                + allowed(ctx.registry.narrator_monster_ids()),
+            )
+        if entry.count < 1:
+            return Invalid(code="bad_amount", message="в гарнизоне не меньше одного существа")
+    return None
+
+
 def location_create(ctx, request):
     world = ctx.bundle.world
     if request.parent_id is not None and request.parent_id not in world.locations:
@@ -264,10 +286,14 @@ def location_create(ctx, request):
                 to=spec.to, distance_m=spec.distance_m, kind=spec.kind, needs_transport=needs
             )
         )
+    problem = garrison_problem(ctx, request.garrison)
+    if problem is not None:
+        return problem
     location = Location(
         id=request.id, name=request.name, parent_id=request.parent_id,
         description=request.description or "", connections=connections,
         hostile=request.hostile, origin="ai",
+        garrison=[GarrisonEntry(monster_id=e.monster_id, count=e.count) for e in request.garrison],
     )
     conflicts = uniqueness.check_location(world, location, ctx.bundle.heroes)
     if conflicts:

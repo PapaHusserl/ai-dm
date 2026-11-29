@@ -6,6 +6,7 @@
 # героя), в сообщении (messages[0]) с пометкой «скрыто»; в system секретов нет (кэш-префикс).
 import json
 
+import pytest
 from master_kit import make_bundle, make_ctx
 
 from ai_dm.master.prompt import PromptBuilder
@@ -241,6 +242,68 @@ def test_state_traps_block_entries_have_exact_keys_and_values(registry, cfg):
 def test_state_traps_block_is_empty_without_hidden(registry, cfg):
     data = data_of(build(make_ctx(registry, cfg, bundle=make_bundle(registry))))
     assert not data.get("traps")
+
+
+# шаг 262, П4: блок ambush в state_data -- гарнизон засады в локации героя; незамеченная с «скрыто»,
+# числа Скрытности нет; сыгранная засада (played) -- блока нет (Р36 = 2).
+
+def bundle_with_ambush(registry, *, noticed=False, played=False, ambush=True):
+    from ai_dm.state.world import Ambush, GarrisonEntry, Hidden
+
+    bundle = make_bundle(registry)
+    place = bundle.world.locations["vale"]
+    place.garrison = [GarrisonEntry(monster_id="goblin_warrior", count=3)]
+    place.hidden = Hidden(
+        level=1,
+        ambush=Ambush(stealth=17, noticed=noticed, played=played) if ambush else None,
+    )
+    return bundle
+
+
+def ambush_block(registry, cfg, **kwargs):
+    bundle = bundle_with_ambush(registry, **kwargs)
+    return data_of(build(make_ctx(registry, cfg, bundle=bundle))).get("ambush")
+
+
+def test_state_ambush_block_lists_garrison_with_registry_name_and_count(registry, cfg):
+    block = ambush_block(registry, cfg)
+    assert block["garrison"] == [{
+        "monster_id": "goblin_warrior",
+        "name": registry.get("monster", "goblin_warrior").name,
+        "count": 3,
+    }]
+
+
+def test_state_ambush_block_unnoticed_is_marked_hidden(registry, cfg):
+    block = ambush_block(registry, cfg)
+    assert block["noticed"] is False
+    assert block["note"].startswith("скрыто")
+
+
+def test_state_ambush_block_has_no_stealth_number(registry, cfg):
+    block = ambush_block(registry, cfg)
+    assert "stealth" not in block
+    assert "17" not in json.dumps(block, ensure_ascii=False)
+
+
+def test_state_ambush_block_noticed_has_no_note(registry, cfg):
+    block = ambush_block(registry, cfg, noticed=True)
+    assert block["noticed"] is True
+    assert "note" not in block
+
+
+def test_state_ambush_block_is_absent_without_hidden(registry, cfg):
+    data = data_of(build(make_ctx(registry, cfg, bundle=make_bundle(registry))))
+    assert "ambush" not in data
+
+
+def test_state_ambush_block_is_absent_when_hidden_has_no_ambush(registry, cfg):
+    assert ambush_block(registry, cfg, ambush=False) is None
+
+
+@pytest.mark.parametrize("noticed", [False, True])
+def test_state_ambush_block_is_absent_when_played(registry, cfg, noticed):
+    assert ambush_block(registry, cfg, noticed=noticed, played=True) is None
 
 
 def test_state_traps_block_skips_other_locations(registry, cfg):

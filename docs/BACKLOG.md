@@ -2506,3 +2506,20 @@ mutmut П3 шага 262 (`make mutate-diff`): 132 на старых строка
 `protocol.handlers.resources:travel` (3: те же, что в 392), `rules.damage:hazard_dice` (1); timeout
 `rules.hidden:is_hostile_8`, `roll_traps_45` (как в П2). Список — вывод `make mutate-diff` по FUNCS П3
 (docs/plan-262.md, «Файлы», функции для mutmut).
+
+## 398. Гарнизон в паке, который создаёт рассказчик
+status: idea
+priority: low
+updated: 2026-11-29
+
+`PackLocation.garrison` нет ни в «Файлах» П4 шага 262, ни в коде, хотя `hostile` там есть: рассказчик, создавая
+пак, не может задать гарнизон. Побочное папы — docs/plan-262.md, «Правки по ревью», «П4, отступление кабана».
+
+## 399. Выжившие мутанты на старых строках — 262 П4
+status: idea
+priority: low
+updated: 2026-11-29
+
+mutmut П4 шага 262 (`make mutate-diff`): 69 на старых строках — `protocol.handlers.combat:start_combat` (53),
+`protocol.handlers.world:location_create` (15), `master.prompt:PromptBuilder.state_data` (1). Список — вывод
+`make mutate-diff` по FUNCS П4 (docs/plan-262.md, «Тесты» и «Правки по ревью», списки mutmut П4).

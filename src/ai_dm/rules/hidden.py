@@ -1,5 +1,7 @@
-from ai_dm.rules.derived import passive_perception
-from ai_dm.state.world import Hidden, PlacedTrap
+from ai_dm.rules.derived import ability_modifier, passive_perception
+from ai_dm.rules.roll_pipeline import RollRequest, roll
+from ai_dm.state.creature import CreatureState
+from ai_dm.state.world import Ambush, Hidden, PlacedTrap
 
 # source состояния, наложенного ловушкой: trap:<id реестра>
 TRAP_SOURCE = "trap:"
@@ -52,13 +54,50 @@ def notice_traps(ctx, traps) -> None:
             trap.state = "found"
 
 
+def stealth_bonus(registry, garrison) -> int:
+    # худший бонус Скрытности в отряде: из данных монстра, нет ключа -- модификатор Ловкости
+    bonuses = []
+    for entry in garrison:
+        monster = registry.get("monster", entry.monster_id)
+        bonuses.append(monster.skills.get("stealth", ability_modifier(monster.abilities["dex"])))
+    return min(bonuses)
+
+
+def ambush_noticed(ctx, stealth) -> bool:
+    # итог Скрытности -- СЛ для пассивной Внимательности героя; равенство -- замечена
+    return passive_perception(ctx.hero, ctx.registry) >= stealth
+
+
+def place_ambush(ctx, location) -> Ambush | None:
+    # один бросок Скрытности на отряд гарнизона; пустой гарнизон -- нет засады
+    if not location.garrison:
+        return None
+    request = RollRequest(
+        kind="check", actor=CreatureState(hp_current=1, hp_max=1), ability="dex", skill="stealth",
+        bonus=stealth_bonus(ctx.registry, location.garrison),
+        now_s=ctx.bundle.world.clock.now_s,
+    )
+    result = roll(request, ctx.rng, ctx.registry)
+    ctx.add_roll(result, engine=True)
+    return Ambush(stealth=result.total, noticed=ambush_noticed(ctx, result.total))
+
+
+def mark_played(location, enemies) -> None:
+    # засада сыграна: среди врагов боя есть монстр гарнизона
+    if location.hidden is None or location.hidden.ambush is None:
+        return
+    members = {entry.monster_id for entry in location.garrison}
+    if any(spec.monster_id in members for spec in enemies):
+        location.hidden.ambush.played = True
+
+
 def place(ctx, location) -> None:
     # расстановка: ловушки пака ровно как заданы, иначе бросок по таблице
     level = ctx.hero.sheet.level
     ids = location.traps or roll_traps(ctx, level)
     traps = [PlacedTrap(id=f"t{n}", trap_id=trap_id) for n, trap_id in enumerate(ids, 1)]
     notice_traps(ctx, traps)
-    location.hidden = Hidden(level=level, traps=traps)
+    location.hidden = Hidden(level=level, traps=traps, ambush=place_ambush(ctx, location))
 
 
 def origin_of(world, hero) -> str | None:

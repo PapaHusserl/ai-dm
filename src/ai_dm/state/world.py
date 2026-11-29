@@ -234,6 +234,8 @@ class Ambush(BaseModel):
     # бросок Скрытности засады (становится СЛ для пассивной Внимательности героя)
     stealth: int
     noticed: bool = False
+    # засада сыграна: бой с гарнизоном был, блок рассказчику убран
+    played: bool = False
 
 
 class Hidden(BaseModel):

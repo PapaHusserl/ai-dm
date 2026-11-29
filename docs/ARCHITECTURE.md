@@ -171,6 +171,7 @@ v17 (М0 П3а, `m0017_v16_to_v17`): `Journey.walked_s` (секунд пройд
 миграция пустая, в сейвах v16 `hero.journey` — `None`.
 v18 (шаг 262 П1, `m0018_v17_to_v18`): `Location.hostile/traps/hidden/garrison`, модели `Hidden`, `PlacedTrap`, `Ambush`,
 `GarrisonEntry`; миграция пустая (см. раздел «Сейв v18»).
+v19 (шаг 262 П4, `m0019_v18_to_v19`): `Ambush.played` (засада сыграна, блок рассказчику убран); миграция пустая.
 
 **Принцип:** persistence никогда не читает файлы старой версии текущими моделями — только сырой
 dict до миграции (поэтому ротация слотов правит `manifest.json` как сырой JSON).
@@ -1299,4 +1300,11 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
 - **Состояние от ловушки**: `Trap.condition_s` (срок), `Trap.escape` (навык и условие освобождения); в сейве —
   `AppliedCondition` с `source="trap:<id>"` и `dc`. `Hidden.entered_from` и страховка в `travel`: уход по пути мимо скрытой
   ловушки её срабатывает (`exit_spring`, путь прерван); опутанному `travel` отказывает (`net_refusal`).
-- Засады — П4.
+- **Засады** (П4): гарнизон задаёт пак или `location_create.garrison`. При первом входе во враждебное место `place_ambush`
+  бросает один к20 Скрытности движка (`engine=True`) с худшим бонусом отряда (`Monster.skills["stealth"]`, нет ключа —
+  модификатор Ловкости) и кладёт `Hidden.ambush = Ambush{stealth, noticed, played}`; замечена, если пассивная
+  Внимательность героя `>=` Скрытности (Р34). `start_combat` от врагов (`initiated_by="enemies"`) при незамеченной и
+  несыгранной засаде застаёт героя врасплох (помеха на инициативу) и ставит `noticed` (один раз, Р35); бой с монстром
+  гарнизона ставит `played` (`hidden.mark_played`). Рассказчику — блок `ambush` в `state_data` (`PromptBuilder.ambush_data`:
+  гарнизон, `noticed`, без числа Скрытности); при `played` блока нет. Сейв v19 добавил `Ambush.played`
+  (`m0019_v18_to_v19`, миграция пустая).

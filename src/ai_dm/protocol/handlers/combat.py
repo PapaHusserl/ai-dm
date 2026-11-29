@@ -9,7 +9,7 @@ from ai_dm.combat.zone_effects import bind_circle
 from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.handlers.world import rejected
 from ai_dm.protocol.hints import allowed, hero_reachable
-from ai_dm.rules import encounter
+from ai_dm.rules import encounter, hidden
 from ai_dm.rules.npc_names import shown_name
 from ai_dm.state.combat import CombatState, Group, Participant, Zone, ZoneFeature
 from ai_dm.state.creature import AppliedCondition, CreatureState
@@ -184,10 +184,16 @@ def start_combat(ctx, request):
             enemies = fitted
         # основание есть: бой без урезания по бюджету
     cut = len(enemies) < len(request.enemies)
+    place = world.locations[hero.location_id]
+    ambush = place.hidden.ambush if place.hidden is not None else None
+    surprised = (
+        request.initiated_by == "enemies" and ambush is not None
+        and not ambush.noticed and not ambush.played
+    )
     participants = [
         Participant(
             ref=hero.id, side="heroes", group_id="party", zone_id=request.hero_zone,
-            controller="external", name=hero.name,
+            controller="external", name=hero.name, surprised=surprised,
         )
     ]
     participants += [make_enemy(ctx, spec) for spec in enemies]
@@ -220,6 +226,10 @@ def start_combat(ctx, request):
         ctx.scene.hero_initiated_combat = True
     result = {"combat_id": state.id}
     log = [f"Бой: врагов {len(enemies)}, зон {len(zones)}"]
+    if surprised:
+        ambush.noticed = True
+        log.append(f"Засада: {hero.name} застигнут врасплох — помеха на инициативу")
+    hidden.mark_played(place, enemies)
     if request.hero_hidden:
         log.append(f"{hero.name} скрыт: первая атака с преимуществом")
     log += [f"{p.name} вступает в бой на стороне {hero.name}" for p in state.participants

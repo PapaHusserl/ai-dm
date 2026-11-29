@@ -147,6 +147,11 @@ class ConnectionSpec(Request):
     needs_transport: bool = Field(False, description="Нужен транспорт (water, air -- сам).")
 
 
+class GarrisonSpec(Request):
+    monster_id: str = Field(description="Id монстра из реестра.")
+    count: int = Field(description="Сколько таких существ в гарнизоне; не меньше 1.")
+
+
 # запросы мастера (ТЗ 2.1)
 
 POSITION_DESCRIPTION = (
@@ -653,6 +658,10 @@ class LocationCreate(Request):
     hostile: bool = Field(
         False, description="Враждебное место (логово, руины, подземелье): движок сам расставит "
         "ловушки при первом входе; false = обычное место."
+    )
+    garrison: list[GarrisonSpec] = Field(
+        [], description="Засада: кто ждёт героя здесь; работает только во враждебном месте; "
+        "monster_id — из реестра монстров; пусто = нет."
     )
     NEUTRAL: ClassVar[dict] = {"parent_id": "", "description": ""}
 

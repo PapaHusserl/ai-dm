@@ -85,7 +85,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # rules 14291, tools 13314; 27390 -> 27640).
 # 262 П3: запросы trap_search, trap_disarm, trap_trigger, trap_escape и их абзац в «Ловушки»
 # (замер 28309: rules 14419, tools 13890; 27640 -> 28340).
-STATIC_MAX = 28340
+# 262 П4: абзац «Засады» в narrator_rules.md и поле garrison у location_create (замер 28654:
+# rules 14580, tools 14074; 28340 -> 28690).
+STATIC_MAX = 28690
 
 MODES = sorted(MODE_TOOLS)
 

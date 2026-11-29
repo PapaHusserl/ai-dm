@@ -11,7 +11,6 @@ import pytest
 
 from ai_dm.persistence.migrations import CURRENT_SCHEMA_VERSION, MIGRATIONS, SaveTooNew, migrate
 from ai_dm.persistence.migrations.m0018_v17_to_v18 import migrate_v17_to_v18
-from ai_dm.state.save import SaveBundle
 from ai_dm.state.world import Location
 
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
@@ -90,10 +89,6 @@ def test_location_without_new_keys_gets_defaults():
 
 def test_v18_fingerprint_file_exists():
     assert (SCHEMA_DIR / "save_v18.schema.json").is_file()
-
-
-def test_v18_fingerprint_equals_current_schema():
-    assert load_schema(18) == json.loads(json.dumps(SaveBundle.model_json_schema()))
 
 
 def test_v18_location_has_new_fields():

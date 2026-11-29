@@ -668,6 +668,27 @@ class PromptBuilder:
             items.append(item)
         return items
 
+    def ambush_data(self, ctx, location_id):
+        # засада локации героя: гарнизон и замеченность, числа Скрытности нет; сыгранная -- {}
+        place = ctx.bundle.world.locations.get(location_id)
+        if place is None or place.hidden is None or place.hidden.ambush is None:
+            return {}
+        ambush = place.hidden.ambush
+        if ambush.played:
+            return {}
+        garrison = [
+            {
+                "monster_id": e.monster_id,
+                "name": ctx.registry.get("monster", e.monster_id).name,
+                "count": e.count,
+            }
+            for e in place.garrison
+        ]
+        data = {"garrison": garrison, "noticed": ambush.noticed}
+        if not ambush.noticed:
+            data["note"] = "скрыто: играй с учётом, не раскрывай; бой начни сам, герой застигнут"
+        return data
+
     def state_data(self, ctx, user_input, context_plan):
         world = ctx.bundle.world
         session = ctx.bundle.session
@@ -780,6 +801,9 @@ class PromptBuilder:
         traps = self.traps_data(ctx, hero.location_id)
         if traps:
             data["traps"] = traps
+        ambush = self.ambush_data(ctx, hero.location_id)
+        if ambush:
+            data["ambush"] = ambush
         if hero.journey is not None:
             data["journey"] = journey_data(world, hero, ctx.cfg)
         data.update(absent_data(ctx, user_input))
