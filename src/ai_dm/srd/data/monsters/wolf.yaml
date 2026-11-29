@@ -5,6 +5,8 @@ license: CC-BY-4.0
 size: medium
 creature_type: beast
 speed_ft: 40
+skills:
+  stealth: 4
 ac: 12
 hp: 11
 hp_dice: 2d8+2

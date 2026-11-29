@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import field_validator, model_validator
 
-from ai_dm.content.models.common import ABILITIES, Ability, ContentModel, ContentObject
+from ai_dm.content.models.common import ABILITIES, Ability, ContentModel, ContentObject, Skill
 
 
 class HitRider(ContentModel):
@@ -92,6 +92,8 @@ class Monster(ContentObject):
     armor: str | None = None
     shield: str | None = None
     death_burst: DeathBurst | None = None
+    # готовый бонус навыка из блока монстра (Open5e srd-2024); нет ключа -- нет бонуса
+    skills: dict[Skill, int] = {}
 
     @field_validator("abilities")
     @classmethod

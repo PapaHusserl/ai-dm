@@ -5,6 +5,8 @@ license: CC-BY-4.0
 size: small
 creature_type: fey
 speed_ft: 30
+skills:
+  stealth: 6
 ac: 15
 hp: 10
 hp_dice: 3d6

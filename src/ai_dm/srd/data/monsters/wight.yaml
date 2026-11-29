@@ -5,6 +5,8 @@ license: CC-BY-4.0
 size: medium
 creature_type: undead
 speed_ft: 30
+skills:
+  stealth: 4
 ac: 14
 hp: 82
 hp_dice: 11d8+33

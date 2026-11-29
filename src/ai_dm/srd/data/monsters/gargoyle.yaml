@@ -6,6 +6,8 @@ size: medium
 creature_type: elemental
 speed_ft: 30
 fly_ft: 60
+skills:
+  stealth: 4
 ac: 15
 hp: 67
 hp_dice: 9d8+27

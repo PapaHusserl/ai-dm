@@ -6,6 +6,8 @@ size: small
 creature_type: elemental
 speed_ft: 30
 fly_ft: 30
+skills:
+  stealth: 2
 ac: 10
 hp: 17
 hp_dice: 5d6

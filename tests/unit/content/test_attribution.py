@@ -16,6 +16,14 @@ def test_attribution_has_a_monsters_section():
     assert "Монстры" in ATTRIBUTION.read_text(encoding="utf-8")
 
 
+def test_monsters_section_names_the_stealth_source_and_unchecked_pdf():
+    # шаг 262, П3а, решение 25: Скрытность монстров -- Open5e API v2, srd-2024; с PDF не сверена
+    text = ATTRIBUTION.read_text(encoding="utf-8")
+    section = text.split("## Монстры (К7д)", 1)[1].split("\n## ", 1)[0]
+    bullet = section[section.index("Скрытност"):].split("\n- ", 1)[0]
+    assert "Open5e" in bullet and "srd-2024" in bullet and "с PDF не сверено" in bullet
+
+
 def test_readme_links_the_attribution():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "src/ai_dm/srd/data/ATTRIBUTION.md" in readme
