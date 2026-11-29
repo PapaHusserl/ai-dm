@@ -265,7 +265,7 @@ def test_explore_set_is_visible_minus_combat_only_tools():
 def test_explore_set_cannot_create_or_remove_traps():
     # шаг 262, П2: ловушки ставит и убирает только движок; рассказчику -- поиск, обезвреживание,
     # запуск
-    allowed = {"trap_search", "trap_disarm", "trap_trigger"}
+    allowed = {"trap_search", "trap_disarm", "trap_trigger", "trap_escape"}
     assert [n for n in names_of("explore") if "trap" in n and n not in allowed] == []
 
 
@@ -285,9 +285,9 @@ def test_unknown_mode_is_error():
         tool_set("flying")
 
 
-def test_visible_set_has_40_tools_from_plan():
+def test_visible_set_has_44_tools_from_plan():
     names = [t["name"] for t in tool_defs(VISIBLE_TYPES)]
-    assert len(names) == 40
+    assert len(names) == 44
     assert names == sorted(VISIBLE_TYPES)
     assert "npc_action" not in names
     for hidden in HIDDEN_TYPES:

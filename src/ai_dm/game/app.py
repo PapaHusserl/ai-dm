@@ -11,6 +11,7 @@ from ai_dm.core.rng import Rng
 from ai_dm.game import tone
 from ai_dm.game.boundary import boundary_lines
 from ai_dm.game.commands import COMMANDS
+from ai_dm.game.inv_actions import HERO_DEAD
 from ai_dm.game.models import (
     check_model,
     model_options,
@@ -257,7 +258,7 @@ class GameApp:
         self.pending = None
         if turn.hero_dead:
             self.pending = "hero_dead"
-            lines.append("Герой погиб. Можно загрузить последнее сохранение.")
+            lines.append(HERO_DEAD)
         elif can_level_up(hero_of(self.bundle), self.registry):
             self.pending = "level_up"
             hero = hero_of(self.bundle)

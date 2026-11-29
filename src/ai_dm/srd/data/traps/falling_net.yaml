@@ -17,4 +17,7 @@ save:
   ability: dex
   dc: [10, 12, 14, 16]
 condition: restrained
+escape:
+  skill: athletics
+  dc: [10, 12, 14, 16]
 resets: false

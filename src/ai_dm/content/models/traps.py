@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 
 from ai_dm.content.models.common import Ability, ContentModel, ContentObject, Skill
 
@@ -26,13 +26,16 @@ class TrapDisarm(ContentModel):
     skill: Skill | None = None
     dc: int | None = None
 
+    @model_validator(mode="after")
+    def check_skill_with_dc(self):
+        if (self.skill is None) != (self.dc is None):
+            raise ValueError("disarm: skill и dc задаются только вместе")
+        return self
 
-class TrapSave(ContentModel):
-    ability: Ability
+
+class DcByBand(ContentModel):
     # СЛ по полосам уровня героя 1-4, 5-10, 11-16, 17-20; один элемент -- на все полосы
     dc: list[int]
-    # при успехе половина урона
-    half: bool = False
 
     @field_validator("dc")
     @classmethod
@@ -40,6 +43,17 @@ class TrapSave(ContentModel):
         if len(value) not in (1, 4):
             raise ValueError("dc: один элемент или четыре (по полосам уровня)")
         return value
+
+
+class TrapSave(DcByBand):
+    ability: Ability
+    # при успехе половина урона
+    half: bool = False
+
+
+class TrapEscape(DcByBand):
+    # освобождение от состояния ловушки проверкой навыка героя
+    skill: Skill
 
 
 class Trap(ContentObject):
@@ -55,6 +69,21 @@ class Trap(ContentObject):
     resets: bool = False
     # тяжесть на отдельных полосах уровня, если она не равна severity
     severity_by_level: dict[str, Severity] = {}
+    # освобождение от condition (сеть); нет -- состояние держится condition_s секунд
+    escape: TrapEscape | None = None
+    condition_s: int | None = None
+
+    @model_validator(mode="after")
+    def check_deadly_has_save(self):
+        if "deadly" in (self.severity, *self.severity_by_level.values()) and self.save is None:
+            raise ValueError("deadly без save: смертельный урон только после провала спасброска")
+        return self
+
+    @model_validator(mode="after")
+    def check_escape_has_condition(self):
+        if self.escape is not None and self.condition is None:
+            raise ValueError("escape без condition: освобождаться не от чего")
+        return self
 
     @field_validator("severity_by_level")
     @classmethod

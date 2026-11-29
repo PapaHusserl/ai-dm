@@ -238,6 +238,28 @@ def test_repeat_entry_does_not_reroll(registry, cfg):
     assert ctx.rng.draws == draws
 
 
+def road_hero(ctx, temporary):
+    # герой на «дороге» (temporary) или в узле; путь начат из vale
+    from ai_dm.state.hero import Journey
+
+    forest(ctx).temporary = temporary
+    ctx.hero.location_id = "forest"
+    ctx.hero.journey = Journey(to="deep", pace="normal", start_id="vale", from_id="vale")
+    return ctx.hero
+
+
+def test_origin_of_a_hero_on_the_road_is_the_node_he_set_out_from(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    hero = road_hero(ctx, temporary=True)
+    assert hidden.origin_of(ctx.bundle.world, hero) == "vale"
+
+
+def test_origin_of_a_hero_at_a_node_is_his_location(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    hero = road_hero(ctx, temporary=False)
+    assert hidden.origin_of(ctx.bundle.world, hero) == "forest"
+
+
 def test_not_hostile_location_stays_without_hidden(registry, cfg):
     ctx = make_ctx(registry, cfg, D6Rng(d6=[]))
     hidden.enter(ctx, "forest")

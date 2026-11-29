@@ -1903,6 +1903,16 @@ def test_passage_signal_keeps_base_and_appends_found_traps_after_period(registry
     assert found == " заметил ловушки: Падающая сеть. Опиши, как он их заметил."
 
 
+def test_passage_records_departure_place_as_entered_from(registry, cfg):
+    # шаг 262, П3 (ответ папы 5): passage_service пишет Hidden.entered_from -- место отплытия
+    ctx = passage_ctx(registry, cfg)
+    island = ctx.bundle.world.locations["island"]
+    island.hostile = True
+    island.traps = ["falling_net"]
+    ferry(ctx)
+    assert island.hidden.entered_from == "vale"
+
+
 def test_passage_into_peaceful_location_leaves_hidden_empty(registry, cfg):
     ctx = passage_ctx(registry, cfg)
     ferry(ctx)
@@ -1938,6 +1948,74 @@ def test_passage_without_money_is_rejected_and_hero_stays(registry, cfg):
     assert d.status == "rejected"
     assert ctx.hero.location_id == "vale"
     assert dump(ctx) == before
+
+
+# шаг 262, П3, Р33 (п. 54): перевозка опутанного ловушкой героя -- отказ, как у travel
+
+def netted_passage_ctx(registry, cfg, condition):
+    ctx = passage_ctx(registry, cfg)
+    ctx.hero.creature.conditions.append(condition)
+    return ctx
+
+
+def test_passage_refuses_a_hero_netted_by_a_trap(registry, cfg):
+    ctx = netted_passage_ctx(
+        registry, cfg, AppliedCondition(id="restrained", source="trap:falling_net", dc=10)
+    )
+    d = ferry(ctx)
+    assert isinstance(d, Decision)
+    assert d.status == "rejected"
+    assert d.reason == "герой опутан: сначала освободись"
+    assert "Падающая сеть" in d.signal_to_master
+    assert "trap_escape" in d.signal_to_master
+
+
+def test_refused_passage_of_a_netted_hero_changes_nothing(registry, cfg):
+    ctx = netted_passage_ctx(
+        registry, cfg, AppliedCondition(id="restrained", source="trap:falling_net", dc=10)
+    )
+    before = dump(ctx)
+    ferry(ctx)
+    assert ctx.hero.location_id == "vale"
+    assert dump(ctx) == before
+
+
+def test_netted_hero_with_a_wrong_destination_gets_no_passage_not_the_net_refusal(registry, cfg):
+    # порядок как в travel: Invalid о цели раньше отказа опутанному
+    ctx = netted_passage_ctx(
+        registry, cfg, AppliedCondition(id="restrained", source="trap:falling_net", dc=10)
+    )
+    before = dump(ctx)
+    d = ferry_to(ctx, "atlantis")
+    assert isinstance(d, Invalid)
+    assert d.code == "no_passage"
+    assert dump(ctx) == before
+
+
+def test_netted_hero_without_money_gets_the_net_refusal_not_the_money_one(registry, cfg):
+    # причина по состоянию героя раньше цены: проверка опутанности стоит до short_of_money
+    ctx = passage_ctx(registry, cfg, money=0)
+    ctx.hero.creature.conditions.append(
+        AppliedCondition(id="restrained", source="trap:falling_net", dc=10)
+    )
+    before = dump(ctx)
+    d = ferry(ctx)
+    assert d.status == "rejected"
+    assert d.reason == "герой опутан: сначала освободись"
+    assert dump(ctx) == before
+
+
+def test_passage_carries_a_poisoned_hero(registry, cfg):
+    ctx = netted_passage_ctx(
+        registry, cfg, AppliedCondition(id="poisoned", source="trap:poisoned_needle")
+    )
+    assert ferry(ctx).status == "accepted"
+    assert ctx.hero.location_id == "island"
+
+
+def test_passage_carries_a_hero_with_a_foreign_restraint(registry, cfg):
+    ctx = netted_passage_ctx(registry, cfg, AppliedCondition(id="restrained", source="hero"))
+    assert ferry(ctx).status == "accepted"
 
 
 def ferry_to(ctx, destination, qty=1):

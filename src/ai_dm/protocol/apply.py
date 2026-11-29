@@ -11,6 +11,7 @@ from ai_dm.protocol.handlers import (
     services,
     summary,
     trade,
+    traps,
     world,
 )
 from ai_dm.protocol.requests import HERO_MODES, HIDDEN_TYPES, IMPORT_MODE
@@ -26,6 +27,10 @@ HANDLERS = {
     "damage": resources.damage,
     "curse": resources.curse,
     "delayed_condition": pending.delayed_condition,
+    "trap_search": traps.trap_search,
+    "trap_disarm": traps.trap_disarm,
+    "trap_trigger": traps.trap_trigger,
+    "trap_escape": traps.trap_escape,
     "give_item": resources.give_item,
     "give_custom_item": resources.give_custom_item,
     "use_item": resources.use_item,

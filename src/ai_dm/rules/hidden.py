@@ -1,6 +1,9 @@
 from ai_dm.rules.derived import passive_perception
 from ai_dm.state.world import Hidden, PlacedTrap
 
+# source состояния, наложенного ловушкой: trap:<id реестра>
+TRAP_SOURCE = "trap:"
+
 
 def is_hostile(world, location_id) -> bool:
     # метка hostile у самой локации или у предка по parent_id
@@ -58,13 +61,49 @@ def place(ctx, location) -> None:
     location.hidden = Hidden(level=level, traps=traps)
 
 
-def enter(ctx, location_id) -> str:
-    # первый вход героя в локацию; возвращает сигнал рассказчику о найденных ловушках ("" -- нет)
+def origin_of(world, hero) -> str | None:
+    # откуда герой уходит: его место, на «дороге» -- узел, откуда он шёл (нет -- None)
+    if world.locations[hero.location_id].temporary:
+        return hero.journey and hero.journey.from_id or None
+    return hero.location_id
+
+
+def trap_condition(registry, creature):
+    # (состояние, ловушка) первого состояния от ловушки с освобождением или None
+    for condition in creature.conditions:
+        if (condition.source or "").startswith(TRAP_SOURCE) and condition.dc is not None:
+            return condition, registry.get("trap", condition.source[len(TRAP_SOURCE):])
+    return None
+
+
+def spring_on_exit(ctx, route):
+    # страховка: скрытая ловушка «на пути» в месте героя -- первая по id срабатывает, если путь
+    # ведёт не туда, откуда герой пришёл (откуда -- неизвестно: не срабатывает); нет -- None
+    hidden = ctx.bundle.world.locations[ctx.hero.location_id].hidden
+    if hidden is None or hidden.entered_from in (None, route[0][0]):
+        return None
+    return next(
+        (
+            t for t in hidden.traps
+            if t.state == "hidden" and ctx.registry.get("trap", t.trap_id).trigger.kind == "path"
+        ),
+        None,
+    )
+
+
+def enter(ctx, location_id, came_from=None) -> str:
+    # вход героя в локацию (came_from -- откуда); возвращает сигнал рассказчику о найденных при
+    # первом входе ловушках ("" -- нет)
     world = ctx.bundle.world
     location = world.locations[location_id]
-    if location.hidden is not None or not is_hostile(world, location_id):
+    fresh = location.hidden is None and is_hostile(world, location_id)
+    if fresh:
+        place(ctx, location)
+    if location.hidden is None:
         return ""
-    place(ctx, location)
+    location.hidden.entered_from = came_from
+    if not fresh:
+        return ""
     names = [
         ctx.registry.get("trap", t.trap_id).name for t in location.hidden.traps
         if t.state == "found"

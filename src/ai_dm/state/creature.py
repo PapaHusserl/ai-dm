@@ -37,7 +37,8 @@ class AppliedCondition(BaseModel):
     id: str
     source: str | None = None
     expires: Expiry | None = None
-    # СЛ обнаружения скрытого существа (результат Скрытности)
+    # СЛ обнаружения скрытого существа (результат Скрытности); у состояния от ловушки с escape --
+    # СЛ освобождения (source "trap:<id реестра>")
     dc: int | None = None
 
 

@@ -111,14 +111,17 @@ def apply_damage(
     )
 
 
-def hazard_dice(level: int, severity: str, registry) -> str:
-    rows = registry.get("table", "damage_severity").rows
+def hazard_band(level: int) -> str:
     for band in HAZARD_BANDS:
         low, high = band.split("-")
         if int(low) <= level <= int(high):
-            break
-    else:
-        raise ValueError(f"уровень вне 1..20: {level}")
+            return band
+    raise ValueError(f"уровень вне 1..20: {level}")
+
+
+def hazard_dice(level: int, severity: str, registry) -> str:
+    rows = registry.get("table", "damage_severity").rows
+    band = hazard_band(level)
     if f"{band}:{severity}:count" not in rows:
         raise ValueError(f"неизвестная тяжесть: {severity!r}")
     return f"{rows[f'{band}:{severity}:count']}d{rows[f'{band}:{severity}:sides']}"
@@ -126,13 +129,20 @@ def hazard_dice(level: int, severity: str, registry) -> str:
 
 def roll_hazard(
     hero, severity: str, damage_type: str, registry, rng, *,
-    failed_save: bool = False, now_s=None,
+    failed_save: bool = False, now_s=None, level: int | None = None, half: bool = False,
 ) -> HazardResult:
-    dice = hazard_dice(hero.sheet.level, severity, registry)
-    if severity == "deadly" and not failed_save:
+    # level -- уровень для кубов (нет -- уровень героя); half -- спасбросок пройден, урон вдвое
+    dice = hazard_dice(hero.sheet.level if level is None else level, severity, registry)
+    if severity == "deadly" and not (failed_save or half):
         raise HazardError("смертельный урон только после проваленного спасброска")
     rolled = roll_damage_dice(dice, 0, rng)
-    applied = apply_damage(hero, rolled.total, damage_type, registry, now_s=now_s)
+    applied = apply_damage(
+        hero, rolled.total // 2 if half else rolled.total, damage_type, registry, now_s=now_s
+    )
+    if half:
+        applied.notes.insert(
+            0, adjust_note("Спасбросок пройден", None, rolled.total, rolled.total // 2, damage_type)
+        )
     log = RollLogEntry(text=damage_log_text(
         rolled, 0, False, label="Урон (опасность)", damage_type=damage_type
     ))

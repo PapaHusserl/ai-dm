@@ -1292,4 +1292,11 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
   отдельной модели пака нет.
 - **Пак**: `check_pack_refs` проверяет id ловушек и монстров гарнизона по реестру; `merge.fill_location_hidden` в идущем
   мире дозаполняет `hostile/traps/garrison` у непосещённой локации пака (`origin == "pack"`), заполненное не трогает.
-- Расстановка, обнаружение, срабатывание и засады — П2–П4.
+- **Запросы** (`protocol/handlers/traps.py`): `trap_search` (бросок героя без СЛ, находит скрытые ловушки своего навыка),
+  `trap_disarm`, `trap_trigger` (рассказчик запускает ловушку и без проваленного броска), `trap_escape` (освобождение из
+  ловушки). `protocol/handlers/hazard.py`: `spring` (срабатывание: спасбросок, состояние, урон) и общий с `damage` хвост
+  урона `hazard_aftermath`.
+- **Состояние от ловушки**: `Trap.condition_s` (срок), `Trap.escape` (навык и условие освобождения); в сейве —
+  `AppliedCondition` с `source="trap:<id>"` и `dc`. `Hidden.entered_from` и страховка в `travel`: уход по пути мимо скрытой
+  ловушки её срабатывает (`exit_spring`, путь прерван); опутанному `travel` отказывает (`net_refusal`).
+- Засады — П4.

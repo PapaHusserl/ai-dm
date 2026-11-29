@@ -1,5 +1,6 @@
-from ai_dm.game.inv_actions import SELECT_FIRST, finish
+from ai_dm.game.inv_actions import HERO_DEAD, SELECT_FIRST, finish
 from ai_dm.game.scene import hero_of
+from ai_dm.game.sheet_text import fit
 from ai_dm.game.shop_actions import apply_shop, lines_of
 from ai_dm.master.relevance import known_places, nearby_locations, travel_intent
 from ai_dm.protocol.decision import Decision
@@ -141,6 +142,9 @@ def pick(app, arg):
 
 def arrival_note(app, outcome):
     result = outcome.result
+    if "trap_id" in result:
+        # страховка на выходе: герой никуда не пришёл, рассказчику -- сигнал о ловушке
+        return outcome.signal_to_master
     world = app.bundle.world
     name = world.locations[result["location_id"]].name
     note = f"пришёл в «{name}» ({result['seconds']} с"
@@ -187,6 +191,17 @@ def run(app, arg):
     outcome = apply_shop(app, AdvanceTime(type="advance_time", travel_to=target))
     if not isinstance(outcome, Decision):
         return app.reply([outcome.message])
+    if outcome.status == "rejected":
+        return app.reply([outcome.reason])
+    return finish_trip(app, outcome)
+
+
+def finish_trip(app, outcome):
+    if hero_of(app.bundle).status == "dead":
+        # погиб от ловушки на выходе: без автосейва и без хода рассказчика (Р32)
+        app.pending = "hero_dead"
+        return app.reply(fit([*lines_of(outcome), HERO_DEAD], app.settings.app.ui.width))
     # «остаюсь» (путь снят): пометки мастеру нет (решение 116)
-    notes = [] if outcome.result.get("stayed") else [arrival_note(app, outcome)]
+    stayed = outcome.result.get("stayed") and "trap_id" not in outcome.result
+    notes = [] if stayed else [arrival_note(app, outcome)]
     return finish(app, lines_of(outcome), notes)

@@ -315,6 +315,35 @@ class Curse(Request):
     cause: str = Field(description="Источник проклятия одной фразой, до 80 знаков.")
 
 
+class TrapSearch(Request):
+    """Игрок ищет ловушки в месте героя."""
+
+    type: Literal["trap_search"]
+    skill: Literal["perception", "investigation"] = Field(description="Навык поиска.")
+
+
+class TrapDisarm(Request):
+    """Герой обезвреживает найденную ловушку."""
+
+    type: Literal["trap_disarm"]
+    trap_id: str = Field(description="Id из блока traps (t1).")
+
+
+class TrapTrigger(Request):
+    """Герой не заметил ловушку и сделал то, что в её триггере."""
+
+    type: Literal["trap_trigger"]
+    trap_id: str = Field(description="Id из блока traps (t1).")
+    failed_roll_ref: str = Field("", description="roll_ref проваленной проверки; иначе пусто.")
+    NEUTRAL: ClassVar[dict] = {"failed_roll_ref": ""}
+
+
+class TrapEscape(Request):
+    """Герой пробует освободиться от ловушки."""
+
+    type: Literal["trap_escape"]
+
+
 class DelayedCondition(Request):
     """Отложить начало состояния («к утру лихорадка»): игрок не видит его до момента начала."""
 
@@ -1199,6 +1228,10 @@ REQUEST_MODELS = {
     "damage": Damage,
     "curse": Curse,
     "delayed_condition": DelayedCondition,
+    "trap_search": TrapSearch,
+    "trap_disarm": TrapDisarm,
+    "trap_trigger": TrapTrigger,
+    "trap_escape": TrapEscape,
     "give_item": GiveItem,
     "give_custom_item": GiveCustomItem,
     "use_item": UseItem,
@@ -1270,7 +1303,8 @@ VISIBLE_TYPES = tuple(
 
 MasterRequest = Annotated[
     SkillCheck | SavingThrow | StartCombat | PlayerAction | NpcAction | DefeatOutcome | EndCombat
-    | Damage | Curse | DelayedCondition | GiveItem | GiveCustomItem | UseItem | CastSpell
+    | Damage | Curse | DelayedCondition | TrapSearch | TrapDisarm | TrapTrigger | TrapEscape
+    | GiveItem | GiveCustomItem | UseItem | CastSpell
     | TakeItem | Trade | Haggle
     | Service | Gold | AwardXp
     | AdvanceTime | Rest

@@ -266,6 +266,12 @@ def test_hero_death_offers_loading_last_save(registry, tmp_path):
     assert app.bundle.heroes[0].status == "dead"
 
 
+def test_hero_death_in_the_narrators_turn_ends_with_the_death_line(registry, tmp_path):
+    app = make_app(registry, tmp_path, scripted(death_steps()), bundle=doomed_bundle(registry))
+    reply = app.handle("Прыгаю в огонь")
+    assert reply.lines[-1] == "Герой погиб. Можно загрузить последнее сохранение."
+
+
 def test_turn_is_not_played_after_hero_death(registry, tmp_path):
     adapter = scripted(death_steps() + [text_step("Призрак.")])
     app = make_app(registry, tmp_path, adapter, bundle=doomed_bundle(registry))

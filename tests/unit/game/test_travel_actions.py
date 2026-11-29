@@ -3,6 +3,7 @@
 # (cellar, 20 м) и Вейл (vale, 150 м); Старая крипта (old_crypt) -- за подвалом, 15 м от него.
 # Движок тот же, что у travel_to рассказчика: время, спутники, лента «Путь в …»; пометка
 # «пришёл в …» уходит рассказчику префиксом следующего словесного хода.
+import copy
 import sys
 from pathlib import Path
 
@@ -11,17 +12,22 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ui"))
 
 from game_kit import (  # noqa: E402
+    SAVED_AT,
     player_action_input,
     script_then_react,
+    settings,
     start_combat_call,
     tools_step,
 )
+from slots_kit import list_slots  # noqa: E402
 from ui_kit import build_app, state_of, text_app, text_step  # noqa: E402
 
 from ai_dm.game import travel_actions  # noqa: E402
 from ai_dm.game.scene import hero_of  # noqa: E402
+from ai_dm.persistence.store import save_auto  # noqa: E402
 from ai_dm.protocol.decision import Invalid  # noqa: E402
-from ai_dm.state.world import NPC, Connection, Location  # noqa: E402
+from ai_dm.state.creature import AppliedCondition  # noqa: E402
+from ai_dm.state.world import NPC, Connection, Hidden, Location, PlacedTrap  # noqa: E402
 
 PREFIX = "Перед этим герой сам: "
 HERE = "Таверна «Хромой гусь»"
@@ -521,6 +527,178 @@ def test_go_is_refused_in_combat(registry, tmp_path):
     reply = app.handle("/go подвал")
     assert reply.lines == [travel_actions.IN_COMBAT]
     assert location_of(app) == where
+
+
+# шаг 262, П3 (п. 48, 50): опутанного ловушкой герой не идёт
+
+NETTED = "герой опутан: сначала освободись"
+
+
+def netted_app(registry, tmp_path, steps=None):
+    app = make_app(registry, tmp_path, steps)
+    add_place(app, "thicket", "Чаща")
+    hero_of(app.bundle).creature.conditions.append(
+        AppliedCondition(id="restrained", source="trap:falling_net", dc=10)
+    )
+    return app
+
+
+def test_go_netted_by_a_trap_shows_the_refusal_reason_in_one_line(registry, tmp_path):
+    app = netted_app(registry, tmp_path)
+    assert app.handle("/go Чаща").lines == [NETTED]
+
+
+def test_go_netted_by_a_trap_keeps_hero_and_clock_in_place(registry, tmp_path):
+    app = netted_app(registry, tmp_path)
+    start = now_s(app)
+    app.handle("/go Чаща")
+    assert location_of(app) == "lame_goose"
+    assert now_s(app) == start
+
+
+def test_go_netted_by_a_trap_leaves_no_note_for_the_narrator(registry, tmp_path):
+    app = netted_app(registry, tmp_path)
+    app.handle("/go Чаща")
+    assert app.inv_notes == []
+
+
+def trapped_app(registry, tmp_path, steps=None):
+    # на пути из таверны скрытая яма; пришёл герой «из Вейла», не из Чащи
+    app = make_app(registry, tmp_path, steps)
+    add_place(app, "thicket", "Чаща")
+    app.bundle.world.locations["lame_goose"].hidden = Hidden(
+        level=1, traps=[PlacedTrap(id="t1", trap_id="hidden_pit", state="hidden")],
+        entered_from="vale",
+    )
+    return app
+
+
+def test_go_with_a_hidden_trap_on_the_way_shows_the_spring_and_the_cut_lines(registry, tmp_path):
+    app = trapped_app(registry, tmp_path)
+    lines = app.handle("/go Чаща").lines
+    assert any(line.startswith("Сработала ловушка: Скрытая яма") for line in lines)
+    assert f"Путь к «Чаща» прерван: остаёшься в «{HERE}»" in lines
+    assert location_of(app) == "lame_goose"
+
+
+# Р32 (п. 53): гибель героя от ловушки на /go -- строка и меню сразу, без рассказчика и автосейва
+
+DEATH_LINE = "Герой погиб. Можно загрузить последнее сохранение."
+
+
+def doomed_app(registry, tmp_path, steps=None, saved=False):
+    # герой с 1 HP: яма (2d10) убивает сразу, без спасбросков от смерти
+    app = text_app(registry, tmp_path, steps or [text_step()], hp=1)
+    add_place(app, "thicket", "Чаща")
+    app.bundle.world.locations["lame_goose"].hidden = Hidden(
+        level=1, traps=[PlacedTrap(id="t1", trap_id="hidden_pit", state="hidden")],
+        entered_from="vale",
+    )
+    if saved:
+        save_auto(tmp_path, copy.deepcopy(app.bundle), saved_at=SAVED_AT, cfg=settings().rules)
+    return app
+
+
+def test_go_killed_by_a_hidden_trap_offers_the_death_menu(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    reply = app.handle("/go Чаща")
+    assert hero_of(app.bundle).status == "dead"
+    assert reply.pending == "hero_dead"
+    assert app.pending == "hero_dead"
+    assert reply.menu == ["load_last_save", "quit"]
+
+
+def test_go_killed_by_a_hidden_trap_shows_the_lines_in_order(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    name = hero_of(app.bundle).name
+    lines = app.handle("/go Чаща").lines
+    spring = next(
+        i for i, line in enumerate(lines) if line.startswith("Сработала ловушка: Скрытая яма")
+    )
+    assert lines.index(f"{name} погиб") > spring
+    cut = lines.index(f"Путь к «Чаща» прерван: остаёшься в «{HERE}»")
+    assert cut > lines.index(f"{name} погиб")
+    assert lines[-1] == DEATH_LINE
+
+
+def test_go_killed_by_a_hidden_trap_leaves_no_note_for_the_narrator(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    app.handle("/go Чаща")
+    assert app.inv_notes == []
+
+
+def test_go_killed_by_a_hidden_trap_keeps_the_auto_slot_with_the_living_hero(registry, tmp_path):
+    app = doomed_app(registry, tmp_path, saved=True)
+    app.handle("/go Чаща")
+    reply = app.choose("load_last_save")
+    assert app.bundle.heroes[0].status == "active"
+    assert reply.pending is None
+    assert app.pending is None
+
+
+def test_go_killed_by_a_hidden_trap_without_a_save_writes_no_auto_slot(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    app.handle("/go Чаща")
+    reply = app.choose("load_last_save")
+    assert "нет сохранений" in "\n".join(reply.lines)
+    assert reply.pending == "hero_dead"
+
+
+def test_go_after_the_trap_death_asks_for_the_menu_choice(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    app.handle("/go Чаща")
+    assert app.handle("/go Чаща").lines == ["Сначала нужно сделать выбор в меню."]
+
+
+def test_save_after_the_trap_death_is_refused(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    app.handle("/go Чаща")
+    assert app.handle("/save").lines == [
+        "Герой погиб: сохранять нельзя. Загрузите последнее сохранение."
+    ]
+
+
+def test_go_with_a_trap_and_a_living_hero_autosaves_and_leaves_a_note(registry, tmp_path):
+    # сторож условия: гибель -- единственная причина не звать finish
+    app = trapped_app(registry, tmp_path)
+    reply = app.handle("/go Чаща")
+    assert reply.pending is None
+    assert len(app.inv_notes) == 1
+    assert list_slots(tmp_path, app.bundle.world.world_id)
+
+
+def test_text_intent_killed_by_a_hidden_trap_offers_the_death_menu(registry, tmp_path):
+    app = doomed_app(registry, tmp_path, [text_step("Яма.")], saved=True)
+    reply = app.handle("Иду в Чащу")
+    assert reply.pending == "hero_dead"
+    assert reply.menu == ["load_last_save", "quit"]
+    app.choose("load_last_save")
+    assert app.bundle.heroes[0].status == "active"
+
+
+def test_go_with_a_hidden_trap_on_the_way_leaves_a_note_naming_the_trap(registry, tmp_path):
+    app = trapped_app(registry, tmp_path)
+    app.handle("/go Чаща")
+    assert len(app.inv_notes) == 1
+    assert "Скрытая яма" in app.inv_notes[0]
+    assert "пришёл в" not in app.inv_notes[0]
+
+
+def test_text_intent_with_a_hidden_trap_on_the_way_leaves_a_note_naming_the_trap(
+    registry, tmp_path
+):
+    app = trapped_app(registry, tmp_path)
+    travel_actions.go_by_text(app, "Иду в Чащу")
+    assert len(app.inv_notes) == 1
+    assert "Скрытая яма" in app.inv_notes[0]
+    assert not any("пришёл в" in note for note in app.inv_notes)
+
+
+def test_text_intent_netted_by_a_trap_does_not_move(registry, tmp_path):
+    app = netted_app(registry, tmp_path)
+    assert travel_actions.go_by_text(app, "Иду в Чащу") == []
+    assert location_of(app) == "lame_goose"
+    assert app.inv_notes == []
 
 
 # Л1 П2: «иду в X» в тексте игрока (go_by_text через app.handle)

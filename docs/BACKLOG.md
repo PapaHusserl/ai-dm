@@ -2459,3 +2459,50 @@ updated: 2026-11-26
 mutmut П2 шага 262 (`make mutate-diff`): 18 выживших на старых строках
 `protocol.handlers.world:location_create` (15) и `protocol.handlers.resources:travel` (3: mutmut_13, 14, 167).
 Список — вывод `make mutate-diff` по FUNCS П2 (docs/plan-262.md, «Партии» п. 2).
+
+## 393. Один запрос ловушек вместо четырёх — экономия входа
+status: idea
+priority: low
+updated: 2026-11-27
+
+Четыре запроса `trap_search`, `trap_disarm`, `trap_trigger`, `trap_escape` (262 П3) дали +576 токенов схем
+в explore. Один запрос с полем действия был бы короче — на сколько, не проверено. Источник — папа, разбор
+отступлений кабана П3 (docs/plan-262.md, «Правки по ревью», «П3, отступления кабана», побочное 2).
+
+## 394. `go_by_text` при «остаюсь» кладёт пометку «пришёл в … (0 с)»
+status: idea
+priority: low
+updated: 2026-11-27
+
+`game/travel_actions.py` `go_by_text`: при обычном «остаюсь» (`stayed`) рассказчику уходит пометка «пришёл в «…»
+(0 с)». Старый код; достижимость не проверена. Источник — папа, 262 П3 (docs/plan-262.md, «Правки по ревью»,
+«П3, отступления кабана», побочное 3).
+
+## 395. «Сохранить и выйти» после ошибки хода может записать auto с мёртвым героем
+status: idea
+priority: low
+updated: 2026-11-27
+
+`go_by_text` меняет `app.bundle` до хода рассказчика. Если ход упал в меню ошибки, а герой погиб от ловушки,
+«сохранить и выйти» (`game/app.py:455`) запишет слот `auto` с мёртвым героем. Достижимость не проверена.
+Источник — папа, 262 П3 (docs/plan-262.md, «Правки по ревью», «П3, два отступления кабана по п. 8», побочное 1).
+
+## 396. Pilot-тест `test_footer_is_shown_and_has_no_latin` упал под нагрузкой в `make cov`
+status: idea
+priority: low
+updated: 2026-11-27
+
+`tests/unit/ui/tui/test_tui_russian.py:63` — `assert any("а" <= ch.lower() <= "я" for ch in text)` → False в
+`make cov` 262 П3 (2026-11-27, 1 failed из 27344, под фоновой нагрузкой); отдельно — 1 passed. Код ui в П3 не
+менялся. Причина не установлена; родня — BACKLOG 216, 226, 278, 294.
+
+## 397. Выжившие мутанты на старых строках — 262 П3
+status: idea
+priority: low
+updated: 2026-11-28
+
+mutmut П3 шага 262 (`make mutate-diff`): 132 на старых строках — `content.loader:check_refs` (104),
+`protocol.handlers.resources:damage` (11), `game.app:GameApp.after_turn` (6), `rules.damage:roll_hazard` (5),
+`protocol.handlers.resources:travel` (3: те же, что в 392), `rules.damage:hazard_dice` (1); timeout
+`rules.hidden:is_hostile_8`, `roll_traps_45` (как в П2). Список — вывод `make mutate-diff` по FUNCS П3
+(docs/plan-262.md, «Файлы», функции для mutmut).

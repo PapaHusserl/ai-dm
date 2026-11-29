@@ -17,6 +17,7 @@ DROPPED = ("title", "default", "$defs")
 MODE_TOOLS = {
     "explore": (
         "skill_check", "saving_throw", "start_combat", "damage", "curse", "delayed_condition",
+        "trap_search", "trap_disarm", "trap_trigger", "trap_escape",
         "give_item", "give_custom_item", "use_item", "cast_spell", "take_item", "trade", "haggle",
         "service", "gold", "award_xp", "advance_time", "rest", "set_flag", "npc_create",
         "location_create", "npc_update", "favor_change", "pray", "change_deity", "companion_update",

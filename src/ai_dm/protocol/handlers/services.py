@@ -1,7 +1,7 @@
 from ai_dm.core.dice import roll_dice
 from ai_dm.core.events import DomainEvent
 from ai_dm.protocol.decision import Decision, Invalid
-from ai_dm.protocol.handlers.resources import concentration_note
+from ai_dm.protocol.handlers.resources import concentration_note, net_refusal
 from ai_dm.protocol.handlers.service_extras import add_signal, boon_and_risks, remember_deal
 from ai_dm.protocol.handlers.service_pay import (
     affordable_qty,
@@ -155,12 +155,16 @@ def passage_service(ctx, request, npc, kind, unit):
             code="no_passage",
             message=f"{npc.name} не везёт в это место" + allowed(targets),
         )
+    held = net_refusal(ctx)
+    if held is not None:
+        return held
     if hero.money_cp < unit:
         return short_of_money(ctx, kind.name, unit)
     money.spend_money(hero, unit)
     service_rules.remember_ferry_home(world, npc)
     home = world.flags[f"{service_rules.FERRY_HOME_FLAG}:{npc.id}"]
     world.clock.advance(time_ops.edge_seconds(edge.distance_m, edge.kind, "normal", ctx.cfg))
+    origin = hidden_rules.origin_of(world, hero)
     hero.location_id = request.destination
     companions = []
     for companion in world.npcs.values():
@@ -189,7 +193,7 @@ def passage_service(ctx, request, npc, kind, unit):
     )
     if returned:
         signal += "; " + service_rules.returned_signal(world, returned)
-    found = hidden_rules.enter(ctx, request.destination)
+    found = hidden_rules.enter(ctx, request.destination, origin)
     if found:
         signal += ". " + found
     return Decision(status="accepted", result=result, log=log, signal_to_master=signal)

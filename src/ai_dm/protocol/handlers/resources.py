@@ -7,6 +7,7 @@ from ai_dm.core.duration import Duration
 from ai_dm.core.events import DomainEvent
 from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.handlers import trade_pick
+from ai_dm.protocol.handlers.hazard import hazard_aftermath, spring
 from ai_dm.protocol.handlers.loot_gear import gold_loot
 from ai_dm.protocol.handlers.utility_spells import (
     apply_condition,
@@ -22,7 +23,6 @@ from ai_dm.protocol.hints import allowed, hero_reachable, item_ids
 from ai_dm.rules import (
     arcane_recovery,
     custom_items,
-    divine,
     loot,
     money,
     rests,
@@ -38,7 +38,6 @@ from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.cast_checks import default_cast_check_registry
 from ai_dm.rules.creatures import purge_expired
 from ai_dm.rules.damage import roll_hazard
-from ai_dm.rules.death_saves import after_damage, is_stable, resolve_out_of_combat
 from ai_dm.rules.derived import clock_text, hero_feature_ids
 from ai_dm.rules.healing import expire_max_hp, heal
 from ai_dm.rules.inventory import (
@@ -78,7 +77,6 @@ from ai_dm.rules.spellcasting import (
 )
 from ai_dm.state.creature import ActiveEffect, AppliedCondition, Expiry
 from ai_dm.state.hero import InventoryEntry, Journey
-from ai_dm.state.memory import add_entry
 from ai_dm.state.world import CustomItem
 
 PREY_FEATURE = "hunters_prey"
@@ -168,45 +166,8 @@ def damage(ctx, request):
         hero, severity, request.damage_type, ctx.registry, ctx.rng,
         failed_save=(severity == "deadly"), now_s=now_s,
     )
-    log = [hazard.log.text] + hazard.damage.notes
-
-    def intervene(target):
-        # божественное вмешательство (+9) вместо смерти героя
-        chapter = ctx.bundle.session.current_chapter
-        chapter_id = "" if chapter is None else chapter.id
-        scene = ctx.scene
-        scene_id = "" if scene is None else scene.id
-        return divine.try_intervention(
-            target, ctx.bundle.world, ctx.rng, ctx.cfg, chapter_id, scene_id
-        )
-
-    after = after_damage(hero, hazard.damage, cause="hazard", now_s=now_s, intervene=intervene)
-    if after in ("down", "failure"):
-        if after == "down":
-            log.append(f"{hero.name} падает без сознания")
-        else:
-            log.append(f"{hero.name} получает урон лёжа: провал спасброска от смерти")
-        after, save_logs = resolve_out_of_combat(
-            hero, ctx.registry, ctx.rng, now_s=now_s, cause="hazard", intervene=intervene
-        )
-        log += save_logs
-        log.append(f"Спасброски от смерти вне боя: {after}")
-    if after == "saved":
-        god = ctx.bundle.world.pantheon[hero.divine.intervention_god]
-        log.append(f"{god.name} вмешивается и спасает {hero.name}: 1 HP, бог ждёт услугу")
-        add_entry(
-            ctx.bundle, "favor", f"{god.name} спас {hero.name} от смерти", [hero.id, god.id]
-        )
-    if hero.status == "dead":
-        event = DomainEvent(type="hero_died", data={"id": hero.id, "cause": "hazard", "by": None})
-        apply_events(ctx.bundle.world, [event])
-        ctx.events.append(event)
-        log.append(f"{hero.name} погиб")
-        hero_status = "dead"
-    elif is_stable(hero.creature):
-        hero_status = "stable"
-    else:
-        hero_status = "alive"
+    tail, hero_status, after = hazard_aftermath(ctx, hazard)
+    log = [hazard.log.text] + hazard.damage.notes + tail
     result = {
         "damage": hazard.damage.final, "hp": hero.creature.hp_current, "severity": severity,
         "hero_status": hero_status, "death_saves": after,
@@ -1512,6 +1473,42 @@ def travel_line(ctx, target, seconds, path, leg, goal=None):
     return line, None
 
 
+def net_refusal(ctx):
+    # герой опутан ловушкой, и освободиться можно: путь закрыт, «остаться» (stay_decision) раньше
+    net = hidden_rules.trap_condition(ctx.registry, ctx.hero.creature)
+    if net is None:
+        return None
+    return rejected(
+        "герой опутан: сначала освободись",
+        f"Герой опутан ловушкой «{net[1].name}» и не может уйти: освобождение — trap_escape. "
+        "Опиши по факту.",
+    )
+
+
+def exit_spring(ctx, request, route):
+    # страховка на выходе: срабатывает скрытая ловушка «на пути», путь прерван, часы стоят
+    placed = hidden_rules.spring_on_exit(ctx, route)
+    if placed is None:
+        return None
+    hero = ctx.hero
+    world = ctx.bundle.world
+    here = world.locations[hero.location_id]
+    log, data = spring(ctx, here, placed)
+    goal = world.locations[request.travel_to].name
+    end_journey(world, hero)
+    log.append(f"Путь к «{goal}» прерван: остаёшься в «{here.name}»")
+    result = {
+        "seconds": 0, "now_s": world.clock.now_s, "location_id": here.id, "path": [],
+        "stayed": True, **data,
+    }
+    name = ctx.registry.get("trap", placed.trap_id).name
+    signal = (
+        f"При уходе героя сработала скрытая ловушка «{name}»: опиши её по факту. "
+        f"Путь к «{goal}» прерван, герой остался в «{here.name}»."
+    )
+    return Decision(status="accepted", result=result, log=log, signal_to_master=signal)
+
+
 def travel(ctx, request):
     hero = ctx.hero
     world = ctx.bundle.world
@@ -1524,6 +1521,10 @@ def travel(ctx, request):
         return stay_decision(ctx, request)
     if not route:
         return Invalid(code="no_route", message=no_route_message(ctx, request.travel_to, pace))
+    held = net_refusal(ctx) or exit_spring(ctx, request, route)
+    if held is not None:
+        return held
+    origin = hidden_rules.origin_of(world, hero)
     route = hidden_rules.cut_route(world, route)
     total = sum(s for _, s in route)
     limit = ctx.cfg.time.journey_from_s
@@ -1561,7 +1562,10 @@ def travel(ctx, request):
     if companions:
         log.append("С тобой: " + ", ".join(companions))
     concentration_note(ctx, log, result)
-    notes = [service_rules.returned_signal(world, returned), hidden_rules.enter(ctx, here)]
+    came_from = path[-2] if len(path) > 1 else origin
+    notes = [
+        service_rules.returned_signal(world, returned), hidden_rules.enter(ctx, here, came_from)
+    ]
     if cut:
         notes.append(
             f"Герой встал в «{target.name}», не дойдя до «{goal.name}»: дальше — новым travel_to."

@@ -89,6 +89,10 @@ VALID = {
     "end_chapter": {"title": "Глава 1"},
     "afterlife_action": {"kind": "short"},
     "unsupported_action": {"description": "игрок хочет приручить дракона"},
+    "trap_search": {"skill": "perception"},
+    "trap_disarm": {"trap_id": "t1"},
+    "trap_trigger": {"trap_id": "t1", "failed_roll_ref": "r1"},
+    "trap_escape": {},
 }
 
 
@@ -96,8 +100,8 @@ def example(type_name):
     return {"type": type_name, **copy.deepcopy(VALID[type_name])}
 
 
-def test_there_are_42_request_types():
-    assert len(ALL_TYPES) == 42
+def test_there_are_46_request_types():
+    assert len(ALL_TYPES) == 46
     assert sorted(REQUEST_MODELS) == sorted(ALL_TYPES)
 
 
@@ -106,7 +110,7 @@ def test_examples_cover_every_type():
 
 
 def test_visible_hidden_and_npc_only_partition_all_types():
-    assert len(VISIBLE_TYPES) == 40
+    assert len(VISIBLE_TYPES) == 44
     assert sorted(HIDDEN_TYPES) == ["afterlife_action"]
     assert NPC_ONLY_TYPES == ("npc_action",)
     assert sorted(VISIBLE_TYPES + HIDDEN_TYPES + NPC_ONLY_TYPES) == sorted(ALL_TYPES)
@@ -123,6 +127,7 @@ def test_visible_set_matches_plan():
         "event_end", "favor_change", "pray", "change_deity", "warn_danger", "cast_spell",
         "companion_update", "knowledge_note", "scene_mood",
         "wash", "delayed_condition",
+        "trap_search", "trap_disarm", "trap_trigger", "trap_escape",
     ]
     assert sorted(VISIBLE_TYPES) == sorted(plan)
 

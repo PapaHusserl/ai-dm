@@ -161,6 +161,8 @@ def check_refs(items, paths):
     for id, trap in items["trap"].items():
         if trap.condition is not None and not has("condition", trap.condition):
             bad("trap", id, "condition", f"неизвестное состояние '{trap.condition}'")
+        if trap.condition is not None and trap.condition_s is None and trap.escape is None:
+            bad("trap", id, "condition_s", "состояние без срока и без escape: не кончилось бы")
         if trap.damage_type is not None and trap.damage_type not in DAMAGE_TYPE_WORDS:
             bad("trap", id, "damage_type", f"неизвестный тип урона '{trap.damage_type}'")
     for id, monster in items["monster"].items():

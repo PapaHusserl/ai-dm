@@ -5,8 +5,10 @@ from ai_dm.combat.actions import breath, cast, cleric, parley, rogue
 from ai_dm.combat.actions.attack import action_id, attack_targets, attacks_of, base_advantage
 from ai_dm.combat.stealth import HIDE_DC, can_hide
 from ai_dm.combat.zone_effects import barred, silenced
+from ai_dm.content.models.common import SKILLS
 from ai_dm.rules.death_saves import is_dying
 from ai_dm.rules.derived import clock_text, free_cast_pool
+from ai_dm.rules.hidden import trap_condition
 from ai_dm.rules.inventory import (
     InventoryError,
     active_item_until,
@@ -370,6 +372,19 @@ def transfer_mark_options(engine, ref) -> list[ActionOption]:
 def escape_options(engine, ref) -> list[ActionOption]:
     # опутанный лозами вырывается действием: проверка Силы против СЛ заклинателя
     result = []
+    net = trap_condition(engine.registry, engine.creature(ref))
+    if net is not None:
+        condition, trap = net
+        result.append(
+            ActionOption(
+                id=f"escape:{trap.id}", kind="escape",
+                label=(
+                    f"Вырваться: {trap.name} ({ABILITY_NAMES[SKILLS[trap.escape.skill]]}, "
+                    f"{SKILL_NAMES[trap.escape.skill]}, СЛ {condition.dc})"
+                ),
+                params={"trap": trap.id},
+            )
+        )
     for effect in engine.creature(ref).active_effects:
         if effect.kind != "ensnared":
             continue

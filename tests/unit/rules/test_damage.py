@@ -321,6 +321,29 @@ def test_hazard_dice_unknown_severity_is_error_on_high_level(registry):
         hazard_dice(20, "apocalypse", registry)
 
 
+# шаг 262, П3: hazard_band(level) -> строка полосы из HAZARD_BANDS, вынесена из hazard_dice
+
+@pytest.mark.parametrize(
+    "level, band",
+    [
+        (1, "1-4"), (4, "1-4"), (5, "5-10"), (10, "5-10"),
+        (11, "11-16"), (16, "11-16"), (17, "17-20"), (20, "17-20"),
+    ],
+)
+def test_hazard_band_by_level(level, band):
+    from ai_dm.rules.damage import hazard_band
+
+    assert hazard_band(level) == band
+
+
+@pytest.mark.parametrize("level", [0, -1, 21])
+def test_hazard_band_level_out_of_range_is_error(level):
+    from ai_dm.rules.damage import hazard_band
+
+    with pytest.raises(ValueError):
+        hazard_band(level)
+
+
 def test_hazard_constants_are_removed_in_favor_of_table():
     import ai_dm.rules.damage as damage
 

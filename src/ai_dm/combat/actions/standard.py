@@ -2,6 +2,7 @@ from ai_dm.core.events import DomainEvent
 from ai_dm.rules.checks import skill_check
 from ai_dm.rules.creatures import end_concentration
 from ai_dm.rules.derived import ability_modifier
+from ai_dm.rules.hidden import trap_condition
 from ai_dm.rules.roll_pipeline import RollRequest, roll
 from ai_dm.state.creature import ActiveEffect, Expiry
 
@@ -91,9 +92,26 @@ def flee(engine, ref, option) -> list[DomainEvent]:
     return [DomainEvent(type="participant_fled", data={"id": ref})]
 
 
+def escape_trap(engine, ref) -> list[DomainEvent]:
+    # опутанный ловушкой: проверка навыка освобождения против СЛ состояния; успех -- состояние снято
+    condition, trap = trap_condition(engine.registry, engine.creature(ref))
+    result = skill_check(
+        engine.heroes[ref], engine.registry, engine.rng, trap.escape.skill, dc=condition.dc,
+        modifiers=engine.modifiers,
+    )
+    engine.log(f"{engine.name(ref)}: вырывается из ловушки: {result.log.text}")
+    if result.outcome == "success":
+        engine.creature(ref).conditions.remove(condition)
+        engine.log(f"  {engine.name(ref)} свободен")
+    return []
+
+
 def escape(engine, ref, option) -> list[DomainEvent]:
-    # опутанный лозами: проверка Силы (Атлетика) против СЛ заклинателя; успех -- конец заклинания
+    # опутанный лозами: проверка Силы (Атлетика) против СЛ заклинателя; успех -- конец заклинания;
+    # опутанный ловушкой -- escape_trap
     engine.part(ref).turn.action = False
+    if "trap" in option.params:
+        return escape_trap(engine, ref)
     effect = [e for e in engine.creature(ref).active_effects if e.kind == "ensnared"][0]
     dc = effect.params["dc"]
     if engine.is_hero(ref):

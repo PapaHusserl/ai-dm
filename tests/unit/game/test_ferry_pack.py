@@ -110,6 +110,21 @@ def test_ferry_without_money_is_refused(registry, tmp_path):
     assert hero_of(app).location_id == "shore"
 
 
+def test_ferry_for_a_netted_hero_shows_the_refusal_in_one_line_and_keeps_money(registry, tmp_path):
+    # шаг 262, П3, Р33 (п. 54)
+    from ai_dm.state.creature import AppliedCondition
+
+    app = ferry_app(registry, tmp_path)
+    hero_of(app).creature.conditions.append(
+        AppliedCondition(id="restrained", source="trap:falling_net", dc=10)
+    )
+    before = snapshot(app)
+    lines = app.handle("/shop услуга finn ferry:island 1").lines
+    assert lines == ["герой опутан: сначала освободись"]
+    assert snapshot(app) == before
+    assert app.bundle.world.npcs["finn"].location_id == "shore"
+
+
 # обратно: перевозчик плывёт с героем (решения 94, 98), на острове всё те же команды
 
 def crossed_app(registry, tmp_path):

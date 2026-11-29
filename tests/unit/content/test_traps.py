@@ -180,6 +180,111 @@ def test_trap_bands_equal_hazard_bands():
     assert BANDS == HAZARD_BANDS
 
 
+def error_text(tmp_path, mutate, stem):
+    path = write_variant(tmp_path, mutate, stem)
+    with pytest.raises(ContentError) as exc:
+        load_registry([tmp_path])
+    return path, str(exc.value)
+
+
+def test_falling_net_escape_is_athletics_with_four_dcs(registry):
+    escape = registry.get("trap", "falling_net").escape
+    assert (escape.skill, escape.dc) == ("athletics", [10, 12, 14, 16])
+
+
+def test_other_seven_traps_have_no_escape(registry):
+    others = [t for t in traps(registry) if t.id != "falling_net"]
+    assert len(others) == 7
+    assert [t.escape for t in others] == [None] * 7
+
+
+def test_escape_without_condition_raises_content_error_with_path(tmp_path):
+    path, text = error_text(
+        tmp_path, lambda d: d.update(escape={"skill": "athletics", "dc": [10]}), "collapsing_roof"
+    )
+    assert str(path) in text
+
+
+def test_escape_with_two_dcs_raises_content_error_with_path(tmp_path):
+    def mutate(data):
+        data["escape"]["dc"] = [10, 12]
+
+    path, text = error_text(tmp_path, mutate, "falling_net")
+    assert str(path) in text
+
+
+def test_deadly_trap_without_save_raises_content_error_with_path(tmp_path):
+    def mutate(data):
+        del data["save"]
+
+    path, text = error_text(tmp_path, mutate, "collapsing_roof")
+    assert str(path) in text
+
+
+def test_deadly_in_severity_by_level_without_save_raises_content_error_with_path(tmp_path):
+    path, text = error_text(
+        tmp_path, lambda d: d.update(severity_by_level={"5-10": "deadly"}), "hidden_pit"
+    )
+    assert str(path) in text
+
+
+def test_condition_durations_of_needle_and_stone(registry):
+    assert registry.get("trap", "poisoned_needle").condition_s == 3600
+    assert registry.get("trap", "rolling_stone").condition_s == 60
+
+
+def test_net_condition_has_no_duration(registry):
+    assert registry.get("trap", "falling_net").condition_s is None
+
+
+def test_condition_without_duration_and_escape_raises_content_error_with_path(tmp_path):
+    def mutate(data):
+        del data["condition_s"]
+
+    path, text = error_text(tmp_path, mutate, "poisoned_needle")
+    assert str(path) in text
+
+
+def test_condition_without_duration_and_escape_error_names_field_and_reason(tmp_path):
+    def mutate(data):
+        del data["condition_s"]
+
+    _, text = error_text(tmp_path, mutate, "poisoned_needle")
+    assert "поле condition_s: состояние без срока и без escape: не кончилось бы" in text
+
+
+def test_disarm_with_skill_without_dc_raises_content_error_with_path(tmp_path):
+    def mutate(data):
+        data["disarm"] = {"text": "клин", "skill": "sleight_of_hand"}
+
+    path, text = error_text(tmp_path, mutate, "hidden_pit")
+    assert str(path) in text
+
+
+def test_disarm_with_dc_without_skill_raises_content_error_with_path(tmp_path):
+    def mutate(data):
+        data["disarm"] = {"text": "клин", "dc": 15}
+
+    path, text = error_text(tmp_path, mutate, "hidden_pit")
+    assert str(path) in text
+
+
+def test_disarm_with_skill_and_dc_loads(tmp_path):
+    def mutate(data):
+        data["disarm"] = {"text": "клин", "skill": "sleight_of_hand", "dc": 15}
+
+    write_variant(tmp_path, mutate, "hidden_pit")
+    assert load_registry([tmp_path]).has("trap", "odd_trap")
+
+
+def test_disarm_with_neither_skill_nor_dc_loads(tmp_path):
+    def mutate(data):
+        data["disarm"] = {"text": "клин"}
+
+    write_variant(tmp_path, mutate, "poisoned_needle")
+    assert load_registry([tmp_path]).has("trap", "odd_trap")
+
+
 def test_severity_by_level_with_valid_band_loads(tmp_path):
     write_variant(
         tmp_path, lambda d: d.update(severity_by_level={"17-20": "nuisance"}), "rolling_stone"

@@ -20,4 +20,5 @@ save:
   dc: [15]
 damage_type: bludgeoning
 condition: prone
+condition_s: 60
 resets: false
