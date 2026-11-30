@@ -1903,6 +1903,26 @@ def test_passage_signal_keeps_base_and_appends_found_traps_after_period(registry
     assert found == " заметил ловушки: Падающая сеть. Опиши, как он их заметил."
 
 
+def test_passage_with_debug_puts_trap_lines_in_the_feed(registry, cfg):
+    # шаг 262, П5: вход перевозкой -- те же строки «[отладка]», что и у travel
+    ctx = passage_ctx(registry, cfg)
+    ctx.bundle.world.settings["debug"] = True
+    island = ctx.bundle.world.locations["island"]
+    island.hostile = True
+    island.traps = ["falling_net"]
+    d = ferry(ctx)
+    assert d.log[-1].startswith("[отладка] Ловушка t1: Падающая сеть — ")
+
+
+def test_passage_without_debug_has_no_debug_lines(registry, cfg):
+    ctx = passage_ctx(registry, cfg)
+    island = ctx.bundle.world.locations["island"]
+    island.hostile = True
+    island.traps = ["falling_net"]
+    d = ferry(ctx)
+    assert [line for line in d.log if "[отладка]" in line] == []
+
+
 def test_passage_records_departure_place_as_entered_from(registry, cfg):
     # шаг 262, П3 (ответ папы 5): passage_service пишет Hidden.entered_from -- место отплытия
     ctx = passage_ctx(registry, cfg)

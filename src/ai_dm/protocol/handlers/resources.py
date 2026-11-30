@@ -1564,7 +1564,8 @@ def travel(ctx, request):
     concentration_note(ctx, log, result)
     came_from = path[-2] if len(path) > 1 else origin
     notes = [
-        service_rules.returned_signal(world, returned), hidden_rules.enter(ctx, here, came_from)
+        service_rules.returned_signal(world, returned),
+        hidden_rules.enter(ctx, here, came_from, log),
     ]
     if cut:
         notes.append(

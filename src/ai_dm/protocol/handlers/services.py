@@ -193,7 +193,7 @@ def passage_service(ctx, request, npc, kind, unit):
     )
     if returned:
         signal += "; " + service_rules.returned_signal(world, returned)
-    found = hidden_rules.enter(ctx, request.destination, origin)
+    found = hidden_rules.enter(ctx, request.destination, origin, log)
     if found:
         signal += ". " + found
     return Decision(status="accepted", result=result, log=log, signal_to_master=signal)

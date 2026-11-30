@@ -1,10 +1,52 @@
 from ai_dm.rules.derived import ability_modifier, passive_perception
+from ai_dm.rules.names import SKILL_NAMES
 from ai_dm.rules.roll_pipeline import RollRequest, roll
 from ai_dm.state.creature import CreatureState
 from ai_dm.state.world import Ambush, Hidden, PlacedTrap
 
 # source состояния, наложенного ловушкой: trap:<id реестра>
 TRAP_SOURCE = "trap:"
+# в названиях навыков для игрока Восприятие зовётся Внимательностью (как в листе героя)
+NAMES = {**SKILL_NAMES, "perception": "Внимательность"}
+TRAP_STATES = {
+    "hidden": "скрыта", "found": "найдена", "disarmed": "обезврежена", "sprung": "сработала",
+}
+NO_HIDDEN = "[отладка] Скрытого здесь нет"
+
+
+def trap_line(registry, trap, passive) -> str:
+    entry = registry.get("trap", trap.trap_id)
+    disarm = entry.disarm
+    how = "без броска" if disarm.skill is None else f"{NAMES[disarm.skill]} СЛ {disarm.dc}"
+    detect = entry.detect
+    note = f" (пассивная {passive})" if detect.skill == "perception" else ""
+    return (
+        f"[отладка] Ловушка {trap.id}: {entry.name} — {TRAP_STATES[trap.state]}; "
+        f"найти: {NAMES[detect.skill]} СЛ {detect.dc}{note}; обезвредить: {how}"
+    )
+
+
+def ambush_line(location, passive) -> str:
+    ambush = location.hidden.ambush
+    troop = ", ".join(f"{entry.monster_id} ×{entry.count}" for entry in location.garrison)
+    noticed = "замечена" if ambush.noticed else "не замечена"
+    state = "сыграна" if ambush.played else noticed
+    return (
+        f"[отладка] Засада: {troop} — Скрытность {ambush.stealth} против пассивной {passive}, "
+        f"{state}"
+    )
+
+
+def hidden_lines(registry, hero, location) -> list[str]:
+    # строки скрытого в локации: сначала ловушки, затем засада; нет скрытого -- одна строка
+    hidden = location.hidden
+    if hidden is None or not (hidden.traps or hidden.ambush):
+        return [NO_HIDDEN]
+    passive = passive_perception(hero, registry)
+    lines = [trap_line(registry, trap, passive) for trap in hidden.traps]
+    if hidden.ambush is not None:
+        lines.append(ambush_line(location, passive))
+    return lines
 
 
 def is_hostile(world, location_id) -> bool:
@@ -130,14 +172,16 @@ def spring_on_exit(ctx, route):
     )
 
 
-def enter(ctx, location_id, came_from=None) -> str:
+def enter(ctx, location_id, came_from=None, log=None) -> str:
     # вход героя в локацию (came_from -- откуда); возвращает сигнал рассказчику о найденных при
-    # первом входе ловушках ("" -- нет)
+    # первом входе ловушках ("" -- нет); при включённой отладке строки скрытого -- в log ленты
     world = ctx.bundle.world
     location = world.locations[location_id]
     fresh = location.hidden is None and is_hostile(world, location_id)
     if fresh:
         place(ctx, location)
+        if log is not None and world.settings.get("debug"):
+            log.extend(hidden_lines(ctx.registry, ctx.hero, location))
     if location.hidden is None:
         return ""
     location.hidden.entered_from = came_from

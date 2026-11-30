@@ -1,0 +1,251 @@
+# Шаг 262, П5: отладка скрытого, команда /debug (docs/plan-262.md, «Тесты» П5; «Решения» п. 20, 21,
+# 27, 60-68; Р10, Р38 = (1), Р39-Р44).
+# API: ai_dm.game.debug_view.cmd_debug(app, arg) -- команда /debug, настройка
+#   world.settings["debug"] (bool); rules.hidden.hidden_lines -- строки «[отладка] ...» по скрытому
+#   локации героя; при включённой отладке те же строки идут в конец Decision.log при первом входе
+#   во враждебную локацию (Р39). Выключена -- строк «[отладка]» нет. «замечена» у засады --
+#   «Решения» п. 56 (Р35 = 1) и Р38, не Р10.
+import pytest
+from game_kit import ReactiveAdapter, make_app
+from protocol_kit import ScriptedRng, make_bundle, make_ctx, req
+
+from ai_dm.persistence.store import load_slot
+from ai_dm.protocol.apply import apply
+from ai_dm.rules.derived import passive_perception
+from ai_dm.state.world import Ambush, GarrisonEntry, Hidden, PlacedTrap
+
+NEEDLE_LINE = (
+    "[отладка] Ловушка t1: Отравленная игла — скрыта; найти: Внимательность СЛ 15 "
+    "(пассивная 13); обезвредить: Ловкость рук СЛ 15"
+)
+AMBUSH_LINE = (
+    "[отладка] Засада: goblin_warrior ×3 — Скрытность 17 против пассивной 13, не замечена"
+)
+
+
+def text_of(reply):
+    return "\n".join(reply.lines)
+
+
+def set_passive(hero, registry, target):
+    for score in range(1, 31):
+        hero.sheet.abilities["wis"] = score
+        if passive_perception(hero, registry) == target:
+            return
+    raise AssertionError(f"пассивную {target} не набрать")
+
+
+def debug_app(registry, tmp_path, *, traps=(), ambush=None, debug=None, bundle=None):
+    # герой в «Лесу»; traps -- [(trap_id, state)], ambush -- Ambush или None; пассивная 13
+    bundle = bundle or make_bundle(registry)
+    if debug is not None:
+        bundle.world.settings["debug"] = debug
+    hero = bundle.heroes[0]
+    hero.location_id = "forest"
+    set_passive(hero, registry, 13)
+    if traps or ambush is not None:
+        placed = [
+            PlacedTrap(id=f"t{n}", trap_id=trap_id, state=state)
+            for n, (trap_id, state) in enumerate(traps, 1)
+        ]
+        forest = bundle.world.locations["forest"]
+        forest.hidden = Hidden(level=1, traps=placed, ambush=ambush)
+        if ambush is not None:
+            forest.garrison = [GarrisonEntry(monster_id="goblin_warrior", count=3)]
+    return make_app(registry, tmp_path, ReactiveAdapter(), bundle=bundle)
+
+
+def entry_ctx(registry, cfg, *, debug, garrison=False, d20=()):
+    # Вейл -> Лес (враждебный, игла от пака); пассивная 13
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=list(d20)))
+    forest = ctx.bundle.world.locations["forest"]
+    forest.hostile = True
+    forest.traps = ["poisoned_needle"]
+    if garrison:
+        forest.garrison = [GarrisonEntry(monster_id="goblin_warrior", count=3)]
+    if debug is not None:
+        ctx.bundle.world.settings["debug"] = debug
+    set_passive(ctx.hero, registry, 13)
+    return ctx
+
+
+def enter_forest(ctx):
+    return apply(ctx, req("advance_time", travel_to="forest"))
+
+
+# включение
+
+def test_debug_when_off(registry, tmp_path):
+    app = debug_app(registry, tmp_path)
+    assert text_of(app.handle("/debug")) == "Отладка: выключена. Включить: /debug on"
+
+
+def test_debug_on(registry, tmp_path):
+    app = debug_app(registry, tmp_path)
+    assert text_of(app.handle("/debug on")) == "Отладка: включена"
+    assert app.bundle.world.settings["debug"] is True
+
+
+def test_debug_off(registry, tmp_path):
+    app = debug_app(registry, tmp_path, debug=True)
+    assert text_of(app.handle("/debug off")) == "Отладка: выключена"
+    assert app.bundle.world.settings["debug"] is False
+
+
+def test_debug_survives_save_and_load(registry, tmp_path):
+    app = debug_app(registry, tmp_path, traps=[("poisoned_needle", "hidden")])
+    app.handle("/debug on")
+    app.save_current("auto")
+    loaded = load_slot(tmp_path, "w1", "auto")
+    again = debug_app(registry, tmp_path, bundle=loaded)
+    assert text_of(again.handle("/debug")) == NEEDLE_LINE
+
+
+# показ по команде
+
+def test_debug_shows_hidden_needle(registry, tmp_path):
+    app = debug_app(registry, tmp_path, traps=[("poisoned_needle", "hidden")], debug=True)
+    assert text_of(app.handle("/debug")) == NEEDLE_LINE
+
+
+def test_debug_shows_ambush(registry, tmp_path):
+    app = debug_app(registry, tmp_path, ambush=Ambush(stealth=17, noticed=False), debug=True)
+    assert text_of(app.handle("/debug")) == AMBUSH_LINE
+
+
+def test_debug_shows_noticed_ambush(registry, tmp_path):
+    app = debug_app(registry, tmp_path, ambush=Ambush(stealth=17, noticed=True), debug=True)
+    assert text_of(app.handle("/debug")) == (
+        "[отладка] Засада: goblin_warrior ×3 — Скрытность 17 против пассивной 13, замечена"
+    )
+
+
+@pytest.mark.parametrize("noticed", [False, True])
+def test_debug_shows_played_ambush(registry, tmp_path, noticed):
+    ambush = Ambush(stealth=17, noticed=noticed, played=True)
+    app = debug_app(registry, tmp_path, ambush=ambush, debug=True)
+    assert text_of(app.handle("/debug")) == (
+        "[отладка] Засада: goblin_warrior ×3 — Скрытность 17 против пассивной 13, сыграна"
+    )
+
+
+def test_debug_without_hidden(registry, tmp_path):
+    app = debug_app(registry, tmp_path, debug=True)
+    assert text_of(app.handle("/debug")) == "[отладка] Скрытого здесь нет"
+
+
+def test_debug_shows_trap_and_ambush(registry, tmp_path):
+    app = debug_app(
+        registry, tmp_path, traps=[("poisoned_needle", "hidden")],
+        ambush=Ambush(stealth=17, noticed=False), debug=True,
+    )
+    assert app.handle("/debug").lines == [NEEDLE_LINE, AMBUSH_LINE]
+
+
+def test_debug_off_with_hidden_shows_only_the_hint(registry, tmp_path):
+    app = debug_app(registry, tmp_path, traps=[("poisoned_needle", "hidden")])
+    assert app.handle("/debug").lines == ["Отладка: выключена. Включить: /debug on"]
+
+
+def test_debug_unknown_argument(registry, tmp_path):
+    app = debug_app(registry, tmp_path, debug=True)
+    assert text_of(app.handle("/debug onn")) == "Неизвестный параметр 'onn'. Параметры: on, off."
+    assert app.bundle.world.settings["debug"] is True
+
+
+@pytest.mark.parametrize(
+    ("state", "word"),
+    [
+        ("hidden", "скрыта"), ("found", "найдена"), ("disarmed", "обезврежена"),
+        ("sprung", "сработала"),
+    ],
+)
+def test_trap_state_changes_only_the_word(registry, tmp_path, state, word):
+    app = debug_app(registry, tmp_path, traps=[("poisoned_needle", state)], debug=True)
+    assert text_of(app.handle("/debug")) == NEEDLE_LINE.replace("скрыта", word)
+
+
+def test_trap_without_disarm_roll(registry, tmp_path):
+    app = debug_app(registry, tmp_path, traps=[("falling_net", "hidden")], debug=True)
+    assert text_of(app.handle("/debug")) == (
+        "[отладка] Ловушка t1: Падающая сеть — скрыта; найти: Внимательность СЛ 11 "
+        "(пассивная 13); обезвредить: без броска"
+    )
+
+
+def test_trap_found_by_investigation_has_no_passive(registry, tmp_path):
+    app = debug_app(registry, tmp_path, traps=[("hidden_pit", "hidden")], debug=True)
+    assert text_of(app.handle("/debug")) == (
+        "[отладка] Ловушка t1: Скрытая яма — скрыта; найти: Расследование СЛ 15; обезвредить: без "
+        "броска"
+    )
+
+
+def test_mixed_garrison_in_one_line(registry, tmp_path):
+    app = debug_app(registry, tmp_path, ambush=Ambush(stealth=17, noticed=False), debug=True)
+    app.bundle.world.locations["forest"].garrison = [
+        GarrisonEntry(monster_id="goblin_warrior", count=2),
+        GarrisonEntry(monster_id="zombie", count=1),
+    ]
+    assert text_of(app.handle("/debug")) == (
+        "[отладка] Засада: goblin_warrior ×2, zombie ×1 — Скрытность 17 против пассивной 13, "
+        "не замечена"
+    )
+
+
+# строки в ленте
+
+def test_entry_with_debug_puts_trap_lines_in_the_feed(registry, cfg):
+    ctx = entry_ctx(registry, cfg, debug=True)
+    decision = enter_forest(ctx)
+    assert NEEDLE_LINE in decision.log
+
+
+def test_entry_with_debug_puts_ambush_line_in_the_feed(registry, cfg):
+    ctx = entry_ctx(registry, cfg, debug=True, garrison=True, d20=(11,))
+    decision = enter_forest(ctx)
+    assert AMBUSH_LINE in decision.log
+
+
+def test_feed_lines_come_last_after_the_path_line(registry, cfg):
+    ctx = entry_ctx(registry, cfg, debug=True)
+    decision = enter_forest(ctx)
+    assert decision.log == ["Путь в «Лес»: 3600 с", NEEDLE_LINE]
+
+
+def test_feed_trap_lines_come_before_the_ambush_line(registry, cfg):
+    ctx = entry_ctx(registry, cfg, debug=True, garrison=True, d20=(11,))
+    decision = enter_forest(ctx)
+    assert decision.log.index(NEEDLE_LINE) + 1 == decision.log.index(AMBUSH_LINE)
+    assert decision.log[-1] == AMBUSH_LINE
+
+
+def test_feed_empty_first_entry_says_nothing_hidden(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d6=[1]))
+    ctx.bundle.world.locations["forest"].hostile = True
+    ctx.bundle.world.settings["debug"] = True
+    decision = enter_forest(ctx)
+    assert decision.log[-1] == "[отладка] Скрытого здесь нет"
+
+
+def test_reentry_adds_no_debug_lines(registry, cfg):
+    ctx = entry_ctx(registry, cfg, debug=True)
+    enter_forest(ctx)
+    ctx.hero.location_id = "vale"
+    decision = enter_forest(ctx)
+    assert [line for line in decision.log if "[отладка]" in line] == []
+
+
+@pytest.mark.parametrize("debug", [False, None])
+def test_entry_without_debug_has_no_debug_lines(registry, cfg, debug):
+    ctx = entry_ctx(registry, cfg, debug=debug, garrison=True, d20=(11,))
+    decision = enter_forest(ctx)
+    assert [line for line in decision.log if "[отладка]" in line] == []
+
+
+# /help
+
+def test_help_lists_debug(registry, tmp_path):
+    app = debug_app(registry, tmp_path)
+    line = "/debug — [on|off] отладка: скрытые ловушки и засады локации"
+    assert line in text_of(app.handle("/help"))
