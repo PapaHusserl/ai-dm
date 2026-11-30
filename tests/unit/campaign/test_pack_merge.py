@@ -669,6 +669,41 @@ def test_merge_does_not_overwrite_garrison_set_in_world(tmp_path, registry):
     ]
 
 
+# таблица осложнений локации пака (шаг 266 П1): fill_location_hidden в merge_new
+
+TABLE = [{"text": "Плита уходит из-под ног", "effect": "time"}]
+
+
+def test_merge_fills_complications_of_unvisited_location(tmp_path, registry):
+    bundle = v1_bundle(tmp_path, registry)
+    merge(bundle, hostile_pack(tmp_path, registry, complications=TABLE))
+    table = bundle.world.locations["cellar"].complications
+    assert [(entry.text, entry.effect) for entry in table] == [("Плита уходит из-под ног", "time")]
+
+
+def test_merge_does_not_fill_complications_of_visited_location(tmp_path, registry):
+    bundle = v1_bundle(tmp_path, registry)
+    bundle.world.locations["cellar"].visited = True
+    merge(bundle, hostile_pack(tmp_path, registry, complications=TABLE))
+    assert bundle.world.locations["cellar"].complications == []
+
+
+def test_complications_fill_is_silent_in_report_added(tmp_path, registry):
+    bundle = v1_bundle(tmp_path, registry)
+    report = merge(bundle, hostile_pack(tmp_path, registry, complications=TABLE))
+    assert bundle.world.locations["cellar"].complications
+    assert [a for a in report.added if a.startswith("complications")] == []
+
+
+def test_merge_does_not_overwrite_complications_set_in_world(tmp_path, registry):
+    from ai_dm.content.models.complications import Complication
+
+    bundle = v1_bundle(tmp_path, registry)
+    bundle.world.locations["cellar"].complications = [Complication(text="Своё")]
+    merge(bundle, hostile_pack(tmp_path, registry, complications=TABLE))
+    assert [entry.text for entry in bundle.world.locations["cellar"].complications] == ["Своё"]
+
+
 def test_merge_does_not_reset_hostile_set_in_world(tmp_path, registry):
     bundle = v1_bundle(tmp_path, registry)
     bundle.world.locations["cellar"].hostile = True

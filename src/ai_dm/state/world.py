@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ai_dm.content.models.common import Ability, DcCategory
+from ai_dm.content.models.complications import Complication
 from ai_dm.core.clock import GameClock
 from ai_dm.core.duration import Duration
 from ai_dm.core.rng import RngState
@@ -255,6 +256,16 @@ class GarrisonEntry(BaseModel):
     count: int = Field(ge=1)
 
 
+class Tension(BaseModel):
+    # пул напряжения зоны (шаг 266): кубики, метка роста, осложнения зоны, «гарнизон настороже»
+    model_config = ConfigDict(extra="forbid")
+    dice: int = Field(default=0, ge=0)
+    # до какого времени мира рост посчитан; None -- героя в зоне нет
+    since_s: int | None = None
+    ticks: int = Field(default=0, ge=0)
+    alert: bool = False
+
+
 class Location(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
@@ -274,6 +285,10 @@ class Location(BaseModel):
     # None -- ещё не расставлено
     hidden: Hidden | None = None
     garrison: list[GarrisonEntry] = Field(default_factory=list)
+    # пул напряжения у верхней враждебной локации; None -- ещё не заведён
+    tension: Tension | None = None
+    # таблица осложнений места (пак); пусто -- общая таблица конфига
+    complications: list[Complication] = Field(default_factory=list)
 
 
 class NaturalEventKind(BaseModel):

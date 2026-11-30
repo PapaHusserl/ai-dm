@@ -26,7 +26,7 @@ from ai_dm.master.relevance import (
     rank_npcs,
 )
 from ai_dm.protocol.schema import tool_set
-from ai_dm.rules import divine
+from ai_dm.rules import divine, tension
 from ai_dm.rules.attitude import tier_of
 from ai_dm.rules.boons import BOONS
 from ai_dm.rules.creatures import live_effects
@@ -49,6 +49,10 @@ from ai_dm.rules.trade import (
 from ai_dm.rules.work_hours import hours_text
 
 DESCRIPTION_MAX = 120
+COMPLICATION_NOTE = (
+    "случилось сейчас: опиши по факту, не отменяй и не смягчай; всё "
+    "положенное движок уже применил — damage и advance_time за это не зови"
+)
 LOST_ITEMS_MAX = 5
 TRADE_STOCK_MAX = 25
 SERVICE_ITEMS_MAX = 8
@@ -689,6 +693,19 @@ class PromptBuilder:
             data["note"] = "скрыто: играй с учётом, не раскрывай; бой начни сам, герой застигнут"
         return data
 
+    def tension_data(self, ctx, location_id):
+        # пул напряжения зоны героя: ступень словом, чисел пула нет; осложнение этого хода и
+        # признак «гарнизон настороже» -- факты движка, рассказчик их не отменяет; вне зоны {}
+        zone = tension.zone_of(ctx.bundle.world, location_id)
+        if zone is None or zone.tension is None:
+            return {}
+        data = {"stage": tension.stage(zone.tension.dice, ctx.cfg)}
+        if zone.tension.alert:
+            data["alert"] = "гарнизон настороже"
+        if ctx.complication is not None:
+            data["complication"] = {"note": COMPLICATION_NOTE, **ctx.complication}
+        return data
+
     def state_data(self, ctx, user_input, context_plan):
         world = ctx.bundle.world
         session = ctx.bundle.session
@@ -804,6 +821,9 @@ class PromptBuilder:
         ambush = self.ambush_data(ctx, hero.location_id)
         if ambush:
             data["ambush"] = ambush
+        pressure = self.tension_data(ctx, hero.location_id)
+        if pressure:
+            data["tension"] = pressure
         if hero.journey is not None:
             data["journey"] = journey_data(world, hero, ctx.cfg)
         data.update(absent_data(ctx, user_input))

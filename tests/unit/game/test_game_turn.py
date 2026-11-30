@@ -880,3 +880,346 @@ def test_exploration_turn_with_start_combat_keeps_expired_minion_until_after_fig
     assert not any(
         p.ref.startswith("minion:") for p in rig.runner.bundle.session.active_combat.participants
     )
+
+
+# шаг 266, П1: пул напряжения в ходе (docs/plan-266.md, «Тесты» П1).
+# Ожидаемо: TurnRunner.explore_turn зовёт tension.tick(ctx) до рассказчика; строки броска
+# («Решения» п. 18) и эффекта (Р15) -- в result.lines; result.lost_s -- секунды, потерянные от
+# осложнения; attempt: четверть часа хода считается от start_s + result.lost_s; блок рассказчику --
+# state["tension"] (текст осложнения и note, признак «гарнизон настороже»).
+
+HIT = [3, 1, 5, 2, 6, 4]
+
+
+@pytest.fixture
+def cfg(cfg):
+    # cfg сессионный: тесты пула правят cfg.tension -- у каждого теста своя копия
+    return cfg.model_copy(deep=True)
+
+
+ROLL_LINE = "[отладка] Бросок напряжения 6к6: 3, 1, 5, 2, 6, 4 — осложнение: "
+
+
+class PoolRng(Rng):
+    def __init__(self, d6=(), d10=()):
+        super().__init__(1)
+        self.d6 = list(d6)
+        self.d10 = list(d10)
+
+    def randbelow(self, n):
+        queue = {6: self.d6, 10: self.d10}.get(n)
+        if queue:
+            return queue.pop(0) - 1
+        return super().randbelow(n)
+
+
+def pool_rig(
+    registry, cfg, tmp_path, monkeypatch, steps, *, d6=HIT, d10=(), table=(), place=(),
+    debug=False, dice=5, now=900, alert=False,
+):
+    # герой во враждебном «Вейле»; пул на 5 кубиках, прошёл шаг -- шестой, бросок; кости по сценарию
+    import ai_dm.game.turn as turn_module
+    from ai_dm.content.models.complications import Complication
+    from ai_dm.state.world import Tension
+
+    class StubRng:
+        @staticmethod
+        def from_state(state):
+            return PoolRng(d6=list(d6), d10=list(d10))
+
+    monkeypatch.setattr(turn_module, "Rng", StubRng)
+    cfg.tension.complications = [Complication(**entry) for entry in table]
+    bundle = make_bundle(registry)
+    vale = bundle.world.locations["vale"]
+    vale.hostile = True
+    vale.complications = [Complication(**entry) for entry in place]
+    vale.tension = Tension(dice=dice, since_s=0, alert=alert)
+    bundle.world.clock.advance(now)
+    bundle.world.settings["debug"] = debug
+    return make_rig(registry, cfg, tmp_path, scripted(steps), bundle=bundle)
+
+
+def block_text(rig):
+    return json.dumps(state_of(rig.adapter.requests[0]).get("tension"), ensure_ascii=False)
+
+
+def play_pool(registry, cfg, tmp_path, monkeypatch, steps=None, **kwargs):
+    steps = steps or [text_step("Тихо.")]
+    rig = pool_rig(registry, cfg, tmp_path, monkeypatch, steps, **kwargs)
+    return rig, rig.runner.play("Иду")
+
+
+def test_pool_roll_line_in_the_feed_with_debug(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Свет гаснет: факел или лампа чадит и меркнет"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table, debug=True)
+    assert ROLL_LINE + "Свет гаснет: факел или лампа чадит и меркнет" in result.lines
+
+
+def test_pool_roll_line_without_one_says_no_complication(registry, cfg, tmp_path, monkeypatch):
+    _, result = play_pool(
+        registry, cfg, tmp_path, monkeypatch, d6=[3, 2, 5, 2, 6, 4], debug=True,
+    )
+    assert "[отладка] Бросок напряжения 6к6: 3, 2, 5, 2, 6, 4 — без осложнения" in result.lines
+
+
+def test_pool_roll_line_with_empty_tables(registry, cfg, tmp_path, monkeypatch):
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, debug=True)
+    assert ROLL_LINE + "текст за рассказчиком" in result.lines
+
+
+def test_new_die_without_a_roll_gives_no_roll_line(registry, cfg, tmp_path, monkeypatch):
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, dice=2, debug=True)
+    assert [line for line in result.lines if "Бросок напряжения" in line] == []
+
+
+def test_roll_line_is_absent_without_debug(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Свет гаснет"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table, debug=False)
+    assert [line for line in result.lines if "[отладка]" in line] == []
+
+
+def test_normal_play_feed_has_no_pool_words_or_numbers(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Свет гаснет"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    text = "\n".join(result.lines).lower()
+    assert "напряжени" not in text
+    assert "6к6" not in text
+    assert "/6" not in text
+
+
+# запись и пак рассказчика
+
+NOTE_RECORD = (
+    "случилось сейчас: опиши по факту, не отменяй и не смягчай; всё положенное движок уже "
+    "применил — damage и advance_time за это не зови"
+)
+NOTE_INVENT = (
+    "случилось сейчас: придумай досаду сам — не смерть и не бой с нуля; не отменяй и не смягчай"
+)
+
+
+def note_of(rig):
+    return state_of(rig.adapter.requests[0])["tension"]["complication"]["note"]
+
+
+def test_complication_text_and_note_reach_the_narrator(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Свет гаснет: факел или лампа чадит и меркнет"}]
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    assert "Свет гаснет: факел или лампа чадит и меркнет" in block_text(rig)
+    assert note_of(rig) == NOTE_RECORD
+    assert "придумай досаду" not in block_text(rig)
+
+
+def test_note_of_a_time_record_is_the_record_note(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Обвал", "effect": "time"}]
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    assert note_of(rig) == NOTE_RECORD
+    assert "придумай досаду" not in block_text(rig)
+
+
+def test_note_of_a_skipped_damage_is_the_record_note(registry, cfg, tmp_path, monkeypatch):
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, [text_step("Тихо.")], d10=[7], table=damage_table(),
+    )
+    rig.runner.bundle.heroes[0].creature.hp_current = 1
+    rig.runner.play("Иду")
+    assert note_of(rig) == NOTE_RECORD
+    assert "придумай досаду" not in block_text(rig)
+
+
+def test_debug_roll_line_comes_before_the_damage_line(registry, cfg, tmp_path, monkeypatch):
+    _, result = play_pool(
+        registry, cfg, tmp_path, monkeypatch, d10=[7], table=damage_table(), debug=True,
+    )
+    lines = result.lines
+    roll = next(i for i, line in enumerate(lines) if "Бросок напряжения" in line)
+    damage = next(i for i, line in enumerate(lines) if "Урон (опасность)" in line)
+    assert roll < damage
+
+
+def test_debug_roll_line_comes_before_the_lost_time_line(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Обвал", "effect": "time"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table, debug=True)
+    lines = result.lines
+    roll = next(i for i, line in enumerate(lines) if "Бросок напряжения" in line)
+    assert roll < lines.index("Прошло минут: 10.")
+
+
+def test_location_table_text_wins_in_the_narrator_block(registry, cfg, tmp_path, monkeypatch):
+    rig, _ = play_pool(
+        registry, cfg, tmp_path, monkeypatch, table=[{"text": "Общая"}], place=[{"text": "Своя"}],
+    )
+    assert "Своя" in block_text(rig)
+    assert "Общая" not in block_text(rig)
+
+
+def test_empty_tables_tell_the_narrator_to_invent_it(registry, cfg, tmp_path, monkeypatch):
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch)
+    block = state_of(rig.adapter.requests[0])["tension"]["complication"]
+    assert block["note"] == NOTE_INVENT
+    assert "text" not in block
+    assert "effect" not in block
+    assert "не зови" not in block_text(rig)
+    assert "всё положенное движок уже применил" not in block_text(rig)
+
+
+def test_no_complication_block_has_only_the_stage(registry, cfg, tmp_path, monkeypatch):
+    rig, _ = play_pool(
+        registry, cfg, tmp_path, monkeypatch, d6=[3, 2, 5, 2, 6, 4], table=[{"text": "Свет"}],
+    )
+    assert "придумай" not in block_text(rig)
+    assert "Свет" not in block_text(rig)
+
+
+def test_alert_sign_stays_on_every_turn_in_the_zone(registry, cfg, tmp_path, monkeypatch):
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, [text_step("Раз."), text_step("Два.")], dice=0,
+        now=0, alert=True,
+    )
+    rig.runner.play("a")
+    rig.runner.play("b")
+    blocks = [state_of(request).get("tension") for request in rig.adapter.requests]
+    texts = [json.dumps(block, ensure_ascii=False) for block in blocks]
+    assert all("гарнизон настороже" in text for text in texts)
+
+
+# эффекты
+
+def test_time_effect_does_not_eat_the_turn_quarter_hour(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Обвал", "effect": "time"}]
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    assert rig.runner.bundle.world.clock.now_s == 900 + 600 + TICK
+
+
+def test_time_effect_with_300_seconds_from_config(registry, cfg, tmp_path, monkeypatch):
+    cfg.tension.lost_time_s = 300
+    table = [{"text": "Обвал", "effect": "time"}]
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    assert rig.runner.bundle.world.clock.now_s == 900 + 300 + TICK
+
+
+def test_narrator_time_shift_cancels_the_quarter_hour(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Обвал", "effect": "time"}]
+    steps = [tools_step(advance_call(category="hour")), text_step("Час.")]
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, steps=steps, table=table)
+    assert rig.runner.bundle.world.clock.now_s == 900 + 600 + 3600
+
+
+def test_time_effect_line_in_normal_feed(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Обвал", "effect": "time"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    assert "Прошло минут: 10." in result.lines
+
+
+def test_time_effect_tail_in_debug_line(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Обвал", "effect": "time"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table, debug=True)
+    assert ROLL_LINE + "Обвал; эффект: потеряно 10 мин" in result.lines
+
+
+def damage_table():
+    return [{"text": "Газ", "effect": "damage", "damage_type": "poison"}]
+
+
+def test_damage_effect_line_in_normal_feed(registry, cfg, tmp_path, monkeypatch):
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, d10=[7], table=damage_table())
+    assert "Урон (опасность): 1d10 (7) ядовитый" in "\n".join(result.lines)
+
+
+def test_damage_effect_hurts_the_hero_on_commit(registry, cfg, tmp_path, monkeypatch):
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, d10=[7], table=damage_table())
+    assert rig.runner.bundle.heroes[0].creature.hp_current == 193
+
+
+def test_damage_effect_tail_in_debug_line(registry, cfg, tmp_path, monkeypatch):
+    _, result = play_pool(
+        registry, cfg, tmp_path, monkeypatch, d10=[7], table=damage_table(), debug=True,
+    )
+    assert ROLL_LINE + "Газ; эффект: урон 7" in result.lines
+
+
+def test_damage_effect_in_the_narrator_block_has_damage_and_rest(
+    registry, cfg, tmp_path, monkeypatch,
+):
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, d10=[7], table=damage_table())
+    text = block_text(rig)
+    assert "7" in text
+    assert "193" in text
+
+
+def test_floor_line_when_damage_would_kill(registry, cfg, tmp_path, monkeypatch):
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, [text_step("Тихо.")], d10=[7], table=damage_table(),
+    )
+    rig.runner.bundle.heroes[0].creature.hp_current = 4
+    result = rig.runner.play("Иду")
+    assert "Урон не добивает: остаётся 1 HP" in result.lines
+    assert rig.runner.bundle.heroes[0].creature.hp_current == 1
+
+
+def test_skipped_effect_for_a_hero_with_one_hp_in_debug_line(registry, cfg, tmp_path, monkeypatch):
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, [text_step("Тихо.")], d10=[7],
+        table=damage_table(), debug=True,
+    )
+    rig.runner.bundle.heroes[0].creature.hp_current = 1
+    result = rig.runner.play("Иду")
+    assert ROLL_LINE + "Газ; эффект пропущен" in result.lines
+    assert "Газ" in block_text(rig)
+
+
+def test_alert_effect_has_no_line_in_normal_feed(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Шум", "effect": "alert"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    assert result.lines == []
+
+
+def test_alert_effect_tail_in_debug_line(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Шум", "effect": "alert"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table, debug=True)
+    assert ROLL_LINE + "Шум; эффект: гарнизон настороже" in result.lines
+
+
+def test_alert_effect_is_saved_in_the_zone(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Шум", "effect": "alert"}]
+    rig, _ = play_pool(registry, cfg, tmp_path, monkeypatch, table=table)
+    assert rig.runner.bundle.world.locations["vale"].tension.alert is True
+
+
+def test_record_without_effect_has_no_effect_tail(registry, cfg, tmp_path, monkeypatch):
+    table = [{"text": "Свет гаснет"}]
+    _, result = play_pool(registry, cfg, tmp_path, monkeypatch, table=table, debug=True)
+    assert ROLL_LINE + "Свет гаснет" in result.lines
+
+
+# автоповтор
+
+def test_second_attempt_gives_the_same_pool_roll_and_effect(registry, cfg, tmp_path, monkeypatch):
+    from ai_dm.game.turn import TurnResult
+
+    table = [{"text": "Обвал", "effect": "time"}]
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, [text_step("Раз."), text_step("Два.")], table=table,
+    )
+    result = TurnResult("run-x")
+    first, _, _ = rig.runner.attempt("Иду", "run-x", result)
+    second, _, _ = rig.runner.attempt("Иду", "run-x", result)
+    assert result.lost_s == 600
+    assert first.world.clock.now_s == second.world.clock.now_s == 900 + 600 + TICK
+    assert first.world.locations["vale"].tension == second.world.locations["vale"].tension
+
+
+def test_pool_lines_are_appended_to_lines_already_in_the_result(
+    registry, cfg, tmp_path, monkeypatch
+):
+    from ai_dm.game.turn import TurnResult
+
+    table = [{"text": "Свет гаснет"}]
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, [text_step("Раз.")], table=table, debug=True,
+    )
+    result = TurnResult("run-x")
+    result.lines = ["раньше"]
+    rig.runner.attempt("Иду", "run-x", result)
+    assert result.lines[0] == "раньше"
+    assert ROLL_LINE + "Свет гаснет" in result.lines

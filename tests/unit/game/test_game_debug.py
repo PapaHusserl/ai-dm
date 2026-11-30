@@ -249,3 +249,89 @@ def test_help_lists_debug(registry, tmp_path):
     app = debug_app(registry, tmp_path)
     line = "/debug — [on|off] отладка: скрытые ловушки и засады локации"
     assert line in text_of(app.handle("/help"))
+
+
+# шаг 266, П1: строки пула в /debug («Решения» п. 11, 12, 18; Р15 (г) = 1)
+
+def tension_app(registry, tmp_path, *, dice=3, ticks=0, alert=False, hostile=True, **kwargs):
+    from ai_dm.state.world import Tension
+
+    app = debug_app(registry, tmp_path, debug=True, **kwargs)
+    forest = app.bundle.world.locations["forest"]
+    forest.hostile = hostile
+    forest.tension = Tension(dice=dice, since_s=0, ticks=ticks, alert=alert)
+    return app
+
+
+def test_debug_shows_the_pool_line(registry, tmp_path):
+    app = tension_app(registry, tmp_path)
+    assert "[отладка] Напряжение: 3/6" in app.handle("/debug").lines
+
+
+def test_debug_pool_line_uses_full_from_config(registry, tmp_path):
+    app = tension_app(registry, tmp_path)
+    app.settings.rules.tension.full = 4
+    assert "[отладка] Напряжение: 3/4" in app.handle("/debug").lines
+
+
+def test_debug_pool_line_is_after_hidden_without_hidden(registry, tmp_path):
+    app = tension_app(registry, tmp_path)
+    assert app.handle("/debug").lines[:2] == [
+        "[отладка] Скрытого здесь нет", "[отладка] Напряжение: 3/6",
+    ]
+
+
+def test_debug_pool_line_is_after_traps_and_ambush(registry, tmp_path):
+    app = tension_app(
+        registry, tmp_path, traps=[("poisoned_needle", "hidden")],
+        ambush=Ambush(stealth=17, noticed=False),
+    )
+    assert app.handle("/debug").lines[:3] == [NEEDLE_LINE, AMBUSH_LINE, "[отладка] Напряжение: 3/6"]
+
+
+def test_debug_ticks_line_follows_the_pool_line(registry, tmp_path):
+    app = tension_app(registry, tmp_path, dice=0, ticks=2)
+    assert app.handle("/debug").lines[-2:] == [
+        "[отладка] Напряжение: 0/6", "[отладка] Тики часам угроз: 2",
+    ]
+
+
+def test_debug_ticks_line_is_shown_at_zero(registry, tmp_path):
+    app = tension_app(registry, tmp_path, ticks=0)
+    assert "[отладка] Тики часам угроз: 0" in app.handle("/debug").lines
+
+
+def test_debug_alert_line_comes_last(registry, tmp_path):
+    app = tension_app(registry, tmp_path, dice=0, ticks=1, alert=True)
+    assert app.handle("/debug").lines[-3:] == [
+        "[отладка] Напряжение: 0/6", "[отладка] Тики часам угроз: 1",
+        "[отладка] Гарнизон настороже",
+    ]
+
+
+def test_debug_without_alert_has_no_alert_line(registry, tmp_path):
+    app = tension_app(registry, tmp_path)
+    assert "[отладка] Гарнизон настороже" not in app.handle("/debug").lines
+
+
+def test_debug_in_a_room_of_the_zone_shows_the_zone_pool(registry, tmp_path):
+    from ai_dm.state.world import Location
+
+    app = tension_app(registry, tmp_path)
+    world = app.bundle.world
+    world.locations["forest_hall"] = Location(id="forest_hall", name="Зал", parent_id="forest")
+    app.bundle.heroes[0].location_id = "forest_hall"
+    assert "[отладка] Напряжение: 3/6" in app.handle("/debug").lines
+
+
+def test_debug_outside_a_hostile_zone_has_no_pool_lines(registry, tmp_path):
+    app = tension_app(registry, tmp_path, hostile=False)
+    lines = text_of(app.handle("/debug"))
+    assert "Напряжение" not in lines
+    assert "Тики" not in lines
+
+
+def test_debug_off_hides_the_pool_line(registry, tmp_path):
+    app = tension_app(registry, tmp_path)
+    app.handle("/debug off")
+    assert app.handle("/debug").lines == ["Отладка: выключена. Включить: /debug on"]

@@ -1,3 +1,4 @@
+from ai_dm.rules import tension
 from ai_dm.rules.derived import ability_modifier, passive_perception
 from ai_dm.rules.names import SKILL_NAMES
 from ai_dm.rules.roll_pipeline import RollRequest, roll
@@ -114,10 +115,12 @@ def place_ambush(ctx, location) -> Ambush | None:
     # один бросок Скрытности на отряд гарнизона; пустой гарнизон -- нет засады
     if not location.garrison:
         return None
+    zone = tension.zone_of(ctx.bundle.world, location.id)
+    alert = zone is not None and zone.tension is not None and zone.tension.alert
     request = RollRequest(
         kind="check", actor=CreatureState(hp_current=1, hp_max=1), ability="dex", skill="stealth",
         bonus=stealth_bonus(ctx.registry, location.garrison),
-        now_s=ctx.bundle.world.clock.now_s,
+        now_s=ctx.bundle.world.clock.now_s, base_adv="advantage" if alert else "normal",
     )
     result = roll(request, ctx.rng, ctx.registry)
     ctx.add_roll(result, engine=True)
@@ -176,6 +179,7 @@ def enter(ctx, location_id, came_from=None, log=None) -> str:
     # вход героя в локацию (came_from -- откуда); возвращает сигнал рассказчику о найденных при
     # первом входе ловушках ("" -- нет); при включённой отладке строки скрытого -- в log ленты
     world = ctx.bundle.world
+    tension.move(world, ctx.hero)
     location = world.locations[location_id]
     fresh = location.hidden is None and is_hostile(world, location_id)
     if fresh:

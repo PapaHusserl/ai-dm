@@ -20,8 +20,9 @@ from ai_dm.persistence.migrations.m0016_v15_to_v16 import migrate_v15_to_v16
 from ai_dm.persistence.migrations.m0017_v16_to_v17 import migrate_v16_to_v17
 from ai_dm.persistence.migrations.m0018_v17_to_v18 import migrate_v17_to_v18
 from ai_dm.persistence.migrations.m0019_v18_to_v19 import migrate_v18_to_v19
+from ai_dm.persistence.migrations.m0020_v19_to_v20 import migrate_v19_to_v20
 
-CURRENT_SCHEMA_VERSION = 19
+CURRENT_SCHEMA_VERSION = 20
 
 # {from_version: fn(bundle_dict, context) -> bundle_dict}
 MIGRATIONS = {
@@ -44,6 +45,7 @@ MIGRATIONS = {
     16: migrate_v16_to_v17,
     17: migrate_v17_to_v18,
     18: migrate_v18_to_v19,
+    19: migrate_v19_to_v20,
 }
 
 @dataclass

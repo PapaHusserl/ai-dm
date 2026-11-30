@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from ai_dm.content.models.complications import Complication
 from ai_dm.content.models.items import Rarity
 from ai_dm.core.boon_ids import BOON_IDS
 from ai_dm.core.dice import parse_dice
@@ -160,6 +161,26 @@ class TrapsConfig(BaseModel):
     def check_thresholds(self):
         if self.one_from > self.two_from:
             raise ValueError("traps: one_from не больше two_from")
+        return self
+
+
+class TensionConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # секунд времени мира в зоне на один кубик пула
+    step_s: int = Field(default=900, ge=1)
+    # кубиков в полном пуле: на последнем бросок всех кубиков, сброс
+    full: int = Field(default=6, ge=1)
+    # сколько секунд теряет осложнение с эффектом time
+    lost_time_s: int = Field(default=600, ge=1)
+    # границы ступеней словом: до stages[0] -- тихо, до stages[1] -- неспокойно, дальше -- вот-вот
+    stages: tuple[int, int] = (2, 4)
+    # общая таблица осложнений: у места нет своей таблицы
+    complications: list[Complication] = []
+
+    @model_validator(mode="after")
+    def check_stages(self):
+        if not 1 <= self.stages[0] <= self.stages[1]:
+            raise ValueError("tension: stages должны быть 1 <= stages[0] <= stages[1]")
         return self
 
 
@@ -502,6 +523,7 @@ class RulesConfig(BaseModel):
     survivors: SurvivorsConfig = SurvivorsConfig()
     disarm: DisarmConfig = DisarmConfig()
     traps: TrapsConfig = TrapsConfig()
+    tension: TensionConfig = TensionConfig()
     limits: LimitsConfig
     custom_items: CustomItemsConfig = CustomItemsConfig()
     encounter: EncounterConfig = EncounterConfig()

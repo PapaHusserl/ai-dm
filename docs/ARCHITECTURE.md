@@ -172,6 +172,8 @@ v17 (М0 П3а, `m0017_v16_to_v17`): `Journey.walked_s` (секунд пройд
 v18 (шаг 262 П1, `m0018_v17_to_v18`): `Location.hostile/traps/hidden/garrison`, модели `Hidden`, `PlacedTrap`, `Ambush`,
 `GarrisonEntry`; миграция пустая (см. раздел «Сейв v18»).
 v19 (шаг 262 П4, `m0019_v18_to_v19`): `Ambush.played` (засада сыграна, блок рассказчику убран); миграция пустая.
+v20 (шаг 266 П1, `m0020_v19_to_v20`): `Location.tension` (`Tension`: `dice`, `since_s`, `ticks`, `alert`) и
+`Location.complications` (таблица осложнений места, `Complication`); миграция пустая.
 
 **Принцип:** persistence никогда не читает файлы старой версии текущими моделями — только сырой
 dict до миграции (поэтому ротация слотов правит `manifest.json` как сырой JSON).
@@ -1308,3 +1310,13 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
   гарнизона ставит `played` (`hidden.mark_played`). Рассказчику — блок `ambush` в `state_data` (`PromptBuilder.ambush_data`:
   гарнизон, `noticed`, без числа Скрытности); при `played` блока нет. Сейв v19 добавил `Ambush.played`
   (`m0019_v18_to_v19`, миграция пустая).
+- **Пул напряжения** (шаг 266 П1, `rules/tension.py`): пул `Tension` лежит у самой верхней враждебной локации цепочки
+  `parent_id` (`zone_of`). Учёт ленивый: `tension.tick(ctx)` в начале хода вне боя (`TurnRunner.explore_turn`) и
+  `tension.move` при входе (`hidden.enter`) ставят метку `since_s`; за каждые `[tension].step_s` секунд времени мира —
+  кубик; на `full` кубиках бросок всех к6 через `ctx.rng`, сброс в 0, метка «сейчас» (не больше одного броска за сдвиг).
+  Единица — осложнение: `ticks += 1`, запись таблицы места (`Location.complications`), иначе общей (`[tension]
+  complications`); эффект записи — `time` (потерянное время, `ctx.lost_s`, ход добирает четверть часа от
+  `start_s + lost_s`), `damage` (кости `nuisance` по уровню, хиты не ниже 1), `alert` (`Tension.alert`: засада
+  Скрытности зоны с преимуществом). Выход из зоны сбрасывает кубики и `alert`, `ticks` остаются. Рассказчику — блок
+  `tension` в `state_data` (`PromptBuilder.tension_data`): ступень словом, осложнение хода, без чисел пула; в `/debug` —
+  строки пула, тиков и «настороже».

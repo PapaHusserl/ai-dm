@@ -23,6 +23,7 @@ from ai_dm.protocol.apply import apply
 from ai_dm.protocol.context import TurnContext
 from ai_dm.protocol.decision import Decision
 from ai_dm.reports.capture import TurnCapture
+from ai_dm.rules import tension
 from ai_dm.rules.battle_memory import remember_battle
 from ai_dm.rules.creatures import purge_expired
 from ai_dm.rules.custom_items import world_registry
@@ -89,6 +90,8 @@ class TurnResult:
         self.hint = None
         self.combat_outcome = None
         self.hero_dead = False
+        # секунды, потерянные от осложнения пула напряжения: четверть часа хода считается после них
+        self.lost_s = 0
         self.scene_summary = None
         self.chapter_title = None
         # граница сцены: (номер, название) закрытой главы, закадровые заметки, текст сбоя
@@ -264,7 +267,7 @@ class TurnRunner:
             if work.session.active_combat is None:
                 narration = self.explore_turn(work, rng, player_input, run_id, result)
                 if "start_combat" not in result.requests:
-                    turn_tick(work.world.clock, start_s, self.cfg)
+                    turn_tick(work.world.clock, start_s + result.lost_s, self.cfg)
             else:
                 narration = self.combat_turn(work, rng, player_input, run_id, result)
         except CombatRoundLimit as error:
@@ -441,6 +444,7 @@ class TurnRunner:
         )
 
     def take_scene_fields(self, ctx, result):
+        result.lost_s = ctx.lost_s
         if ctx.scene_summary is not None:
             result.scene_summary = ctx.scene_summary
         if ctx.chapter_title is not None:
@@ -488,6 +492,8 @@ class TurnRunner:
                 outcome.log += combat_flow.start_fight(ctx, session, run_id, self.world_text)
             return outcome
 
+        tension.tick(ctx)
+        result.lines += ctx.pool_lines
         master = session.run(
             ctx, text, self.recording(result, execute), "explore", run_id=run_id,
             world_text=self.world_text,

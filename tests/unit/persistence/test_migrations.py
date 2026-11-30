@@ -129,8 +129,8 @@ def step_1_to_2(data, context=None):
     return data
 
 
-def test_current_schema_version_is_nineteen():
-    assert CURRENT_SCHEMA_VERSION == 19
+def test_current_schema_version_is_twenty():
+    assert CURRENT_SCHEMA_VERSION == 20
 
 
 def test_registry_has_step_from_v0():

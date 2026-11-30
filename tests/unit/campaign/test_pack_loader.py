@@ -261,6 +261,44 @@ def test_vale_pack_locations_are_not_hostile(registry):
     assert [loc.hostile for loc in pack.locations] == [False] * 4
 
 
+def test_vale_pack_has_no_complications(registry):
+    # шаг 266: в паке репо таблиц осложнений нет
+    from campaign_kit import VALE_DIR
+
+    from ai_dm.campaign.loader import load_pack
+
+    pack = load_pack(VALE_DIR, registry)
+    assert [loc.complications for loc in pack.locations] == [[]] * 4
+
+
+def test_pack_location_with_complication_table_loads(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][0]["complications"] = [
+        {"text": "Плита уходит из-под ног"},
+        {"text": "Газ", "effect": "damage", "damage_type": "poison"},
+    ]
+    pack = load(write_pack(tmp_path, files), registry)
+    assert [c.effect for c in pack.locations[0].complications] == [None, "damage"]
+
+
+def test_pack_complication_with_unknown_effect_is_error(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][0]["complications"] = [{"text": "Плита", "effect": "curse"}]
+    check_error(tmp_path, registry, files, "locations.yaml", "effect")
+
+
+def test_pack_complication_damage_without_type_is_error(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][0]["complications"] = [{"text": "Газ", "effect": "damage"}]
+    check_error(tmp_path, registry, files, "locations.yaml", "damage_type")
+
+
+def test_pack_complication_as_a_plain_string_is_error(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][0]["complications"] = ["Плита уходит из-под ног"]
+    check_error(tmp_path, registry, files, "locations.yaml", "complications")
+
+
 def test_unknown_condition_kind_in_trigger_is_error_with_path(tmp_path, registry):
     files = default_files()
     files["npcs.yaml"][0]["opportunity"][0]["if"] = {"phase_of_moon": "full"}

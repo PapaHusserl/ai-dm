@@ -41,6 +41,11 @@ class TurnContext:
         # за ход принят rest / принят until (двойной сдвиг времени: until с rest в одном ходе)
         self.rested = False
         self.until_done = False
+        # пул напряжения (шаг 266): итог броска хода для рассказчика, секунды, потерянные от
+        # осложнения, строки ленты от броска
+        self.complication = None
+        self.lost_s = 0
+        self.pool_lines = []
         self.chapter_title = None
         self.scene_summary = None
         # запасной накопитель, если сцены нет

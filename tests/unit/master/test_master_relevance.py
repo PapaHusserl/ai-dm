@@ -1522,3 +1522,74 @@ def test_place_keys_noun_after_adjective_and_quoted_part_in_the_middle():
     from ai_dm.master.relevance import place_keys
 
     assert place_keys("Старая «Ржавая» крипта") == ["старая «ржавая» крипта", "крипта", "ржавая"]
+
+
+# шаг 266, П1: блок tension в state_data -- ступень словом (Решения п. 8, 20), чисел пула нет;
+# вне враждебной зоны блока нет (п. 11); alert -- признак «гарнизон настороже».
+
+def tension_block(registry, cfg, *, dice=0, alert=False, hostile=True, parent=False):
+    from ai_dm.state.world import Location, Tension
+
+    bundle = make_bundle(registry)
+    place = bundle.world.locations["vale"]
+    place.hostile = hostile
+    if parent:
+        place.hostile = False
+        bundle.world.locations["vale"].parent_id = "crypt"
+        bundle.world.locations["crypt"] = Location(id="crypt", name="Крипта", hostile=True)
+        place = bundle.world.locations["crypt"]
+    place.tension = Tension(dice=dice, since_s=0, alert=alert)
+    return data_of(build(make_ctx(registry, cfg, bundle=bundle))).get("tension")
+
+
+@pytest.mark.parametrize(
+    "dice, word",
+    [(0, "тихо"), (1, "тихо"), (2, "неспокойно"), (3, "неспокойно"), (4, "вот-вот"),
+     (5, "вот-вот")],
+)
+def test_state_tension_block_carries_the_stage_word(registry, cfg, dice, word):
+    assert word in json.dumps(tension_block(registry, cfg, dice=dice), ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    "dice, word",
+    [(0, "тихо"), (1, "неспокойно"), (2, "неспокойно"), (3, "вот-вот"), (5, "вот-вот")],
+)
+def test_state_tension_block_stage_follows_stages_from_config(registry, cfg, dice, word):
+    cfg = cfg.model_copy(deep=True)
+    cfg.tension.stages = (1, 3)
+    assert word in json.dumps(tension_block(registry, cfg, dice=dice), ensure_ascii=False)
+
+
+def test_state_tension_block_has_no_pool_numbers(registry, cfg):
+    text = json.dumps(tension_block(registry, cfg, dice=3), ensure_ascii=False)
+    assert not any(char.isdigit() for char in text)
+    assert "dice" not in text
+    assert "full" not in text
+
+
+def test_state_tension_block_is_absent_outside_a_hostile_zone(registry, cfg):
+    assert tension_block(registry, cfg, dice=3, hostile=False) is None
+
+
+def test_state_tension_block_is_present_in_a_room_of_the_zone(registry, cfg):
+    assert tension_block(registry, cfg, dice=2, parent=True) is not None
+
+
+def test_state_tension_block_without_alert_has_no_garrison_sign(registry, cfg):
+    assert "настороже" not in json.dumps(tension_block(registry, cfg, dice=2), ensure_ascii=False)
+
+
+def test_state_tension_block_with_alert_has_garrison_sign(registry, cfg):
+    block = tension_block(registry, cfg, dice=2, alert=True)
+    assert "гарнизон настороже" in json.dumps(block, ensure_ascii=False)
+
+
+def test_state_tension_block_keys_are_stage_and_alert(registry, cfg):
+    block = tension_block(registry, cfg, dice=2, alert=True)
+    assert block == {"stage": "неспокойно", "alert": "гарнизон настороже"}
+
+
+def test_state_tension_block_has_no_complication_without_a_roll(registry, cfg):
+    text = json.dumps(tension_block(registry, cfg, dice=2), ensure_ascii=False)
+    assert "придумай" not in text

@@ -11,7 +11,6 @@ import pytest
 
 from ai_dm.persistence.migrations import CURRENT_SCHEMA_VERSION, MIGRATIONS, SaveTooNew, migrate
 from ai_dm.persistence.migrations.m0019_v18_to_v19 import migrate_v18_to_v19
-from ai_dm.state.save import SaveBundle
 from ai_dm.state.world import Ambush
 
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
@@ -92,10 +91,6 @@ def test_ambush_played_defaults_to_false():
 
 def test_v19_fingerprint_file_exists():
     assert (SCHEMA_DIR / "save_v19.schema.json").is_file()
-
-
-def test_v19_fingerprint_equals_current_model():
-    assert load_schema(19) == json.loads(json.dumps(SaveBundle.model_json_schema()))
 
 
 def test_v19_ambush_has_played_and_v18_has_not():

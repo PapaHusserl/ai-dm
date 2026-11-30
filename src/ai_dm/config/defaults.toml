@@ -129,6 +129,38 @@ enemy_chance = 0
 one_from = 4
 two_from = 6
 
+[tension]
+# пул напряжения во враждебной зоне: секунд времени мира на кубик, кубиков в полном пуле
+step_s = 900
+full = 6
+# секунд, которые теряет осложнение с эффектом time
+lost_time_s = 600
+# ступени словом: кубиков до первого числа -- тихо, до второго -- неспокойно, дальше -- вот-вот
+stages = [2, 4]
+
+# общая таблица осложнений: у места нет своей; effect -- time | damage (с damage_type) | alert
+[[tension.complications]]
+text = "Шум выдал героя: его услышали"
+effect = "alert"
+
+[[tension.complications]]
+text = "Свет гаснет: факел или лампа чадит и меркнет"
+
+[[tension.complications]]
+text = "Кто-то идёт: шаги или голоса приближаются"
+
+[[tension.complications]]
+text = "Здесь уже были: свежие следы, тронутые вещи"
+
+[[tension.complications]]
+text = "Место давит: холод, смрад, дурнота"
+effect = "damage"
+damage_type = "poison"
+
+[[tension.complications]]
+text = "Что-то сдвинулось: скрип, осыпь, щелчок за спиной"
+effect = "time"
+
 [defeat]
 robbery_gold_percent = 50
 left_to_die_hours_dice = "1d8"

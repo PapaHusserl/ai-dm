@@ -2531,3 +2531,36 @@ mutmut П5 шага 262 (`make mutate-diff`): 11 на старых строка�
 34 — в П4 признаны эквивалентными, мама к3), `protocol.handlers.resources:travel` (3: 13, 14, 182), `rules.hidden:trap_condition` (1: 4); timeout
 `rules.hidden:is_hostile_8`, `roll_traps_45` (как в П2, П3). В диффе — 0. Список — вывод `make mutate-diff` по FUNCS
 П5 (docs/plan-262.md, «Файлы» П5).
+
+## 404. Осложнение прерывает долгий отдых во враждебной зоне
+status: idea
+priority: low
+updated: 2026-11-30
+
+Следует из решения 16 docs/plan-266.md (один бросок за длинный сдвиг): прерывает ли осложнение отдых — вне шага 266
+(«К беклогу» плана).
+
+## 405. Таблица осложнений у локаций на лету и в импорте пака ИИ
+status: idea
+priority: low
+updated: 2026-11-30
+
+В 266 таблица `complications` — только из `locations.yaml` пака; `location_create` и импорт пака ИИ её не задают
+(docs/plan-266.md, «Умолчания» п. 9, «К беклогу»).
+
+## 406. Эффекты осложнений сверх закрытого набора
+status: idea
+priority: low
+updated: 2026-11-30
+
+Состояние, потеря предмета, расход света — сверх набора «время / урон / настороже» шага 266 (docs/plan-266.md,
+«К беклогу»).
+
+## 407. Выжившие мутанты на старых строках после П1 шага 266
+status: idea
+priority: low
+updated: 2026-11-30
+
+mutmut П1 шага 266 (`make mutate-diff`): 22 на старых строках — `game.turn:TurnRunner.explore_turn` (18: 2, 9, 14,
+15, 16, 17, 27, 31, 32, 45, 51, 80, 83, 85, 86, 89, 98, 101), `master.prompt:PromptBuilder.state_data` (1: 7),
+`rules.hidden:place_ambush` (3: 33, 34, 52). В диффе — разобраны в П1 (docs/plan-266.md, «Правки по ревью»).
