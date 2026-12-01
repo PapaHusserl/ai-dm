@@ -42,6 +42,7 @@ VALID = {
     "end_combat": {"reason": "враги сдались"},
     "damage": {"severity": "deadly", "damage_type": "fire", "failed_roll_ref": "r1"},
     "curse": {"failed_roll_ref": "r1", "cause": "проклятый оберег на алтаре"},
+    "reckless_action": {"cause": "выбил дверь плечом"},
     "delayed_condition": {
         "target": "aldric", "condition": "diseased", "when": "morning",
         "text": "Началась лихорадка",
@@ -100,8 +101,8 @@ def example(type_name):
     return {"type": type_name, **copy.deepcopy(VALID[type_name])}
 
 
-def test_there_are_46_request_types():
-    assert len(ALL_TYPES) == 46
+def test_there_are_47_request_types():
+    assert len(ALL_TYPES) == 47
     assert sorted(REQUEST_MODELS) == sorted(ALL_TYPES)
 
 
@@ -110,7 +111,7 @@ def test_examples_cover_every_type():
 
 
 def test_visible_hidden_and_npc_only_partition_all_types():
-    assert len(VISIBLE_TYPES) == 44
+    assert len(VISIBLE_TYPES) == 45
     assert sorted(HIDDEN_TYPES) == ["afterlife_action"]
     assert NPC_ONLY_TYPES == ("npc_action",)
     assert sorted(VISIBLE_TYPES + HIDDEN_TYPES + NPC_ONLY_TYPES) == sorted(ALL_TYPES)
@@ -119,7 +120,8 @@ def test_visible_hidden_and_npc_only_partition_all_types():
 def test_visible_set_matches_plan():
     plan = [
         "skill_check", "saving_throw", "start_combat", "player_action", "defeat_outcome",
-        "end_combat", "damage", "curse", "give_item", "give_custom_item", "use_item", "take_item",
+        "end_combat", "damage", "curse", "reckless_action", "give_item", "give_custom_item",
+        "use_item", "take_item",
         "gold", "trade", "haggle", "service", "award_xp",
         "advance_time",
         "rest", "set_flag", "npc_create", "location_create", "npc_update", "offer_choices",

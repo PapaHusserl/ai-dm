@@ -1223,3 +1223,148 @@ def test_pool_lines_are_appended_to_lines_already_in_the_result(
     rig.runner.attempt("Иду", "run-x", result)
     assert result.lines[0] == "раньше"
     assert ROLL_LINE + "Свет гаснет" in result.lines
+
+
+# шаг 266, П2: безрассудство в ходу (docs/plan-266.md, «Тесты» П2; «Решения» п. 26, 29, 35).
+# Ожидаемо: desperate-проверка и reckless_action бросают пул один раз за ход; строки эффекта и
+# строка отладки -- в log решения: в result.lines все, в result.outcomes -- без «[отладка]».
+
+SHIFT = "Что-то сдвинулось: скрип, осыпь, щелчок за спиной"
+RECKLESS_ROLL = (
+    f"[отладка] Бросок напряжения 3к6: 3, 1, 5 — осложнение: {SHIFT}; эффект: потеряно 10 мин"
+)
+
+
+def desperate_call(call_id="dc-1"):
+    return {
+        "id": call_id, "name": "skill_check",
+        "input": {
+            "type": "skill_check", "skill": "persuasion", "category": "medium",
+            "position": "desperate",
+        },
+    }
+
+
+def reckless_call(call_id="rk-1"):
+    return {
+        "id": call_id, "name": "reckless_action",
+        "input": {"type": "reckless_action", "cause": "выбил дверь"},
+    }
+
+
+def reckless_turn(registry, cfg, tmp_path, monkeypatch, call, *, debug=False, table=None, **kw):
+    # пул на 2 кубиках, часы на нуле: на старте хода броска нет, бросок -- от безрассудства
+    table = [{"text": SHIFT, "effect": "time"}] if table is None else table
+    steps = kw.pop("steps", [tools_step(call), text_step("Итог.")])
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, steps, d6=[3, 1, 5], dice=2, now=0, table=table,
+        debug=debug, **kw,
+    )
+    return rig, rig.runner.play("Иду")
+
+
+@pytest.mark.parametrize("call", [desperate_call(), reckless_call()], ids=["check", "action"])
+def test_reckless_time_effect_line_is_in_the_feed_and_outcomes(
+    registry, cfg, tmp_path, monkeypatch, call,
+):
+    _, result = reckless_turn(registry, cfg, tmp_path, monkeypatch, call)
+    assert "Прошло минут: 10." in result.lines
+    assert "Прошло минут: 10." in result.outcomes
+
+
+@pytest.mark.parametrize("call", [desperate_call(), reckless_call()], ids=["check", "action"])
+def test_reckless_time_effect_does_not_eat_the_turn_quarter_hour(
+    registry, cfg, tmp_path, monkeypatch, call,
+):
+    rig, _ = reckless_turn(registry, cfg, tmp_path, monkeypatch, call)
+    assert rig.runner.bundle.world.clock.now_s == 600 + TICK
+
+
+def test_reckless_debug_line_comes_before_the_effect_line(registry, cfg, tmp_path, monkeypatch):
+    _, result = reckless_turn(
+        registry, cfg, tmp_path, monkeypatch, desperate_call(), debug=True,
+    )
+    assert RECKLESS_ROLL in result.lines
+    assert result.lines.index(RECKLESS_ROLL) < result.lines.index("Прошло минут: 10.")
+
+
+def test_reckless_action_debug_line_comes_before_the_effect_line(
+    registry, cfg, tmp_path, monkeypatch,
+):
+    _, result = reckless_turn(registry, cfg, tmp_path, monkeypatch, reckless_call(), debug=True)
+    assert result.lines.index(RECKLESS_ROLL) < result.lines.index("Прошло минут: 10.")
+
+
+def test_reckless_debug_line_does_not_reach_outcomes(registry, cfg, tmp_path, monkeypatch):
+    _, result = reckless_turn(
+        registry, cfg, tmp_path, monkeypatch, desperate_call(), debug=True,
+    )
+    assert RECKLESS_ROLL in result.lines
+    assert [line for line in result.outcomes if "[отладка]" in line] == []
+    assert [line for line in result.outcomes if "Бросок напряжения" in line] == []
+
+
+@pytest.mark.parametrize("call", [desperate_call(), reckless_call()], ids=["check", "action"])
+def test_reckless_roll_line_is_absent_without_debug(registry, cfg, tmp_path, monkeypatch, call):
+    _, result = reckless_turn(registry, cfg, tmp_path, monkeypatch, call)
+    everything = "\n".join(result.lines + result.outcomes)
+    assert "[отладка]" not in everything
+    assert "напряжени" not in everything.lower()
+    assert "3к6" not in everything
+
+
+def test_reckless_cause_does_not_reach_the_feed(registry, cfg, tmp_path, monkeypatch):
+    _, result = reckless_turn(registry, cfg, tmp_path, monkeypatch, reckless_call(), debug=True)
+    assert "выбил дверь" not in "\n".join(result.lines)
+
+
+def test_reckless_damage_line_is_in_the_feed(registry, cfg, tmp_path, monkeypatch):
+    _, result = reckless_turn(
+        registry, cfg, tmp_path, monkeypatch, desperate_call(), d10=[7], table=damage_table(),
+    )
+    assert "Урон (опасность): 1d10 (7) ядовитый" in "\n".join(result.lines)
+
+
+def test_reckless_complication_is_the_start_of_turn_one_when_both_happen(
+    registry, cfg, tmp_path, monkeypatch,
+):
+    # на старте хода полный пул -- бросок, осложнение из пака; безрассудство его не затирает
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch,
+        [tools_step(reckless_call()), text_step("Итог.")], d6=HIT + [1], dice=5, now=900,
+        table=[{"text": "Старт"}],
+    )
+    rig.runner.play("Иду")
+    assert "Старт" in json.dumps(
+        state_of(rig.adapter.requests[0]).get("tension"), ensure_ascii=False,
+    )
+    assert rig.runner.bundle.world.locations["vale"].tension.ticks == 2
+
+
+def test_floor_line_after_a_bare_reckless_complication(registry, cfg, tmp_path, monkeypatch):
+    steps = [
+        tools_step(reckless_call(), damage_call("dm-1", severity="nuisance")), text_step("Итог."),
+    ]
+    rig = pool_rig(
+        registry, cfg, tmp_path, monkeypatch, steps, d6=[3, 1, 5], d10=[7], dice=2, now=0,
+        table=[],
+    )
+    rig.runner.bundle.heroes[0].creature.hp_current = 4
+    result = rig.runner.play("Иду")
+    assert rig.runner.bundle.heroes[0].creature.hp_current == 1
+    assert "Урон не добивает: остаётся 1 HP" in result.lines
+
+
+def test_recording_keeps_debug_lines_in_the_feed_but_not_in_outcomes(registry, cfg, tmp_path):
+    from ai_dm.game.turn import TurnResult
+    from ai_dm.protocol.decision import Decision
+
+    rig = make_rig(registry, cfg, tmp_path, scripted([text_step("Тихо.")]))
+    result = TurnResult("run-x")
+    log = ["[отладка] Ловушка: яма", "Герой осторожен"]
+    execute = rig.runner.recording(
+        result, lambda ctx, request: Decision(status="accepted", log=list(log)),
+    )
+    execute(None, req("set_flag", name="f", value="true"))
+    assert result.lines == log
+    assert result.outcomes == ["Герой осторожен"]

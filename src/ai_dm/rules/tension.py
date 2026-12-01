@@ -5,8 +5,13 @@ from ai_dm.state.world import Tension
 
 BARE = "текст за рассказчиком"
 SKIPPED = "эффект пропущен"
+FLOOR_LINE = "Урон не добивает: остаётся 1 HP"
 BARE_NOTE = (
     "случилось сейчас: придумай досаду сам — не смерть и не бой с нуля; не отменяй и не смягчай"
+)
+COMPLICATION_NOTE = (
+    "случилось сейчас: опиши по факту, не отменяй и не смягчай; всё "
+    "положенное движок уже применил — damage и advance_time за это не зови"
 )
 
 
@@ -47,12 +52,13 @@ def grow(ctx, zone) -> bool:
     return pool.dice >= config.full
 
 
-def roll_pool(ctx, zone) -> list[int]:
-    # бросок всех кубиков пула, сброс в 0 и метка «сейчас»
+def roll_pool(ctx, zone, reset=True) -> list[int]:
+    # бросок всех кубиков пула; со сбросом -- в 0 и метка «сейчас», без -- пул как был
     pool = zone.tension
     faces = [ctx.rng.d(6) for _ in range(pool.dice)]
-    pool.dice = 0
-    pool.since_s = ctx.bundle.world.clock.now_s
+    if reset:
+        pool.dice = 0
+        pool.since_s = ctx.bundle.world.clock.now_s
     return faces
 
 
@@ -88,7 +94,7 @@ def hurt(ctx, zone, record):
     ]
     if creature.hp_current == 0:
         creature.hp_current = 1
-        lines.append("Урон не добивает: остаётся 1 HP")
+        lines.append(FLOOR_LINE)
     fact = {"damage": applied.final, "hp_left": creature.hp_current}
     return f"эффект: урон {applied.final}", lines, fact
 
@@ -116,22 +122,24 @@ def roll_line(faces, record, tail) -> str:
     return head + f"осложнение: {text}" + (f"; {tail}" if tail else "")
 
 
-def discharge(ctx, zone) -> None:
-    # бросок полного пула: единица -- осложнение (тик зоны, запись, эффект)
-    faces = roll_pool(ctx, zone)
+def discharge(ctx, zone, reset=True):
+    # бросок пула: единица -- осложнение (тик зоны, запись, эффект); (строки, осложнение | None)
+    faces = roll_pool(ctx, zone, reset)
     record = pick(ctx, zone) if 1 in faces else None
     tail, lines, fact = apply_effect(ctx, zone, record)
+    out = []
     if ctx.bundle.world.settings.get("debug"):
-        ctx.pool_lines.append(roll_line(faces, record, tail))
+        out.append(roll_line(faces, record, tail))
     if 1 not in faces:
-        return
+        return out, None
     zone.tension.ticks += 1
-    ctx.pool_lines += lines
-    ctx.complication = {} if record is None else {"text": record.text}
+    complication = {} if record is None else {"text": record.text}
     if record is None:
-        ctx.complication["note"] = BARE_NOTE
+        complication["note"] = BARE_NOTE
+        ctx.bare_complication = True
     if fact is not None:
-        ctx.complication["effect"] = fact
+        complication["effect"] = fact
+    return out + lines, complication
 
 
 def tick(ctx) -> None:
@@ -140,7 +148,34 @@ def tick(ctx) -> None:
     move(world, ctx.hero)
     zone = zone_of(world, ctx.hero.location_id)
     if zone is not None and grow(ctx, zone):
-        discharge(ctx, zone)
+        lines, complication = discharge(ctx, zone)
+        ctx.pool_lines += lines
+        if complication is not None:
+            ctx.complication = complication
+
+
+def tension_block(ctx, zone, complication) -> dict:
+    # блок рассказчику: ступень словом, признак «настороже», осложнение с note; чисел пула нет
+    data = {"stage": stage(zone.tension.dice, ctx.cfg)}
+    if zone.tension.alert:
+        data["alert"] = "гарнизон настороже"
+    if complication is not None:
+        data["complication"] = {"note": COMPLICATION_NOTE, **complication}
+    return data
+
+
+def reckless(ctx):
+    # безрассудство: раз за ход, вне боя, в зоне -- рост, +1 кубик, бросок (последний кубик --
+    # со сбросом); (строки для log решения, блок рассказчику); иначе ([], None)
+    zone = zone_of(ctx.bundle.world, ctx.hero.location_id)
+    if zone is None or ctx.reckless_done or ctx.bundle.session.active_combat is not None:
+        return [], None
+    ctx.reckless_done = True
+    grow(ctx, zone)
+    pool = zone.tension
+    pool.dice = min(ctx.cfg.tension.full, pool.dice + 1)
+    lines, complication = discharge(ctx, zone, pool.dice >= ctx.cfg.tension.full)
+    return lines, tension_block(ctx, zone, complication)
 
 
 def stage(dice, cfg) -> str:

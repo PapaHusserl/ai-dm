@@ -1,5 +1,6 @@
 from ai_dm.protocol.context import owes_price
 from ai_dm.protocol.decision import Decision
+from ai_dm.protocol.handlers.tension import with_pool
 from ai_dm.rules import checks
 from ai_dm.rules.roll_pipeline import spent_lines
 
@@ -26,12 +27,17 @@ def position_tags(request):
     return tags
 
 
+def desperate_pool(ctx, request, decision):
+    # отчаянная проверка вне боя -- безрассудство (шаг 266): пул напряжения зоны
+    return with_pool(ctx, decision) if request.position == "desperate" else decision
+
+
 def skill_check(ctx, request):
     result = checks.skill_check(
         ctx.hero, ctx.registry, ctx.rng, request.skill, request.category,
         tags=position_tags(request), now_s=ctx.bundle.world.clock.now_s,
     )
-    return roll_decision(ctx, result, ctx.hero.id)
+    return desperate_pool(ctx, request, roll_decision(ctx, result, ctx.hero.id))
 
 
 def saving_throw(ctx, request):
@@ -39,4 +45,4 @@ def saving_throw(ctx, request):
         ctx.hero, ctx.registry, ctx.rng, request.ability, request.category,
         tags=position_tags(request), now_s=ctx.bundle.world.clock.now_s,
     )
-    return roll_decision(ctx, result, ctx.hero.id)
+    return desperate_pool(ctx, request, roll_decision(ctx, result, ctx.hero.id))

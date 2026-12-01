@@ -269,6 +269,22 @@ def test_explore_set_cannot_create_or_remove_traps():
     assert [n for n in names_of("explore") if "trap" in n and n not in allowed] == []
 
 
+def test_reckless_action_is_in_explore_and_not_strict():
+    # шаг 266, П2: «Решения» п. 33; в STRICT_IN_EXPLORE не вносим
+    tools = {t["name"]: t for t in tool_set("explore")}
+    assert "reckless_action" in tools
+    assert tools["reckless_action"]["strict"] is False
+    assert "cause" in tools["reckless_action"]["input_schema"]["properties"]
+
+
+@pytest.mark.parametrize(
+    "mode", ["combat_classify", "combat_narrate", "npc_choice", "world", "hero_background",
+             "hero_sheet"],
+)
+def test_reckless_action_is_not_in_other_sets(mode):
+    assert "reckless_action" not in names_of(mode)
+
+
 def test_explore_set_has_at_most_16_strict_tools():
     assert len(strict_tools("explore")) <= 16
 
@@ -285,9 +301,9 @@ def test_unknown_mode_is_error():
         tool_set("flying")
 
 
-def test_visible_set_has_44_tools_from_plan():
+def test_visible_set_has_45_tools_from_plan():
     names = [t["name"] for t in tool_defs(VISIBLE_TYPES)]
-    assert len(names) == 44
+    assert len(names) == 45
     assert names == sorted(VISIBLE_TYPES)
     assert "npc_action" not in names
     for hidden in HIDDEN_TYPES:

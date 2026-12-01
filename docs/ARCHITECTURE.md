@@ -1320,3 +1320,9 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
   Скрытности зоны с преимуществом). Выход из зоны сбрасывает кубики и `alert`, `ticks` остаются. Рассказчику — блок
   `tension` в `state_data` (`PromptBuilder.tension_data`): ступень словом, осложнение хода, без чисел пула; в `/debug` —
   строки пула, тиков и «настороже».
+  Безрассудство (шаг 266 П2): `tension.reckless(ctx)` — раз за ход (`ctx.reckless_done`), вне боя, в зоне; зовут
+  `skill_check` и `saving_throw` в позиции `desperate` (`handlers/checks.py`) и запрос `reckless_action`
+  (`handlers/tension.py`): рост, +1 кубик, бросок без сброса (последний кубик — со сбросом, `roll_pool(reset=)`). Строки
+  эффекта и отладки идут в `log` решения, блок `tension` той же формы, что в паке хода, — в `result`;
+  `TurnRunner.recording` не переносит строки «[отладка]» в `outcomes`. Осложнение без записи ставит `ctx.bare_complication`:
+  `damage` (`handlers/tension.settle`) оставляет героя на ногах с 1 хитом.

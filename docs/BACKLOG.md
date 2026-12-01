@@ -2564,3 +2564,12 @@ updated: 2026-11-30
 mutmut П1 шага 266 (`make mutate-diff`): 22 на старых строках — `game.turn:TurnRunner.explore_turn` (18: 2, 9, 14,
 15, 16, 17, 27, 31, 32, 45, 51, 80, 83, 85, 86, 89, 98, 101), `master.prompt:PromptBuilder.state_data` (1: 7),
 `rules.hidden:place_ambush` (3: 33, 34, 52). В диффе — разобраны в П1 (docs/plan-266.md, «Правки по ревью»).
+
+## 408. Выжившие мутанты на старых строках после П2 шага 266
+status: idea
+priority: low
+updated: 2026-12-01
+
+mutmut П2 шага 266 (`make mutate-diff`): 10 на старых строках — `protocol.handlers.resources:damage` (9: 11, 12,
+56, 57, 78, 79, 83, 84, 85), `game.turn:TurnRunner.recording` (1: 6). В диффе — разбираются в П2
+(docs/plan-266.md, «Правки по ревью»).

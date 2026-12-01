@@ -87,7 +87,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # (замер 28309: rules 14419, tools 13890; 27640 -> 28340).
 # 262 П4: абзац «Засады» в narrator_rules.md и поле garrison у location_create (замер 28654:
 # rules 14580, tools 14074; 28340 -> 28690).
-STATIC_MAX = 28690
+# 266 П2: раздел «Напряжение» в narrator_rules.md и запрос reckless_action (замер 29196: rules
+# 14920, tools 14276; 28690 -> 29230).
+STATIC_MAX = 29230
 
 MODES = sorted(MODE_TOOLS)
 

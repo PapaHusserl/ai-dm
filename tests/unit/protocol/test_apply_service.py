@@ -1914,6 +1914,33 @@ def test_passage_with_debug_puts_trap_lines_in_the_feed(registry, cfg):
     assert d.log[-1].startswith("[отладка] Ловушка t1: Падающая сеть — ")
 
 
+def ferry_into_hostile_island(registry, cfg):
+    # шаг 266, П2 (отчёт мамы): вход в зону перевозкой посреди хода, пула у зоны ещё нет
+    from ai_dm.core.rng import Rng
+
+    ctx = passage_ctx(registry, cfg)
+    ctx.rng = Rng(7)
+    island = ctx.bundle.world.locations["island"]
+    island.hostile = True
+    island.traps = ["falling_net"]
+    ferry(ctx)
+    return ctx, island
+
+
+def test_reckless_action_after_a_ferry_into_a_zone_grows_the_new_pool(registry, cfg):
+    ctx, island = ferry_into_hostile_island(registry, cfg)
+    d = apply(ctx, req("reckless_action", cause="закричал"))
+    assert d.status == "accepted"
+    assert island.tension.dice == 1
+
+
+def test_desperate_check_after_a_ferry_into_a_zone_grows_the_new_pool(registry, cfg):
+    ctx, island = ferry_into_hostile_island(registry, cfg)
+    d = apply(ctx, req("skill_check", skill="athletics", category="easy", position="desperate"))
+    assert d.status == "accepted"
+    assert island.tension.dice == 1
+
+
 def test_passage_without_debug_has_no_debug_lines(registry, cfg):
     ctx = passage_ctx(registry, cfg)
     island = ctx.bundle.world.locations["island"]

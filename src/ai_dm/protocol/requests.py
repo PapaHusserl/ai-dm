@@ -320,6 +320,15 @@ class Curse(Request):
     cause: str = Field(description="Источник проклятия одной фразой, до 80 знаков.")
 
 
+class RecklessAction(Request):
+    """Шумное или безрассудное действие героя во враждебном месте без броска: выбил дверь,
+    закричал, побежал напролом. С проверкой в позиции desperate не зови — её движок учтёт сам.
+    """
+
+    type: Literal["reckless_action"]
+    cause: str = Field(description="Что сделал герой, одной фразой, до 80 знаков.")
+
+
 class TrapSearch(Request):
     """Игрок ищет ловушки в месте героя."""
 
@@ -1236,6 +1245,7 @@ REQUEST_MODELS = {
     "end_combat": EndCombat,
     "damage": Damage,
     "curse": Curse,
+    "reckless_action": RecklessAction,
     "delayed_condition": DelayedCondition,
     "trap_search": TrapSearch,
     "trap_disarm": TrapDisarm,
@@ -1312,7 +1322,8 @@ VISIBLE_TYPES = tuple(
 
 MasterRequest = Annotated[
     SkillCheck | SavingThrow | StartCombat | PlayerAction | NpcAction | DefeatOutcome | EndCombat
-    | Damage | Curse | DelayedCondition | TrapSearch | TrapDisarm | TrapTrigger | TrapEscape
+    | Damage | Curse | RecklessAction | DelayedCondition
+    | TrapSearch | TrapDisarm | TrapTrigger | TrapEscape
     | GiveItem | GiveCustomItem | UseItem | CastSpell
     | TakeItem | Trade | Haggle
     | Service | Gold | AwardXp

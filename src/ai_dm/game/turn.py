@@ -467,7 +467,7 @@ class TurnRunner:
                 result.lines += outcome.log
                 if outcome.status in ("accepted", "clamped"):
                     result.requests.append(request.type)
-                    result.outcomes += outcome.log
+                    result.outcomes += [x for x in outcome.log if not x.startswith("[отладка]")]
                 else:
                     result.outcomes.append(f"{request.type}: отклонено ({outcome.reason})")
                 if "roll_ref" in outcome.result:

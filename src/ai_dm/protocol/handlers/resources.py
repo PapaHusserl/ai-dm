@@ -7,8 +7,9 @@ from ai_dm.core.duration import Duration
 from ai_dm.core.events import DomainEvent
 from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.handlers import trade_pick
-from ai_dm.protocol.handlers.hazard import hazard_aftermath, spring
+from ai_dm.protocol.handlers.hazard import spring
 from ai_dm.protocol.handlers.loot_gear import gold_loot
+from ai_dm.protocol.handlers.tension import settle
 from ai_dm.protocol.handlers.utility_spells import (
     apply_condition,
     apply_defense,
@@ -166,7 +167,7 @@ def damage(ctx, request):
         hero, severity, request.damage_type, ctx.registry, ctx.rng,
         failed_save=(severity == "deadly"), now_s=now_s,
     )
-    tail, hero_status, after = hazard_aftermath(ctx, hazard)
+    tail, hero_status, after = settle(ctx, hazard)
     log = [hazard.log.text] + hazard.damage.notes + tail
     result = {
         "damage": hazard.damage.final, "hp": hero.creature.hp_current, "severity": severity,

@@ -49,10 +49,6 @@ from ai_dm.rules.trade import (
 from ai_dm.rules.work_hours import hours_text
 
 DESCRIPTION_MAX = 120
-COMPLICATION_NOTE = (
-    "случилось сейчас: опиши по факту, не отменяй и не смягчай; всё "
-    "положенное движок уже применил — damage и advance_time за это не зови"
-)
 LOST_ITEMS_MAX = 5
 TRADE_STOCK_MAX = 25
 SERVICE_ITEMS_MAX = 8
@@ -699,12 +695,7 @@ class PromptBuilder:
         zone = tension.zone_of(ctx.bundle.world, location_id)
         if zone is None or zone.tension is None:
             return {}
-        data = {"stage": tension.stage(zone.tension.dice, ctx.cfg)}
-        if zone.tension.alert:
-            data["alert"] = "гарнизон настороже"
-        if ctx.complication is not None:
-            data["complication"] = {"note": COMPLICATION_NOTE, **ctx.complication}
-        return data
+        return tension.tension_block(ctx, zone, ctx.complication)
 
     def state_data(self, ctx, user_input, context_plan):
         world = ctx.bundle.world

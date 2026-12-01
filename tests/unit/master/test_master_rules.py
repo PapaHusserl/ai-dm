@@ -411,3 +411,81 @@ def test_advance_time_schema_has_until_fields():
     props = tools["advance_time"]["input_schema"]["properties"]
     assert set(props["until"]["enum"]) == {"none", "morning", "long_rest", "hour"}
     assert "until_hour" in props
+
+
+# шаг 266, П2: раздел «Напряжение» (docs/plan-266.md, «Решения» п. 27, 28, 32; «Тесты» П2)
+
+def tension_section():
+    text = rules_text()
+    assert "## Напряжение" in text
+    start = text.index("## Напряжение")
+    end = text.find("\n## ", start + 1)
+    return text[start:] if end == -1 else text[start:end]
+
+
+def test_tension_section_goes_after_ambushes():
+    text = rules_text()
+    assert text.index("## Засады") < text.index("## Напряжение")
+
+
+@pytest.mark.parametrize("word", ["тихо", "неспокойно", "вот-вот"])
+def test_tension_section_names_the_stage_words(word):
+    assert word in tension_section()
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "не отменяй и не смягчай",
+        "всё положенное движок уже применил",
+        "придумай досаду сам",
+        "не смерть и не бой с нуля",
+        "случилось сейчас",
+        "опиши по факту",
+    ],
+)
+def test_tension_section_has_the_note_words_verbatim(phrase):
+    assert phrase in tension_section()
+
+
+def test_tension_section_forbids_damage_and_time_only_for_a_record_with_text():
+    section = tension_section()
+    assert section.count("за это не зови") == 1
+    before = section[: section.index("за это не зови")]
+    assert "`damage`" in before[-80:]
+    assert "`advance_time`" in before[-80:]
+    invent = section.index("придумай досаду сам")
+    assert invent > section.index("за это не зови")
+    assert "не зови" not in section[invent : invent + 200]
+
+
+def test_tension_section_explains_alert_and_reckless_action():
+    section = tension_section()
+    assert "гарнизон настороже" in section
+    assert "reckless_action" in section
+    assert "desperate" in section
+
+
+def test_tension_section_does_not_tell_the_narrator_pool_numbers():
+    assert "dice" not in tension_section()
+
+
+# Р20 (а) (1), «Правки по ревью» п. 12: черновик папы дословно
+TENSION_DRAFT = [
+    "`tension` — напряжение враждебного места; `stage` — тихо, неспокойно, вот-вот. Передавай его "
+    "атмосферой: чисел и самого слова «напряжение» игроку не называй. `alert` — гарнизон "
+    "настороже: враги этого места знают о чужаке.",
+    "`complication` — осложнение, его бросил движок. С `text` — случилось сейчас: опиши по факту, "
+    "не отменяй и не смягчай; всё положенное движок уже применил — `damage` и `advance_time` за "
+    "это не зови. Без `text` — придумай досаду сам: не смерть и не бой с нуля; не отменяй и не "
+    "смягчай; урон и время к ней можешь добавить своими запросами — ниже 1 хита такой урон героя "
+    "не опустит.",
+    "`reckless_action` — герой во враждебном месте шумит или лезет напролом без броска: выбил "
+    "дверь, крикнул, побежал. С проверкой в позиции `desperate` не зови: её движок учтёт сам. В "
+    "ответе может прийти `complication` — правила те же.",
+]
+
+
+@pytest.mark.parametrize("paragraph", TENSION_DRAFT)
+def test_tension_section_has_the_draft_paragraphs_verbatim(paragraph):
+    assert paragraph in tension_section()
