@@ -476,6 +476,33 @@ def test_finish_does_not_save_when_hero_is_dead(registry, tmp_path):
     assert "сохранено" not in notes_text(step)
 
 
+def test_finish_after_a_failed_turn_trap_death_does_not_overwrite_the_living_auto(
+    registry, tmp_path
+):
+    import copy
+
+    from game_kit import SAVED_AT, settings
+
+    from ai_dm.persistence.store import load_slot, save_auto
+    from ai_dm.state.world import Connection, Hidden, Location, PlacedTrap
+
+    app = text_app(registry, tmp_path, [{"error": "fatal", "message": "ключ отозван"}], hp=1)
+    world = app.bundle.world
+    world.locations["thicket"] = Location(id="thicket", name="Чаща")
+    world.locations["lame_goose"].connections.append(Connection(to="thicket", distance_m=100))
+    world.locations["lame_goose"].hidden = Hidden(
+        level=1, traps=[PlacedTrap(id="t1", trap_id="hidden_pit", state="hidden")],
+        entered_from="vale",
+    )
+    save_auto(tmp_path, copy.deepcopy(app.bundle), saved_at=SAVED_AT, cfg=settings().rules)
+    session = make_session(app)
+    session.submit("Иду в Чащу")
+    step = session.finish()
+    assert step.quit
+    assert "Сохранено: auto." not in texts(step, "note")
+    assert load_slot(tmp_path, "vale-ui", "auto").heroes[0].status == "active"
+
+
 def test_finish_reports_save_failure(registry, tmp_path):
     app = text_app(registry, tmp_path, [text_step()])
     app.save_current = refuse_save

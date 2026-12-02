@@ -151,13 +151,16 @@ def test_load_without_recent_turns_shows_no_narration(registry, tmp_path):
 
 
 def test_load_of_dead_hero_shows_narration_and_dead_menu(registry, tmp_path):
+    from game_kit import SAVED_AT, settings
+
     from ai_dm.game.scene import hero_of
+    from ai_dm.persistence.store import save_auto
 
     app = text_app(registry, tmp_path, [text_step("Удар в спину.")])
     session = make_session(app)
     session.submit("Иду")
     hero_of(app.bundle).status = "dead"
-    app.save_current("auto")
+    save_auto(tmp_path, app.bundle, saved_at=SAVED_AT, cfg=settings().rules)
     step = session.submit("/load")
     assert app.pending == "hero_dead"
     assert [b.text for b in step.blocks if b.kind == "narration"] == ["Удар в спину."]

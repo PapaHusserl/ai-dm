@@ -253,6 +253,9 @@ class GameApp:
         lines = [*lead, *lines, *self.auto_report(turn)]
         self.failed_reason = None if turn.failure is None else turn.failure.reason
         if not turn.committed or turn.boundary_failed:
+            if hero_of(self.bundle).status == "dead":
+                self.pending = "hero_dead"
+                return self.reply([*lines, HERO_DEAD], turn=turn)
             self.pending = "error_menu"
             return self.reply(lines, turn=turn, narration=turn.narration, hint=turn.hint)
         self.pending = None
@@ -493,6 +496,8 @@ class GameApp:
     # сейвы и модель (общие для меню и команд)
 
     def save_current(self, slot):
+        if hero_of(self.bundle).status == "dead":
+            return
         if slot == "auto":
             save_auto(
                 self.saves_root, self.bundle, saved_at=self.now().isoformat(),

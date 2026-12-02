@@ -496,6 +496,33 @@ def test_save_is_refused_while_hero_is_dead(registry, tmp_path):
     assert app.pending == "hero_dead"
 
 
+# Ш402: в меню гибели ни одна команда (кроме /load) не меняет слоты
+
+DEAD_MENU_ARGS = {
+    "difficulty": "hard", "tone": "hard_limits +пытки", "save": "a", "inv": "выпить зелье",
+    "go": "Чаща", "fight": "goblin_warrior", "debug": "on", "report": "плохо", "music": "off",
+}
+
+
+def slots_with_status(app, tmp_path):
+    return {
+        slot: load_slot(tmp_path, "w1", slot).heroes[0].status
+        for slot in list_slots(tmp_path, "w1")
+    }
+
+
+@pytest.mark.parametrize("name", [name for name in ALL_COMMANDS if name != "load"])
+def test_no_command_writes_a_slot_in_the_death_menu(registry, tmp_path, name):
+    app = new_app(registry, tmp_path)
+    app.save_current("auto")
+    app.bundle.heroes[0].status = "dead"
+    app.pending = "hero_dead"
+    before = slots_with_status(app, tmp_path)
+    app.handle(f"/{name} {DEAD_MENU_ARGS.get(name, '')}".strip())
+    assert slots_with_status(app, tmp_path) == before
+    assert before == {"auto": "active"}
+
+
 # P14: /cost -- «день» общий для миров и по местному времени
 
 def test_cost_day_sums_all_worlds(registry, tmp_path):

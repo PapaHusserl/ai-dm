@@ -233,6 +233,8 @@ def cmd_tone(app, arg):
     world_tone = app.bundle.world.tone
     if not arg:
         return app.reply(tone.show_lines(world_tone))
+    if hero_of(app.bundle).status == "dead":
+        return app.reply(["Сначала нужно сделать выбор в меню."])
     change, error = tone.parse(world_tone, arg)
     if error is not None:
         return app.reply([error])
@@ -250,6 +252,8 @@ def cmd_tone(app, arg):
 def cmd_difficulty(app, arg):
     if not arg:
         return app.reply([difficulty.show_line(app.bundle.world, app.settings.rules)])
+    if hero_of(app.bundle).status == "dead":
+        return app.reply(["Сначала нужно сделать выбор в меню."])
     value, error = difficulty.parse(arg)
     if error is not None:
         return app.reply([error])

@@ -676,6 +676,154 @@ def test_text_intent_killed_by_a_hidden_trap_offers_the_death_menu(registry, tmp
     assert app.bundle.heroes[0].status == "active"
 
 
+# Ш402: при погибшем герое ни команда, ни пункт меню не пишут слот
+
+REFUSAL = "Сначала нужно сделать выбор в меню."
+FATAL_STEP = [{"error": "fatal", "message": "ключ отозван"}]
+
+
+def slot_statuses(app, tmp_path):
+    from ai_dm.persistence.store import load_slot
+
+    world_id = app.bundle.world.world_id
+    return {
+        slot: load_slot(tmp_path, world_id, slot).heroes[0].status
+        for slot in list_slots(tmp_path, world_id)
+    }
+
+
+def dead_menu_app(registry, tmp_path):
+    app = doomed_app(registry, tmp_path, saved=True)
+    app.handle("/go Чаща")
+    assert app.pending == "hero_dead"
+    return app
+
+
+def test_difficulty_change_in_the_death_menu_is_refused_without_a_write(registry, tmp_path):
+    app = dead_menu_app(registry, tmp_path)
+    before = app.bundle.world.settings.get("difficulty")
+    reply = app.handle("/difficulty hard")
+    assert reply.lines == [REFUSAL]
+    assert app.pending == "hero_dead"
+    assert app.bundle.world.settings.get("difficulty") == before
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+def test_tone_change_in_the_death_menu_is_refused_without_a_write(registry, tmp_path):
+    app = dead_menu_app(registry, tmp_path)
+    reply = app.handle("/tone hard_limits +пытки")
+    assert reply.lines == [REFUSAL]
+    assert "пытки" not in app.bundle.world.tone.hard_limits
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+@pytest.mark.parametrize("line", ["/difficulty hard", "/tone hard_limits +пытки"])
+def test_load_last_save_after_a_refused_setting_returns_the_living_hero(registry, tmp_path, line):
+    app = dead_menu_app(registry, tmp_path)
+    app.handle(line)
+    reply = app.choose("load_last_save")
+    assert app.bundle.heroes[0].status == "active"
+    assert app.pending is None
+    assert reply.pending is None
+
+
+def test_difficulty_without_an_argument_in_the_death_menu_still_shows_it(registry, tmp_path):
+    app = dead_menu_app(registry, tmp_path)
+    lines = app.handle("/difficulty").lines
+    assert lines != [REFUSAL]
+    assert lines
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+def test_tone_without_an_argument_in_the_death_menu_still_shows_it(registry, tmp_path):
+    app = dead_menu_app(registry, tmp_path)
+    lines = app.handle("/tone").lines
+    assert lines != [REFUSAL]
+    assert len(lines) > 1
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+def test_weakening_a_hard_limit_in_the_death_menu_is_refused_not_confirmed(registry, tmp_path):
+    app = doomed_app(registry, tmp_path, saved=True)
+    app.bundle.world.tone.hard_limits.append("пытки")
+    app.handle("/go Чаща")
+    reply = app.handle("/tone hard_limits -пытки")
+    assert reply.lines == [REFUSAL]
+    assert app.pending == "hero_dead"
+    assert reply.menu == ["load_last_save", "quit"]
+    assert "пытки" in app.bundle.world.tone.hard_limits
+
+
+def test_difficulty_with_a_living_hero_still_writes_the_auto_slot(registry, tmp_path):
+    app = trapped_app(registry, tmp_path)
+    app.handle("/difficulty hard")
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+def test_tone_with_a_living_hero_still_writes_the_auto_slot(registry, tmp_path):
+    app = trapped_app(registry, tmp_path)
+    app.handle("/tone hard_limits +пытки")
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+def test_failed_turn_after_a_trap_death_on_text_intent_opens_the_death_menu(registry, tmp_path):
+    app = doomed_app(registry, tmp_path, FATAL_STEP, saved=True)
+    name = hero_of(app.bundle).name
+    reply = app.handle("Иду в Чащу")
+    assert reply.pending == "hero_dead"
+    assert app.pending == "hero_dead"
+    assert reply.menu == ["load_last_save", "quit"]
+    assert reply.lines[-1] == DEATH_LINE
+    assert any(line.startswith("Сработала ловушка: Скрытая яма") for line in reply.lines)
+    assert f"{name} погиб" in reply.lines
+    assert f"Путь к «Чаща» прерван: остаёшься в «{HERE}»" in reply.lines
+    assert not reply.hint
+    assert not reply.narration
+    assert reply.turn is not None
+    assert reply.turn.committed is False
+
+
+def test_save_after_a_failed_turn_trap_death_is_refused(registry, tmp_path):
+    app = doomed_app(registry, tmp_path, FATAL_STEP, saved=True)
+    app.handle("Иду в Чащу")
+    reply = app.handle("/save y")
+    assert reply.lines == ["Герой погиб: сохранять нельзя. Загрузите последнее сохранение."]
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+def test_quit_after_a_failed_turn_trap_death_writes_nothing(registry, tmp_path):
+    app = doomed_app(registry, tmp_path, FATAL_STEP, saved=True)
+    app.handle("Иду в Чащу")
+    reply = app.handle("/quit")
+    assert reply.lines == ["До встречи."]
+    assert reply.quit
+    assert slot_statuses(app, tmp_path) == {"auto": "active"}
+
+
+def test_load_last_save_after_a_failed_turn_trap_death_returns_the_living_hero(
+    registry, tmp_path
+):
+    app = doomed_app(registry, tmp_path, FATAL_STEP, saved=True)
+    app.handle("Иду в Чащу")
+    app.choose("load_last_save")
+    assert app.bundle.heroes[0].status == "active"
+    assert app.pending is None
+
+
+def test_save_current_with_a_dead_hero_writes_nothing(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    app.handle("/go Чаща")
+    app.save_current("auto")
+    app.save_current("manual-x")
+    assert list_slots(tmp_path, app.bundle.world.world_id) == []
+
+
+def test_save_current_with_a_living_hero_writes_the_slot(registry, tmp_path):
+    app = doomed_app(registry, tmp_path)
+    app.save_current("manual-x")
+    assert list_slots(tmp_path, app.bundle.world.world_id) == ["manual-x"]
+
+
 def test_go_with_a_hidden_trap_on_the_way_leaves_a_note_naming_the_trap(registry, tmp_path):
     app = trapped_app(registry, tmp_path)
     app.handle("/go Чаща")
