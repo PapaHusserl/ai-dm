@@ -518,6 +518,278 @@ def test_location_create_name_conflict_signal_names_existing_id(registry, cfg):
     assert "существующий id" in d.signal_to_master
 
 
+# шаг 267 П1: owner в location_create (docs/plan-267.md, «Тесты» п. 2; «Решения» п. 8, 9)
+
+def add_pact(ctx):
+    from ai_dm.state.world import Faction
+
+    ctx.bundle.world.factions["pact"] = Faction(id="pact", name="Хранители Пакта")
+
+
+def test_location_create_owner_faction_is_stored(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    add_pact(ctx)
+    d = apply(ctx, new_location(owner="pact"))
+    assert d.status == "accepted"
+    assert ctx.bundle.world.locations["cellar"].owner == "pact"
+
+
+def test_location_create_owner_npc_is_stored(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    apply(ctx, new_location(owner="aldric"))
+    assert ctx.bundle.world.locations["cellar"].owner == "aldric"
+
+
+def test_location_create_without_owner_is_none(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    apply(ctx, new_location())
+    assert ctx.bundle.world.locations["cellar"].owner is None
+
+
+def test_location_create_unknown_owner_is_invalid_with_allowed_ids(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    add_pact(ctx)
+    before = dump(ctx)
+    d = apply(ctx, new_location(owner="nobody"))
+    assert isinstance(d, Invalid)
+    assert d.code == "unknown_owner"
+    assert "pact" in d.message
+    assert "aldric" in d.message
+    assert dump(ctx) == before
+
+
+def test_location_create_owner_god_id_is_unknown_owner(registry, cfg):
+    from ai_dm.state.world import God
+
+    ctx = make_ctx(registry, cfg)
+    ctx.bundle.world.pantheon["sun"] = God(id="sun", name="Солнце")
+    d = apply(ctx, new_location(owner="sun"))
+    assert d.code == "unknown_owner"
+    assert "cellar" not in ctx.bundle.world.locations
+
+
+def test_location_create_owner_location_id_is_unknown_owner(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    d = apply(ctx, new_location(owner="vale"))
+    assert d.code == "unknown_owner"
+    assert "cellar" not in ctx.bundle.world.locations
+
+
+def test_npc_create_then_location_create_with_owner_in_one_answer(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    apply(ctx, new_npc(id="grok", name="Грок"))
+    d = apply(ctx, new_location(owner="grok"))
+    assert d.status == "accepted"
+    assert ctx.bundle.world.locations["cellar"].owner == "grok"
+
+
+# шаг 267 П1: главарь через npc_update («Тесты» п. 8, 8б; «Решения» п. 12, 21)
+
+def chief_world(ctx, *, named=True, debug=False):
+    # фракция pact (члены: grok) с логовом «Берлога» (garrison goblin_warrior x3) и героем в Вейле
+    from ai_dm.state.world import NPC, Faction, GarrisonEntry, Location
+
+    world = ctx.bundle.world
+    world.factions["pact"] = Faction(id="pact", name="Хранители Пакта", members=["grok"])
+    world.npcs["grok"] = NPC(id="grok", name="Грок", named=named, means=["m"])
+    world.locations["den"] = Location(
+        id="den", name="Берлога", hostile=True, owner="pact",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=3)],
+    )
+    world.settings["debug"] = debug
+
+
+def kill_grok(ctx, by="hero"):
+    ref = roll_ref(ctx)
+    return apply(ctx, req(
+        "npc_update", npc_id="grok", status="dead", cause="goal", evidence_ref=ref, by=by,
+    ))
+
+
+def test_npc_update_dead_by_hero_of_named_member_creates_chief_record(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    ctx.bundle.world.clock.now_s = 1000
+    kill_grok(ctx)
+    [record] = ctx.bundle.world.reprisals
+    assert (record.owner, record.cause, record.source_id) == ("pact", "chief", "den")
+    assert [(e.monster_id, e.count) for e in record.troop] == [("goblin_warrior", 3)]
+    assert record.ripe_s == 1000 + 86400
+
+
+def test_npc_update_dead_of_not_named_member_makes_no_record(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx, named=False)
+    kill_grok(ctx)
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_npc_update_dead_by_not_hero_makes_no_record(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    kill_grok(ctx, by="aldric")
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_npc_update_dead_of_non_member_makes_no_record(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    ctx.bundle.world.factions["pact"].members = []
+    kill_grok(ctx)
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_npc_update_dead_when_faction_has_no_lair_with_garrison_makes_no_record(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    ctx.bundle.world.locations["den"].garrison = []
+    kill_grok(ctx)
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_npc_update_gone_makes_no_record(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    chief_world(ctx)
+    apply(ctx, req("npc_update", npc_id="grok", status="gone", by="hero"))
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_npc_update_chief_debug_line_goes_to_decision_log(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx, debug=True)
+    d = kill_grok(ctx)
+    line = (
+        "[отладка] Ответ противника: Хранители Пакта — убит главарь Грок, ответит «Берлога», "
+        "ответ через 1 дн."
+    )
+    assert line in d.log
+
+
+def test_npc_update_chief_debug_line_is_not_the_garrison_strike_line(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx, debug=True)
+    d = kill_grok(ctx)
+    assert not [line for line in d.log if "— удар по" in line]
+
+
+def test_npc_update_chief_without_debug_has_no_debug_line(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx, debug=False)
+    d = kill_grok(ctx)
+    assert not [line for line in d.log if "Ответ противника" in line]
+
+
+def test_npc_update_dead_owner_npc_makes_chief_record_for_the_owner(registry, cfg):
+    # Р8 (а) = (1): сам именной хозяин «Берлоги» -- главарь своего логова
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    ctx.bundle.world.factions["pact"].members = []
+    ctx.bundle.world.locations["den"].owner = "grok"
+    kill_grok(ctx)
+    [record] = ctx.bundle.world.reprisals
+    assert (record.owner, record.cause) == ("grok", "chief")
+
+
+def test_npc_update_dead_owner_not_named_makes_no_record(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx, named=False)
+    ctx.bundle.world.factions["pact"].members = []
+    ctx.bundle.world.locations["den"].owner = "grok"
+    kill_grok(ctx)
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_npc_update_dead_owner_by_not_hero_makes_no_record(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    ctx.bundle.world.factions["pact"].members = []
+    ctx.bundle.world.locations["den"].owner = "grok"
+    kill_grok(ctx, by="aldric")
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_npc_update_dead_owner_and_member_makes_two_records(registry, cfg):
+    # «Тесты» п. 8г: хозяин «Берлоги» (grok) и член pact с логовом -- по записи на каждого
+    from ai_dm.state.world import GarrisonEntry, Location
+
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    world = ctx.bundle.world
+    world.locations["hold"] = Location(
+        id="hold", name="Оплот", hostile=True, owner="grok",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=1)],
+    )
+    kill_grok(ctx)
+    assert sorted(r.owner for r in world.reprisals) == ["grok", "pact"]
+
+
+def test_npc_update_chief_picks_the_lair_nearest_to_hero(registry, cfg):
+    # из Вейла: до «Берлоги» 20000 м, до «Ближней берлоги» 1000 м
+    from ai_dm.state.world import Connection, GarrisonEntry, Location
+
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    world = ctx.bundle.world
+    world.locations["near_den"] = Location(
+        id="near_den", name="Ближняя берлога", hostile=True, owner="pact",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=1)],
+    )
+    world.locations["vale"].connections = [
+        Connection(to="den", distance_m=20000), Connection(to="near_den", distance_m=1000),
+    ]
+    kill_grok(ctx)
+    assert world.reprisals[0].source_id == "near_den"
+
+
+def test_npc_update_chief_counts_a_lair_two_hops_away_by_travel_time(registry, cfg):
+    # «Берлога» напрямую 20000 м; «Дальний подвал» через узел: 1000 м + 1000 м -- он ближе по пути
+    from ai_dm.state.world import Connection, GarrisonEntry, Location
+
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    world = ctx.bundle.world
+    world.locations["hub"] = Location(
+        id="hub", name="Перекрёсток", connections=[Connection(to="deep_den", distance_m=1000)],
+    )
+    world.locations["deep_den"] = Location(
+        id="deep_den", name="Дальний подвал", hostile=True, owner="pact",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=1)],
+    )
+    world.locations["vale"].connections = [
+        Connection(to="den", distance_m=20000), Connection(to="hub", distance_m=1000),
+    ]
+    kill_grok(ctx)
+    assert world.reprisals[0].source_id == "deep_den"
+
+
+def test_npc_update_chief_far_two_hop_lair_loses_to_a_near_direct_one(registry, cfg):
+    from ai_dm.state.world import Connection, GarrisonEntry, Location
+
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    world = ctx.bundle.world
+    world.locations["hub"] = Location(
+        id="hub", name="Перекрёсток", connections=[Connection(to="deep_den", distance_m=30000)],
+    )
+    world.locations["deep_den"] = Location(
+        id="deep_den", name="Дальний подвал", hostile=True, owner="pact",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=1)],
+    )
+    world.locations["vale"].connections = [
+        Connection(to="den", distance_m=2000), Connection(to="hub", distance_m=1000),
+    ]
+    kill_grok(ctx)
+    assert world.reprisals[0].source_id == "den"
+
+
+def test_npc_update_chief_skips_beaten_lair(registry, cfg):
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    chief_world(ctx)
+    ctx.bundle.world.locations["den"].beaten_s = 5
+    kill_grok(ctx)
+    assert ctx.bundle.world.reprisals == []
+
+
 def test_location_create_same_name_same_parent_is_rejected(registry, cfg):
     ctx = make_ctx(registry, cfg)
     before = dump(ctx)

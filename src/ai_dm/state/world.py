@@ -289,6 +289,25 @@ class Location(BaseModel):
     tension: Tension | None = None
     # таблица осложнений места (пак); пусто -- общая таблица конфига
     complications: list[Complication] = Field(default_factory=list)
+    # чьё логово: id фракции или NPC; None -- ничьё (шаг 267)
+    owner: str | None = None
+    # когда гарнизон побит героем (время мира); None -- не побит
+    beaten_s: int | None = None
+
+
+class Reprisal(BaseModel):
+    # ответ хозяина логова на удар героя (шаг 267): запись зреет до ripe_s
+    model_config = ConfigDict(extra="forbid")
+    owner: str
+    cause: Literal["garrison", "chief"]
+    source_id: str
+    troop: list[GarrisonEntry] = Field(default_factory=list)
+    ripe_s: int
+    kind: Literal["reinforce", "ambush"] | None = None
+    target_id: str | None = None
+    hinted: bool = False
+    # срок ждущей засады; None -- не ждёт
+    gone_s: int | None = None
 
 
 class NaturalEventKind(BaseModel):
@@ -432,6 +451,8 @@ class WorldState(BaseModel):
     scene_weights: dict[str, int] = Field(default_factory=dict)
     # отложенные события
     pending: list[PendingEvent] = Field(default_factory=list)
+    # ответы хозяев логов на удары героя (шаг 267)
+    reprisals: list[Reprisal] = Field(default_factory=list)
 
     @field_validator("npcs", "factions", "pantheon", "locations", "custom_items")
     @classmethod

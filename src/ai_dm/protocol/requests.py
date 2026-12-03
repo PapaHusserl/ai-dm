@@ -672,7 +672,8 @@ class LocationCreate(Request):
         [], description="Засада: кто ждёт героя здесь; работает только во враждебном месте; "
         "monster_id — из реестра монстров; пусто = нет."
     )
-    NEUTRAL: ClassVar[dict] = {"parent_id": "", "description": ""}
+    owner: str = Field("", description="Id фракции или NPC, чьё это логово; пусто = нет.")
+    NEUTRAL: ClassVar[dict] = {"parent_id": "", "description": "", "owner": ""}
 
 
 class NpcUpdateBase(Request):

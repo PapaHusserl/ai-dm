@@ -23,7 +23,7 @@ from ai_dm.protocol.apply import apply
 from ai_dm.protocol.context import TurnContext
 from ai_dm.protocol.decision import Decision
 from ai_dm.reports.capture import TurnCapture
-from ai_dm.rules import tension
+from ai_dm.rules import reprisal, tension
 from ai_dm.rules.battle_memory import remember_battle
 from ai_dm.rules.creatures import purge_expired
 from ai_dm.rules.custom_items import world_registry
@@ -606,18 +606,23 @@ class TurnRunner:
         result.combat_outcome = combat_flow.finish_combat(work, self.registry)
         turned = [s.part.ref for s in survivors if s.kind == "defected"]
         note_combat(hero, work.world, state, self.registry, self.cfg.knowledge, turned)
-        self.avenge_killed(work, hero, state)
+        self.avenge_killed(work, hero, state, result)
+        result.lines += reprisal.on_victory(work.world, self.cfg, hero, state)
         materialize(work, hero, survivors, self.cfg)
         remember_battle(work, hero, state, state.outcome, self.cfg)
         if fold:
             combat_fold.fold_fight(work, state, self.registry)
 
-    def avenge_killed(self, work, hero, state) -> None:
-        # убитые героем враги боя: их родня и отряд (живые NPC вне боя) получают цель мести;
-        # выжившие ещё не в мире -- зовётся до materialize
+    def avenge_killed(self, work, hero, state, result) -> None:
+        # убитые героем враги боя: их родня и отряд (живые NPC вне боя) получают цель мести,
+        # хозяин, чей главарь убит, -- запись ответа; выжившие ещё не в мире -- зовётся до
+        # materialize
         for part in state.participants:
             if part.side == "enemies" and part.status == "dead":
                 on_kill(work, hero, part, state, self.cfg)
+                npc = work.world.npcs.get(part.ref)
+                if npc is not None and part.last_hit_by in (None, hero.id):
+                    result.lines += reprisal.on_chief_killed(work.world, self.cfg, hero, npc)
 
     def narrate_combat(self, work, rng, said, log_lines, session, run_id, result) -> str:
         ctx = TurnContext(

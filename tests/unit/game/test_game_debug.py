@@ -335,3 +335,41 @@ def test_debug_off_hides_the_pool_line(registry, tmp_path):
     app = tension_app(registry, tmp_path)
     app.handle("/debug off")
     assert app.handle("/debug").lines == ["Отладка: выключена. Включить: /debug on"]
+
+
+# шаг 267, П1: строка ответа противника в /debug («Тесты» п. 9; «Решения» п. 19, 23)
+
+def reprisal_app(registry, tmp_path, *, owner="pact"):
+    from ai_dm.state.world import Faction, Reprisal
+
+    app = tension_app(registry, tmp_path)
+    world = app.bundle.world
+    world.factions["pact"] = Faction(id="pact", name="Хранители Пакта")
+    world.reprisals = [
+        Reprisal(owner=owner, cause="garrison", source_id="forest", troop=[], ripe_s=86400),
+    ]
+    return app
+
+
+def test_debug_shows_the_reprisal_line_after_the_tension_lines(registry, tmp_path):
+    app = reprisal_app(registry, tmp_path)
+    assert app.handle("/debug").lines[-3:] == [
+        "[отладка] Напряжение: 3/6", "[отладка] Тики часам угроз: 0",
+        "[отладка] Ответ противника: Хранители Пакта — зреет",
+    ]
+
+
+def test_debug_reprisal_line_names_the_owner_npc(registry, tmp_path):
+    app = reprisal_app(registry, tmp_path, owner="aldric")
+    assert "[отладка] Ответ противника: Олдрик — зреет" in app.handle("/debug").lines
+
+
+def test_debug_without_records_has_no_reprisal_line(registry, tmp_path):
+    app = tension_app(registry, tmp_path)
+    assert "Ответ противника" not in text_of(app.handle("/debug"))
+
+
+def test_debug_off_hides_the_reprisal_line(registry, tmp_path):
+    app = reprisal_app(registry, tmp_path)
+    app.handle("/debug off")
+    assert app.handle("/debug").lines == ["Отладка: выключена. Включить: /debug on"]

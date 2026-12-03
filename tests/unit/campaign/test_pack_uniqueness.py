@@ -155,6 +155,52 @@ def test_faction_with_dropped_member_is_dropped(tmp_path, registry):
     assert "twin" in conflict_of(conflicts, "gang").reason
 
 
+def test_location_with_owner_npc_dropped_is_dropped_too(tmp_path, registry):
+    # шаг 267 П1 («Тесты» п. 3): owner на отброшенный NPC -- локация отбрасывается
+    files = default_files()
+    files["npcs.yaml"].append({"id": "twin", "name": "Олдрик", "named": True, "means": ["меч"]})
+    files["locations.yaml"][2]["owner"] = "twin"
+    accepted, conflicts = collect(tmp_path, registry, files)
+    assert "cellar" not in ids(accepted.locations)
+    reason = conflict_of(conflicts, "cellar").reason
+    assert "ссылается на отброшенную" in reason
+    assert "twin" in reason
+
+
+def test_location_with_owner_faction_dropped_is_dropped_too(tmp_path, registry):
+    files = default_files()
+    files["npcs.yaml"].append({"id": "twin", "name": "Олдрик", "named": True, "means": ["меч"]})
+    files["factions.yaml"].append({"id": "gang", "name": "Банда", "members": ["twin"]})
+    files["locations.yaml"][2]["owner"] = "gang"
+    accepted, conflicts = collect(tmp_path, registry, files)
+    assert "cellar" not in ids(accepted.locations)
+    assert "gang" in conflict_of(conflicts, "cellar").reason
+
+
+def test_owner_pair_is_not_dropped_for_a_dropped_location_with_the_faction_id(tmp_path, registry):
+    # шаг 267 П1, «Правки по хэнд-бэку» п. 5: локация x отброшена, фракция x принята,
+    # локация с owner: x остаётся -- пара ("owner", id) уносит локацию только за faction и npc
+    files = default_files()
+    files["locations.yaml"] += [
+        {"id": "x", "name": "Таверна", "parent_id": "town"},
+        {"id": "keep", "name": "Хранилище", "parent_id": "town", "owner": "x"},
+    ]
+    files["factions.yaml"].append({"id": "x", "name": "Фракция икс"})
+    accepted, conflicts = collect(tmp_path, registry, files)
+    assert "x" not in ids(accepted.locations)
+    assert "x" in ids(accepted.factions)
+    assert "keep" in ids(accepted.locations)
+    assert [c.id for c in conflicts] == ["x"]
+
+
+def test_location_with_accepted_owner_stays(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][2]["owner"] = "guild"
+    accepted, conflicts = collect(tmp_path, registry, files)
+    assert conflicts == []
+    assert ids(accepted.locations) == ["town", "tavern", "cellar"]
+
+
 def test_dropped_start_location_is_in_conflicts(tmp_path, registry):
     files = default_files()
     files["locations.yaml"].append({"id": "tavern_2", "name": "Таверна", "parent_id": "town"})

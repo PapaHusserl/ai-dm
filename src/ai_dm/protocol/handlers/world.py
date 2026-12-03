@@ -1,6 +1,6 @@
 from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.hints import CREATE_FIRST, allowed, hero_reachable
-from ai_dm.rules import divine, goals, uniqueness, work_hours
+from ai_dm.rules import divine, goals, reprisal, uniqueness, work_hours
 from ai_dm.rules.attitude import at_least, tier_name, tier_of
 from ai_dm.rules.auto_flags import RESERVED_FLAG_PREFIXES, apply_events
 from ai_dm.rules.creatures import ensure_creature
@@ -252,6 +252,18 @@ def garrison_problem(ctx, garrison):
     return None
 
 
+def owner_problem(ctx, owner):
+    # Invalid: хозяина логова нет ни среди фракций, ни среди NPC; иначе None
+    world = ctx.bundle.world
+    if owner is None or owner in world.factions or owner in world.npcs:
+        return None
+    return Invalid(
+        code="unknown_owner",
+        message=f"нет хозяина {owner!r}; owner — id фракции или NPC"
+        + allowed(world.factions | world.npcs),
+    )
+
+
 def location_create(ctx, request):
     world = ctx.bundle.world
     if request.parent_id is not None and request.parent_id not in world.locations:
@@ -286,13 +298,13 @@ def location_create(ctx, request):
                 to=spec.to, distance_m=spec.distance_m, kind=spec.kind, needs_transport=needs
             )
         )
-    problem = garrison_problem(ctx, request.garrison)
+    problem = garrison_problem(ctx, request.garrison) or owner_problem(ctx, request.owner)
     if problem is not None:
         return problem
     location = Location(
         id=request.id, name=request.name, parent_id=request.parent_id,
         description=request.description or "", connections=connections,
-        hostile=request.hostile, origin="ai",
+        hostile=request.hostile, origin="ai", owner=request.owner,
         garrison=[GarrisonEntry(monster_id=e.monster_id, count=e.count) for e in request.garrison],
     )
     conflicts = uniqueness.check_location(world, location, ctx.bundle.heroes)
@@ -518,6 +530,7 @@ def change_status(ctx, npc, request, decision, own_roll=True):
         decision.log.append(f"{npc_label(npc)}: {request.status} ({cause})")
         if request.status == "dead" and request.by == ctx.hero.id:
             goals.on_npc_killed(ctx.bundle, ctx.hero, npc, ctx.cfg)
+            decision.log += reprisal.on_chief_killed(world, ctx.cfg, ctx.hero, npc)
     else:
         decision.log.append(f"{npc_label(npc)}: уже мёртв, ничего не изменилось")
     decision.result["status"] = npc.status

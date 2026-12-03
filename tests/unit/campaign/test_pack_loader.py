@@ -244,6 +244,46 @@ def test_pack_location_with_known_garrison_loads(tmp_path, registry):
     assert [(g.monster_id, g.count) for g in pack.locations[2].garrison] == [("goblin_warrior", 3)]
 
 
+# хозяин локации пака (шаг 267 П1, «Тесты» п. 3; «Решения» п. 9, 24): owner -- id фракции или NPC
+
+def test_pack_location_owner_faction_loads(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][2]["owner"] = "guild"
+    pack = load(write_pack(tmp_path, files), registry)
+    assert pack.locations[2].owner == "guild"
+
+
+def test_pack_location_owner_npc_loads(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][2]["owner"] = "aldric"
+    pack = load(write_pack(tmp_path, files), registry)
+    assert pack.locations[2].owner == "aldric"
+
+
+def test_pack_location_without_owner_is_none(tmp_path, registry):
+    pack = load(write_pack(tmp_path), registry)
+    assert pack.locations[2].owner is None
+
+
+def test_pack_location_unknown_owner_error_text(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][2]["owner"] = "nobody"
+    needle = "location 'cellar', поле owner: неизвестный faction или npc 'nobody'"
+    check_error(tmp_path, registry, files, needle)
+
+
+def test_pack_location_owner_of_a_god_is_error(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][2]["owner"] = "selune"
+    check_error(tmp_path, registry, files, "location 'cellar', поле owner")
+
+
+def test_pack_location_owner_of_a_location_is_error(tmp_path, registry):
+    files = default_files()
+    files["locations.yaml"][2]["owner"] = "town"
+    check_error(tmp_path, registry, files, "location 'cellar', поле owner")
+
+
 def test_pack_location_hostile_true_is_read(tmp_path, registry):
     files = default_files()
     files["locations.yaml"][2]["hostile"] = True

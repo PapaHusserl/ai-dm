@@ -49,6 +49,9 @@ def collect_conflicts(world, heroes, pack) -> tuple[Accepted, list[Conflict]]:
         # сущность мира с этим id не отброшена: ссылки на неё допустимы
         if id not in existing.get(kind, {}):
             dropped.add((kind, id))
+            if kind in ("faction", "npc"):
+                # ссылка owner локации указывает на фракцию или NPC
+                dropped.add(("owner", id))
 
     for location in pack.locations:
         reasons = check_location(current, location, heroes)

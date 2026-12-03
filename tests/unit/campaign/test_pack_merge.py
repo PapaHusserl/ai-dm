@@ -669,6 +669,35 @@ def test_merge_does_not_overwrite_garrison_set_in_world(tmp_path, registry):
     ]
 
 
+# хозяин локации пака (шаг 267 П1, «Тесты» п. 3): fill_location_hidden дозаполняет owner
+
+def test_merge_fills_owner_of_unvisited_location(tmp_path, registry):
+    bundle = v1_bundle(tmp_path, registry)
+    merge(bundle, hostile_pack(tmp_path, registry, owner="guild"))
+    assert bundle.world.locations["cellar"].owner == "guild"
+
+
+def test_merge_does_not_fill_owner_of_visited_location(tmp_path, registry):
+    bundle = v1_bundle(tmp_path, registry)
+    bundle.world.locations["cellar"].visited = True
+    merge(bundle, hostile_pack(tmp_path, registry, owner="guild"))
+    assert bundle.world.locations["cellar"].owner is None
+
+
+def test_merge_does_not_overwrite_owner_set_in_world(tmp_path, registry):
+    bundle = v1_bundle(tmp_path, registry)
+    bundle.world.locations["cellar"].owner = "aldric"
+    merge(bundle, hostile_pack(tmp_path, registry, owner="guild"))
+    assert bundle.world.locations["cellar"].owner == "aldric"
+
+
+def test_owner_fill_is_silent_in_report_added(tmp_path, registry):
+    bundle = v1_bundle(tmp_path, registry)
+    report = merge(bundle, hostile_pack(tmp_path, registry, owner="guild"))
+    assert bundle.world.locations["cellar"].owner == "guild"
+    assert [a for a in report.added if a.startswith("owner")] == []
+
+
 # таблица осложнений локации пака (шаг 266 П1): fill_location_hidden в merge_new
 
 TABLE = [{"text": "Плита уходит из-под ног", "effect": "time"}]

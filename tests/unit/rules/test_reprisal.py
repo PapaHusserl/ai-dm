@@ -1,0 +1,78 @@
+# Шаг 267 П1 (docs/plan-267.md, «Тесты» п. 4): хозяин логова.
+# API (контракт, выбран здесь -- сигнатуры плана не задают): ai_dm.rules.reprisal
+#   owner_of(world, location_id) -> str | None -- id хозяина у самой локации или ближайшего предка
+#     по parent_id; нет нигде -- None; цикл parent_id не зависает;
+#   owner_name(world, owner_id) -> str -- Faction.name или NPC.name.
+# Удар (on_victory / on_chief_killed) проверяется через TurnRunner.end_fight и npc_update:
+#   tests/unit/game/test_game_survivors.py, tests/unit/protocol/test_apply_world.py.
+from protocol_kit import make_world
+
+from ai_dm.state.world import NPC, Faction, Location
+
+
+def make_owned_world():
+    world = make_world()
+    world.factions["pact"] = Faction(id="pact", name="Хранители Пакта")
+    world.npcs["grok"] = NPC(id="grok", name="Грок", named=True, means=["m"])
+    return world
+
+
+def test_owner_of_returns_own_owner():
+    from ai_dm.rules.reprisal import owner_of
+
+    world = make_owned_world()
+    world.locations["den"] = Location(id="den", name="Берлога", owner="grok")
+    assert owner_of(world, "den") == "grok"
+
+
+def test_owner_of_takes_owner_from_the_ancestor():
+    from ai_dm.rules.reprisal import owner_of
+
+    world = make_owned_world()
+    world.locations["lodge"] = Location(id="lodge", name="Сторожка", owner="pact")
+    world.locations["hall"] = Location(id="hall", name="Зал", parent_id="lodge")
+    world.locations["vault"] = Location(id="vault", name="Склеп", parent_id="hall")
+    assert owner_of(world, "vault") == "pact"
+
+
+def test_owner_of_nearest_owner_wins_over_the_ancestor():
+    from ai_dm.rules.reprisal import owner_of
+
+    world = make_owned_world()
+    world.locations["lodge"] = Location(id="lodge", name="Сторожка", owner="pact")
+    world.locations["hall"] = Location(id="hall", name="Зал", parent_id="lodge", owner="grok")
+    assert owner_of(world, "hall") == "grok"
+
+
+def test_owner_of_without_owner_anywhere_is_none():
+    from ai_dm.rules.reprisal import owner_of
+
+    world = make_owned_world()
+    assert owner_of(world, "vale_tavern") is None
+
+
+def test_owner_of_parent_cycle_does_not_hang():
+    from ai_dm.rules.reprisal import owner_of
+
+    world = make_owned_world()
+    world.locations["a"] = Location(id="a", name="А", parent_id="b")
+    world.locations["b"] = Location(id="b", name="Б", parent_id="a")
+    assert owner_of(world, "a") is None
+
+
+def test_owner_name_of_faction_is_its_name():
+    from ai_dm.rules.reprisal import owner_name
+
+    assert owner_name(make_owned_world(), "pact") == "Хранители Пакта"
+
+
+def test_owner_name_of_unknown_id_is_the_id_itself():
+    from ai_dm.rules.reprisal import owner_name
+
+    assert owner_name(make_owned_world(), "ghost") == "ghost"
+
+
+def test_owner_name_of_npc_is_its_name():
+    from ai_dm.rules.reprisal import owner_name
+
+    assert owner_name(make_owned_world(), "grok") == "Грок"

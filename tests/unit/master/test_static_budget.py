@@ -89,7 +89,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # rules 14580, tools 14074; 28340 -> 28690).
 # 266 П2: раздел «Напряжение» в narrator_rules.md и запрос reckless_action (замер 29196: rules
 # 14920, tools 14276; 28690 -> 29230).
-STATIC_MAX = 29230
+# 267 П1: поле owner у location_create и фраза про хозяина в «Засады» (замер 29286: rules 14968,
+# tools 14318; 29230 -> 29320).
+STATIC_MAX = 29320
 
 MODES = sorted(MODE_TOOLS)
 

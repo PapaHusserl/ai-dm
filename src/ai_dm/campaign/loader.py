@@ -154,6 +154,10 @@ def trigger_refs(triggers) -> list[tuple[str, str, str]]:
     return refs
 
 
+# вид цели ссылки -> слова ошибки, когда они не совпадают с видом (owner -- фракция или NPC)
+TARGET_LABELS = {"owner": "faction или npc"}
+
+
 def entity_refs(kind, entity) -> list[tuple[str, str, str]]:
     # ссылки сущности пака: (поле, вид цели, id); kind: location, god, faction, npc, event
     refs = []
@@ -164,6 +168,8 @@ def entity_refs(kind, entity) -> list[tuple[str, str, str]]:
             refs.append(("connections", "location", connection.to))
         refs += [("traps", "trap", ref) for ref in entity.traps]
         refs += [("garrison", "monster", entry.monster_id) for entry in entity.garrison]
+        if entity.owner is not None:
+            refs.append(("owner", "owner", entity.owner))
     elif kind == "god":
         refs += [("rivals", "god", ref) for ref in entity.rivals]
         refs += [("servants", "npc", ref) for ref in entity.servants]
@@ -195,6 +201,8 @@ def ref_exists(target, ref, known, registry) -> bool:
         return find_item(registry, ref) is not None
     if target in ("species", "trap", "monster"):
         return registry.has(target, ref)
+    if target == "owner":
+        return ref in known["faction"] or ref in known["npc"]
     return ref in known[target]
 
 
@@ -242,6 +250,7 @@ def check_pack_refs(pack, registry) -> list[str]:
     known = {
         "npc": {npc.id for npc in pack.npcs},
         "god": {god.id for god in pack.pantheon},
+        "faction": {faction.id for faction in pack.factions},
         "location": {location.id for location in pack.locations},
     }
     base = Path(pack.path)
@@ -259,7 +268,7 @@ def check_pack_refs(pack, registry) -> list[str]:
                 if not ref_exists(target, ref, known, registry):
                     errors.append(
                         f"{base / file}: {kind} {entity.id!r}, поле {field}: "
-                        f"неизвестный {target} {ref!r}"
+                        f"неизвестный {TARGET_LABELS.get(target, target)} {ref!r}"
                     )
     rules = load_rules_config()
     presets = rules.trade.presets

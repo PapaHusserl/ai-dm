@@ -69,6 +69,8 @@ def fill_location_hidden(world, pack) -> None:
             old.traps = list(location.traps)
         if location.garrison and not old.garrison:
             old.garrison = [entry.model_copy() for entry in location.garrison]
+        if location.owner and not old.owner:
+            old.owner = location.owner
         if location.complications and not old.complications:
             old.complications = [entry.model_copy() for entry in location.complications]
 

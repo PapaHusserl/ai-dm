@@ -1,5 +1,5 @@
 from ai_dm.game.scene import hero_of
-from ai_dm.rules import tension
+from ai_dm.rules import reprisal, tension
 from ai_dm.rules.hidden import hidden_lines
 
 OFF_HINT = "Отладка: выключена. Включить: /debug on"
@@ -20,4 +20,5 @@ def cmd_debug(app, arg):
     zone = tension.zone_of(world, hero.location_id)
     if zone is not None and zone.tension is not None:
         lines += tension.debug_lines(zone, app.settings.rules)
+    lines += reprisal.debug_lines(world)
     return app.reply(lines)

@@ -38,13 +38,13 @@ def part_of(rig, ref):
     return [p for p in combat_of(rig.runner).participants if p.ref == ref][0]
 
 
-def finish(rig, outcome, statuses=None, fold=True):
+def finish(rig, outcome, statuses=None, fold=True, result=None):
     # бой завершён с исходом: end_fight зовётся напрямую на bundle раннера
     state = combat_of(rig.runner)
     state.outcome = outcome
     for ref, status in (statuses or {}).items():
         part_of(rig, ref).status = status
-    rig.runner.end_fight(rig.runner.bundle, SimpleNamespace(), fold)
+    rig.runner.end_fight(rig.runner.bundle, result or SimpleNamespace(lines=[]), fold)
     return rig.runner.bundle
 
 
@@ -422,3 +422,294 @@ def test_kill_without_killer_is_counted_for_the_hero(registry, cfg, tmp_path):
     finish(rig, "victory", {"g1": "dead", "g2": "dead"})
     [goal] = revenge_of(mate)
     assert goal.text.endswith("Взорвавшийся")
+
+
+# шаг 267 П1 (docs/plan-267.md, «Тесты» п. 5-8г): удар по хозяину гарнизона в end_fight.
+# Тесты здесь, а не в test_game_turn.py: тут уже есть finish/fight_rig (end_fight напрямую).
+# Контракт: end_fight после avenge_killed зовёт rules.reprisal; запись -- world.reprisals,
+# отметка -- Location.beaten_s, строки отладки -- result.lines.
+
+NOW_S = 1000
+DAY_S = 86400
+PACT_LINE = "[отладка] Ответ противника: Хранители Пакта — удар по «Подвал», ответ через 1 дн."
+
+
+CHIEF_LINE = (
+    "[отладка] Ответ противника: Хранители Пакта — убит главарь Грок, ответит «Подвал», "
+    "ответ через 1 дн."
+)
+
+
+def owned_rig(
+    registry, cfg, tmp_path, *, owner="pact", debug=False, garrison_monster="goblin_warrior",
+):
+    # бой с гоблинами g1, g2 идёт в «Подвале» (враждебный, гарнизон гоблины x3, хозяин owner)
+    from ai_dm.state.world import Faction, GarrisonEntry, Location
+
+    rig = fight_rig(registry, cfg, tmp_path)
+    bundle = rig.runner.bundle
+    world = bundle.world
+    world.clock.now_s = NOW_S
+    world.settings["debug"] = debug
+    world.factions["pact"] = Faction(id="pact", name="Хранители Пакта", members=["grok"])
+    world.npcs["grok"] = NPC(id="grok", name="Грок", named=True, means=["m"])
+    world.locations["cellar"] = Location(
+        id="cellar", name="Подвал", hostile=True, owner=owner,
+        garrison=[GarrisonEntry(monster_id=garrison_monster, count=3)],
+    )
+    bundle.heroes[0].location_id = "cellar"
+    return rig
+
+
+def win(rig, outcome="victory", statuses=None):
+    result = SimpleNamespace(lines=[])
+    finish(rig, outcome, statuses or {"g1": "dead", "g2": "dead"}, result=result)
+    return rig.runner.bundle.world, result
+
+
+def test_victory_over_garrison_marks_location_and_adds_record(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path)
+    world, _ = win(rig)
+    assert world.locations["cellar"].beaten_s == NOW_S
+    [record] = world.reprisals
+    assert (record.owner, record.cause, record.source_id) == ("pact", "garrison", "cellar")
+    assert [(e.monster_id, e.count) for e in record.troop] == [("goblin_warrior", 3)]
+    assert record.ripe_s == NOW_S + DAY_S
+
+
+def test_record_troop_is_a_copy_of_the_garrison(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path)
+    world, _ = win(rig)
+    world.reprisals[0].troop[0].count = 1
+    assert world.locations["cellar"].garrison[0].count == 3
+
+
+def test_victory_with_debug_puts_the_strike_line_in_the_feed(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path, debug=True)
+    _, result = win(rig)
+    assert PACT_LINE in result.lines
+
+
+def test_victory_without_debug_has_no_strike_line(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path, debug=False)
+    _, result = win(rig)
+    assert not [line for line in result.lines if "Ответ противника" in line]
+
+
+def test_victory_in_location_without_owner_makes_no_record(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path, owner=None)
+    world, _ = win(rig)
+    assert world.reprisals == []
+
+
+def test_victory_in_location_without_owner_still_marks_beaten(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path, owner=None)
+    world, _ = win(rig)
+    assert world.locations["cellar"].beaten_s == NOW_S
+
+
+def test_victory_over_foreign_monsters_makes_no_record(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path, garrison_monster="wolf")
+    world, _ = win(rig)
+    assert world.reprisals == []
+
+
+@pytest.mark.parametrize("outcome", ["hero_dead", "hero_dying", "defeat_pending", "fled"])
+def test_other_outcomes_make_no_record(registry, cfg, tmp_path, outcome):
+    rig = owned_rig(registry, cfg, tmp_path)
+    world, _ = win(rig, outcome)
+    assert world.reprisals == []
+
+
+def test_ended_by_master_makes_a_record(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path)
+    world, _ = win(rig, "ended_by_master", {"g1": "surrendered", "g2": "surrendered"})
+    assert [r.owner for r in world.reprisals] == ["pact"]
+
+
+def test_already_beaten_location_makes_no_new_record_and_keeps_beaten_s(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path)
+    rig.runner.bundle.world.locations["cellar"].beaten_s = 5
+    world, _ = win(rig)
+    assert world.reprisals == []
+    assert world.locations["cellar"].beaten_s == 5
+
+
+def test_active_record_of_the_owner_blocks_a_new_one_but_beaten_s_is_set(registry, cfg, tmp_path):
+    from ai_dm.state.world import Reprisal
+
+    rig = owned_rig(registry, cfg, tmp_path)
+    old = Reprisal(owner="pact", cause="garrison", source_id="elsewhere", troop=[], ripe_s=999)
+    rig.runner.bundle.world.reprisals = [old]
+    world, _ = win(rig)
+    assert world.reprisals == [old]
+    assert world.locations["cellar"].beaten_s == NOW_S
+
+
+def test_record_of_one_owner_does_not_block_another(registry, cfg, tmp_path):
+    from ai_dm.state.world import Reprisal
+
+    rig = owned_rig(registry, cfg, tmp_path, owner="grok")
+    old = Reprisal(owner="pact", cause="garrison", source_id="elsewhere", troop=[], ripe_s=999)
+    rig.runner.bundle.world.reprisals = [old]
+    world, _ = win(rig)
+    assert [r.owner for r in world.reprisals] == ["pact", "grok"]
+
+
+def test_victory_over_npc_owned_lair_records_the_npc_with_its_name(registry, cfg, tmp_path):
+    rig = owned_rig(registry, cfg, tmp_path, owner="grok", debug=True)
+    world, result = win(rig)
+    [record] = world.reprisals
+    assert (record.owner, record.cause) == ("grok", "garrison")
+    assert "[отладка] Ответ противника: Грок — удар по «Подвал», ответ через 1 дн." in result.lines
+
+
+def test_victory_in_a_room_of_an_owned_lair_uses_the_ancestor_owner(registry, cfg, tmp_path):
+    from ai_dm.state.world import GarrisonEntry, Location
+
+    rig = owned_rig(registry, cfg, tmp_path)
+    world = rig.runner.bundle.world
+    world.locations["cellar_hall"] = Location(
+        id="cellar_hall", name="Зал", parent_id="cellar",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=2)],
+    )
+    rig.runner.bundle.heroes[0].location_id = "cellar_hall"
+    win(rig)
+    assert [r.owner for r in world.reprisals] == ["pact"]
+
+
+# главарь: убийство в бою («Тесты» п. 8, 8б, 8в, 8г)
+
+def chief_rig(registry, cfg, tmp_path, *, owner="pact", named=True, killer="hero"):
+    # в бою убит именной Грок (участник g1 с ref "grok"); бой идёт в Вейле, не в логове;
+    # логово «Подвал» с гарнизоном стоит отдельно и принадлежит owner
+    from ai_dm.state.world import Connection
+
+    rig =owned_rig(registry, cfg, tmp_path, owner=owner)
+    bundle = rig.runner.bundle
+    bundle.heroes[0].location_id = "vale"
+    bundle.world.locations["vale"].connections = [Connection(to="cellar", distance_m=1000)]
+    bundle.world.npcs["grok"].named = named
+    part = part_of(rig, "g1")
+    part.ref = "grok"
+    part.last_hit_by = killer
+    return rig
+
+
+def kill_chief(rig, outcome="victory"):
+    result = SimpleNamespace(lines=[])
+    finish(rig, outcome, {"grok": "dead", "g2": "dead"}, result=result)
+    return rig.runner.bundle.world, result
+
+
+def test_killing_named_faction_member_in_a_fight_makes_chief_record(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path)
+    world, _ = kill_chief(rig)
+    [record] = world.reprisals
+    assert (record.owner, record.cause, record.source_id) == ("pact", "chief", "cellar")
+    assert [(e.monster_id, e.count) for e in record.troop] == [("goblin_warrior", 3)]
+
+
+def test_killing_not_named_member_makes_no_chief_record(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path, named=False)
+    world, _ = kill_chief(rig)
+    assert world.reprisals == []
+
+
+def test_chief_killed_by_not_hero_makes_no_record(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path, killer="hero2")
+    world, _ = kill_chief(rig)
+    assert world.reprisals == []
+
+
+def test_chief_of_faction_without_lair_makes_no_record(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path)
+    rig.runner.bundle.world.locations["cellar"].garrison = []
+    world, _ = kill_chief(rig)
+    assert world.reprisals == []
+
+
+def test_chief_of_faction_with_all_lairs_beaten_makes_no_record(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path)
+    rig.runner.bundle.world.locations["cellar"].beaten_s = 5
+    world, _ = kill_chief(rig)
+    assert world.reprisals == []
+
+
+def test_chief_record_debug_line_names_the_lair(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path)
+    rig.runner.bundle.world.settings["debug"] = True
+    _, result = kill_chief(rig)
+    assert CHIEF_LINE in result.lines
+    assert PACT_LINE not in result.lines
+
+
+def test_killing_the_owner_npc_in_his_lair_makes_one_chief_record(registry, cfg, tmp_path):
+    # Р8 (а) = (1): Грок убит в бою с гарнизоном своего логова -- одна запись, причина chief
+    rig = chief_rig(registry, cfg, tmp_path, owner="grok")
+    rig.runner.bundle.world.factions["pact"].members = []
+    rig.runner.bundle.heroes[0].location_id = "cellar"
+    world, _ = kill_chief(rig)
+    [record] = world.reprisals
+    assert (record.owner, record.cause) == ("grok", "chief")
+    assert world.locations["cellar"].beaten_s == NOW_S
+
+
+def test_owner_npc_not_named_killed_makes_no_record(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path, owner="grok", named=False)
+    rig.runner.bundle.world.factions["pact"].members = []
+    world, _ = kill_chief(rig)
+    assert world.reprisals == []
+
+
+def test_named_owner_and_member_killed_makes_two_records(registry, cfg, tmp_path):
+    from ai_dm.state.world import GarrisonEntry, Location
+
+    rig = chief_rig(registry, cfg, tmp_path, owner="pact")
+    world = rig.runner.bundle.world
+    world.locations["hold"] = Location(
+        id="hold", name="Оплот", hostile=True, owner="grok",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=1)],
+    )
+    kill_chief(rig)
+    assert sorted(r.owner for r in world.reprisals) == ["grok", "pact"]
+
+
+def test_chief_kill_keeps_earlier_feed_lines(registry, cfg, tmp_path):
+    rig = chief_rig(registry, cfg, tmp_path)
+    rig.runner.bundle.world.settings["debug"] = True
+    result = SimpleNamespace(lines=["прежняя строка"])
+    finish(rig, "victory", {"grok": "dead", "g2": "dead"}, result=result)
+    assert result.lines[0] == "прежняя строка"
+    assert CHIEF_LINE in result.lines
+
+
+def test_named_owner_and_member_killed_gives_a_debug_line_per_owner(registry, cfg, tmp_path):
+    from ai_dm.state.world import GarrisonEntry, Location
+
+    rig = chief_rig(registry, cfg, tmp_path, owner="pact")
+    world = rig.runner.bundle.world
+    world.settings["debug"] = True
+    world.locations["hold"] = Location(
+        id="hold", name="Оплот", hostile=True, owner="grok",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=1)],
+    )
+    _, result = kill_chief(rig)
+    assert len([line for line in result.lines if "убит главарь" in line]) == 2
+
+
+def test_victory_over_garrison_after_the_owner_npc_died_makes_no_record(registry, cfg, tmp_path):
+    # Р8 (б) = (2): новые удары по логовам выбывшего хозяина записей не дают, beaten_s ставится
+    rig = owned_rig(registry, cfg, tmp_path, owner="grok")
+    rig.runner.bundle.world.npcs["grok"].status = "dead"
+    world, _ = win(rig)
+    assert world.reprisals == []
+    assert world.locations["cellar"].beaten_s == NOW_S
+
+
+@pytest.mark.parametrize("status", ["gone", "changed"])
+def test_victory_after_the_owner_npc_left_makes_no_record(registry, cfg, tmp_path, status):
+    rig = owned_rig(registry, cfg, tmp_path, owner="grok")
+    rig.runner.bundle.world.npcs["grok"].status = status
+    world, _ = win(rig)
+    assert world.reprisals == []

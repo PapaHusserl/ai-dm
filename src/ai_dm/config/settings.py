@@ -164,6 +164,12 @@ class TrapsConfig(BaseModel):
         return self
 
 
+class ReprisalConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # через сколько дней мира после удара созревает ответ хозяина логова
+    days: int = Field(default=1, ge=0)
+
+
 class TensionConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # секунд времени мира в зоне на один кубик пула
@@ -524,6 +530,7 @@ class RulesConfig(BaseModel):
     disarm: DisarmConfig = DisarmConfig()
     traps: TrapsConfig = TrapsConfig()
     tension: TensionConfig = TensionConfig()
+    reprisal: ReprisalConfig = ReprisalConfig()
     limits: LimitsConfig
     custom_items: CustomItemsConfig = CustomItemsConfig()
     encounter: EncounterConfig = EncounterConfig()
