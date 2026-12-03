@@ -306,6 +306,21 @@ def test_state_ambush_block_is_absent_when_played(registry, cfg, noticed):
     assert ambush_block(registry, cfg, noticed=noticed, played=True) is None
 
 
+def test_state_ambush_block_returns_after_reinforcement_and_reentry(registry, cfg):
+    # шаг 267 П2 («Тесты» 15): подмога сбросила ambush -- вход заново бросает Скрытность
+    from master_kit import ScriptedRng
+
+    from ai_dm.rules import hidden
+
+    bundle = bundle_with_ambush(registry, ambush=False)
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[11]), bundle=bundle)
+    assert "ambush" not in data_of(build(ctx))
+    hidden.enter(ctx, "vale")
+    block = data_of(build(ctx)).get("ambush")
+    assert block is not None
+    assert block["garrison"][0]["count"] == 3
+
+
 def test_state_traps_block_skips_other_locations(registry, cfg):
     from ai_dm.state.world import Hidden, PlacedTrap
 

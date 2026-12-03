@@ -26,6 +26,7 @@ from ai_dm.rules import (
     custom_items,
     loot,
     money,
+    reprisal,
     rests,
     time_ops,
     work_hours,
@@ -1564,6 +1565,7 @@ def travel(ctx, request):
         log.append("С тобой: " + ", ".join(companions))
     concentration_note(ctx, log, result)
     came_from = path[-2] if len(path) > 1 else origin
+    reprisal.waylay(ctx, here, log)
     notes = [
         service_rules.returned_signal(world, returned),
         hidden_rules.enter(ctx, here, came_from, log),

@@ -699,3 +699,496 @@ def test_failure_after_check_triggers_leaves_no_trigger_traces(
     assert bundle.world.npcs["aldric"].opportunity[0].fired_count == 0
     assert bundle.world.pantheon["selune"].opportunity[0].fired_count == 0
     assert bundle.session.boundary_pending is True
+
+
+# шаг 267, П2: шаг ответов на границе (docs/plan-267.md, «Тесты» 11–14, 16, 16а, 21).
+# Контракт: finish_boundary после tick_days и до check_triggers обрабатывает world.reprisals;
+# бросок к6 -- из world.rng бандла (rng.randbelow(6) + 1); строки отладки -- в result.lines.
+
+DAY_S = 86400
+RIPE_S = DAY_S
+PACT = "[отладка] Ответ противника: Хранители Пакта — "
+TROOP = "goblin_warrior ×3"
+
+
+def d6_state(face):
+    # состояние rng мира, первый бросок к6 которого равен face
+    from ai_dm.core.rng import Rng
+
+    seed = next(s for s in range(1000) if Rng(s).randbelow(6) + 1 == face)
+    return Rng(seed).state
+
+
+def reprisal_bundle(registry, *, now=RIPE_S, face=3, debug=True, hero_at="vale", **record):
+    # «Подвал» побит, хозяин -- фракция pact; «Сторожка» того же хозяина не побита, гарнизон 2
+    from ai_dm.state.world import Connection, Faction, GarrisonEntry, Location, Reprisal
+
+    def troop(count):
+        return [GarrisonEntry(monster_id="goblin_warrior", count=count)]
+
+    bundle = chapter_bundle(registry)
+    world = bundle.world
+    world.factions["pact"] = Faction(id="pact", name="Хранители Пакта")
+    world.locations["cellar"] = Location(
+        id="cellar", name="Подвал", hostile=True, owner="pact", garrison=troop(3), beaten_s=0,
+        connections=[Connection(to="lodge", distance_m=4800)],
+    )
+    world.locations["lodge"] = Location(
+        id="lodge", name="Сторожка", hostile=True, owner="pact", garrison=troop(2),
+    )
+    fields = {
+        "owner": "pact", "cause": "garrison", "source_id": "cellar", "troop": troop(3),
+        "ripe_s": RIPE_S, **record,
+    }
+    world.reprisals = [Reprisal(**fields)]
+    world.clock.now_s = now
+    world.rng = d6_state(face)
+    world.settings["debug"] = debug
+    bundle.heroes[0].location_id = hero_at
+    return bundle
+
+
+def run_reprisals(bundle, cfg, registry, monkeypatch):
+    # граница без хода мира по дням: на бросок к6 влияет только шаг ответов
+    import ai_dm.game.boundary as boundary
+
+    monkeypatch.setattr(boundary, "tick_days", lambda work, cfg, registry: None)
+    boundary.close_boundary(bundle, cfg, "end_scene")
+    return boundary.finish_boundary(bundle, cfg, registry)
+
+
+def record_of(result):
+    return result.bundle.world.reprisals[0]
+
+
+def lodge_of(result):
+    return result.bundle.world.locations["lodge"]
+
+
+def test_boundary_before_ripe_s_leaves_the_record_and_rolls_nothing(
+    registry, cfg, monkeypatch
+):
+    bundle = reprisal_bundle(registry, now=RIPE_S - 1)
+    before = bundle.world.rng.model_copy()
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind is None
+    assert result.bundle.world.rng == before
+    assert [line for line in result.lines if "Ответ противника" in line] == []
+
+
+@pytest.mark.parametrize("now", [RIPE_S, RIPE_S + 5000])
+def test_boundary_at_ripe_s_and_later_ripens_the_record(registry, cfg, monkeypatch, now):
+    bundle = reprisal_bundle(registry, now=now, face=3)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "reinforce"
+
+
+def test_ripened_record_does_not_ripen_again_on_the_next_boundary(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=5)
+    first = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(first).kind == "ambush"
+    second = run_reprisals(first.bundle, cfg, registry, monkeypatch)
+    assert second.bundle.world.rng == first.bundle.world.rng
+    assert record_of(second) == record_of(first)
+
+
+def test_ripening_draws_exactly_one_die(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=3)
+    draws = bundle.world.rng.draws
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert result.bundle.world.rng.draws == draws + 1
+
+
+@pytest.mark.parametrize("face", [1, 2])
+def test_low_roll_drops_the_record_and_leaves_garrisons(registry, cfg, monkeypatch, face):
+    bundle = reprisal_bundle(registry, face=face)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert result.bundle.world.reprisals == []
+    assert [(e.monster_id, e.count) for e in lodge_of(result).garrison] == [("goblin_warrior", 2)]
+    assert PACT + f"бросок к6: {face} — без ответа" in result.lines
+
+
+def test_low_roll_line_is_hidden_without_debug(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=1, debug=False)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert result.bundle.world.reprisals == []
+    assert [line for line in result.lines if "[отладка]" in line] == []
+
+
+@pytest.mark.parametrize("face, kind", [(3, "reinforce"), (4, "reinforce"), (5, "ambush"),
+                                        (6, "ambush")])
+def test_roll_picks_the_kind_of_answer(registry, cfg, monkeypatch, face, kind):
+    bundle = reprisal_bundle(registry, face=face)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == kind
+
+
+@pytest.mark.parametrize("face, kind", [(1, None), (2, "reinforce"), (3, "reinforce"),
+                                        (4, "ambush")])
+def test_thresholds_of_the_roll_come_from_config(registry, cfg, monkeypatch, face, kind):
+    tuned = cfg.model_copy(deep=True)
+    tuned.reprisal.help_from = 2
+    tuned.reprisal.ambush_from = 4
+    bundle = reprisal_bundle(registry, face=face)
+    result = run_reprisals(bundle, tuned, registry, monkeypatch)
+    reprisals = result.bundle.world.reprisals
+    assert (reprisals[0].kind if reprisals else None) == kind
+
+
+# подмога
+
+def test_reinforcement_adds_the_beaten_troop_to_the_other_lair(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=3), cfg, registry, monkeypatch)
+    assert [(e.monster_id, e.count) for e in lodge_of(result).garrison] == [("goblin_warrior", 5)]
+    assert record_of(result).target_id == "lodge"
+
+
+def test_reinforcement_keeps_other_monsters_as_separate_entries(registry, cfg, monkeypatch):
+    from ai_dm.state.world import GarrisonEntry
+
+    bundle = reprisal_bundle(registry, face=3)
+    bundle.world.locations["lodge"].garrison = [GarrisonEntry(monster_id="zombie", count=1)]
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    counts = {e.monster_id: e.count for e in lodge_of(result).garrison}
+    assert counts == {"zombie": 1, "goblin_warrior": 3}
+
+
+def test_reinforcement_clears_the_ambush_of_the_target(registry, cfg, monkeypatch):
+    from ai_dm.state.world import Ambush, Hidden
+
+    bundle = reprisal_bundle(registry, face=3)
+    bundle.world.locations["lodge"].hidden = Hidden(level=1, ambush=Ambush(stealth=12))
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert lodge_of(result).hidden.ambush is None
+
+
+def test_reinforcement_line_names_the_place_and_the_troop(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=3), cfg, registry, monkeypatch)
+    assert PACT + f"бросок к6: 3 — подмога в «Сторожка»: {TROOP}" in result.lines
+
+
+def test_reinforcement_writes_a_trigger_entry_to_the_chronicle(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=3), cfg, registry, monkeypatch)
+    entries = [e for e in result.bundle.chronicle.entries if e.kind == "trigger"]
+    assert len(entries) == 1
+    assert "Хранители Пакта" in entries[0].text
+    assert "Подвал" in entries[0].text
+
+
+def trigger_entries(result):
+    return [e for e in result.bundle.chronicle.entries if e.kind == "trigger"]
+
+
+def test_ambush_writes_one_trigger_entry_to_the_chronicle(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=5), cfg, registry, monkeypatch)
+    entries = trigger_entries(result)
+    assert len(entries) == 1
+    assert "Хранители Пакта" in entries[0].text
+    assert "Подвал" in entries[0].text
+
+
+def test_no_answer_roll_writes_no_chronicle_entry(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=1), cfg, registry, monkeypatch)
+    assert trigger_entries(result) == []
+
+
+def test_ambush_dropped_by_the_term_writes_no_chronicle_entry(registry, cfg, monkeypatch):
+    bundle = waiting_bundle(registry, now=RIPE_S + 7 * DAY_S)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert trigger_entries(result) == []
+
+
+def test_chief_reprisal_entry_says_chief_murder_not_rout(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=3, cause="chief")
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    entries = trigger_entries(result)
+    assert len(entries) == 1
+    assert "убийство главаря" in entries[0].text
+    assert "разгром" not in entries[0].text
+
+
+def test_chief_chronicle_entry_starts_with_the_owner_name(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=3, cause="chief")
+    entry = trigger_entries(run_reprisals(bundle, cfg, registry, monkeypatch))[0]
+    assert entry.text.startswith("Хранители Пакта: ответ на убийство главаря — ")
+
+
+def test_reinforcement_chronicle_entry_says_what_the_answer_was(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=3), cfg, registry, monkeypatch)
+    assert trigger_entries(result)[0].text == (
+        "Хранители Пакта: ответ на разгром «Подвал» — подмога в «Сторожка»"
+    )
+
+
+@pytest.mark.parametrize("face", [3, 5])
+def test_ambush_chronicle_entry_says_what_the_answer_was(registry, cfg, monkeypatch, face):
+    # face 3 -- подмоге некуда (герой в единственной «Сторожке»), 5 -- засада по броску
+    bundle = reprisal_bundle(registry, face=face, hero_at="lodge")
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert trigger_entries(result)[0].text == (
+        "Хранители Пакта: ответ на разгром «Подвал» — засада на дороге"
+    )
+
+
+def test_reinforcement_target_without_a_route_from_the_beaten_place_is_still_reached(
+    registry, cfg, monkeypatch
+):
+    bundle = reprisal_bundle(registry, face=3)
+    bundle.world.locations["cellar"].connections = []
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "reinforce"
+    assert record_of(result).target_id == "lodge"
+
+
+# шаг 267, П2, «Тесты» 14а (Р14 (а) = (1)): ответившее логово (source_id) целью подмоги не бывает
+
+def chief_bundle(registry, *, other_lair=True):
+    # «Берлога» (source_id) не побита; «Сторожка» -- другое логово хозяина, если other_lair
+    from ai_dm.state.world import Connection, GarrisonEntry, Location
+
+    bundle = reprisal_bundle(registry, face=3, cause="chief", source_id="den")
+    world = bundle.world
+    world.locations["den"] = Location(
+        id="den", name="Берлога", hostile=True, owner="pact",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=3)],
+        connections=[Connection(to="lodge", distance_m=1000)],
+    )
+    if not other_lair:
+        world.locations["lodge"].beaten_s = 100
+    return bundle
+
+
+def test_chief_reinforcement_goes_to_the_other_lair_not_to_the_answering_one(
+    registry, cfg, monkeypatch
+):
+    result = run_reprisals(chief_bundle(registry), cfg, registry, monkeypatch)
+    assert record_of(result).kind == "reinforce"
+    assert record_of(result).target_id == "lodge"
+    assert [(e.monster_id, e.count) for e in lodge_of(result).garrison] == [("goblin_warrior", 5)]
+    den = result.bundle.world.locations["den"]
+    assert [(e.monster_id, e.count) for e in den.garrison] == [("goblin_warrior", 3)]
+
+
+def test_chief_reinforcement_without_another_lair_is_an_ambush_with_the_reason(
+    registry, cfg, monkeypatch
+):
+    result = run_reprisals(chief_bundle(registry, other_lair=False), cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+    assert PACT + f"бросок к6: 3 — подмоге некуда, засада на дороге: {TROOP}" in result.lines
+    den = result.bundle.world.locations["den"]
+    assert [(e.monster_id, e.count) for e in den.garrison] == [("goblin_warrior", 3)]
+
+
+# «Тесты» 14б (Р14 (б) = (1)): на одной границе строка снятия выше строки броска
+
+def test_term_drop_line_goes_above_the_roll_line_of_another_owner(registry, cfg, monkeypatch):
+    from ai_dm.state.world import Faction, GarrisonEntry, Reprisal
+
+    bundle = reprisal_bundle(registry, face=5, kind="ambush", gone_s=RIPE_S)
+    bundle.world.factions["rivals"] = Faction(id="rivals", name="Соперники")
+    bundle.world.reprisals.append(Reprisal(
+        owner="rivals", cause="garrison", source_id="cellar", ripe_s=RIPE_S,
+        troop=[GarrisonEntry(monster_id="goblin_warrior", count=3)],
+    ))
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    drop = PACT + "засада снята: не дождалась за 7 дн."
+    roll = f"[отладка] Ответ противника: Соперники — бросок к6: 5 — засада на дороге: {TROOP}"
+    assert drop in result.lines
+    assert roll in result.lines
+    assert result.lines.index(drop) < result.lines.index(roll)
+
+
+def test_reinforcement_skips_the_lair_where_the_hero_stands(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=3, hero_at="lodge")
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+    assert [(e.monster_id, e.count) for e in lodge_of(result).garrison] == [("goblin_warrior", 2)]
+
+
+def test_reinforcement_skips_a_beaten_lair(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=3)
+    bundle.world.locations["lodge"].beaten_s = 100
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+    assert [(e.monster_id, e.count) for e in lodge_of(result).garrison] == [("goblin_warrior", 2)]
+
+
+def test_reinforcement_skips_a_lair_of_another_owner(registry, cfg, monkeypatch):
+    from ai_dm.state.world import Faction
+
+    bundle = reprisal_bundle(registry, face=3)
+    bundle.world.factions["rivals"] = Faction(id="rivals", name="Соперники")
+    bundle.world.locations["lodge"].owner = "rivals"
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+    assert [(e.monster_id, e.count) for e in lodge_of(result).garrison] == [("goblin_warrior", 2)]
+
+
+def test_reinforcement_goes_to_the_nearest_lair_from_the_beaten_one(registry, cfg, monkeypatch):
+    from ai_dm.state.world import Connection, GarrisonEntry, Location
+
+    bundle = reprisal_bundle(registry, face=3)
+    world = bundle.world
+    world.locations["keep"] = Location(
+        id="keep", name="Крепость", hostile=True, owner="pact",
+        garrison=[GarrisonEntry(monster_id="goblin_warrior", count=1)],
+    )
+    world.locations["cellar"].connections.append(Connection(to="keep", distance_m=20000))
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).target_id == "lodge"
+    assert world.locations["keep"].garrison[0].count == 1
+
+
+# подмоге некуда -- засада
+
+@pytest.mark.parametrize("face", [3, 4])
+def test_no_target_makes_an_ambush_with_the_reason_in_the_line(registry, cfg, monkeypatch, face):
+    bundle = reprisal_bundle(registry, face=face, hero_at="lodge")
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+    assert PACT + f"бросок к6: {face} — подмоге некуда, засада на дороге: {TROOP}" in result.lines
+
+
+def test_no_target_when_the_only_other_lair_is_beaten(registry, cfg, monkeypatch):
+    bundle = reprisal_bundle(registry, face=3)
+    bundle.world.locations["lodge"].beaten_s = 100
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+
+
+def test_roll_5_ambush_line_has_no_reason(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=5), cfg, registry, monkeypatch)
+    assert PACT + f"бросок к6: 5 — засада на дороге: {TROOP}" in result.lines
+    assert not any("подмоге некуда" in line for line in result.lines)
+
+
+def test_roll_6_ambush_line_has_no_reason(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=6), cfg, registry, monkeypatch)
+    assert PACT + f"бросок к6: 6 — засада на дороге: {TROOP}" in result.lines
+
+
+def test_ambush_leaves_garrisons_untouched(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=5), cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+    assert [(e.monster_id, e.count) for e in lodge_of(result).garrison] == [("goblin_warrior", 2)]
+
+
+# срок засады
+
+def test_ambush_gone_s_counts_from_ripening_by_ambush_days(registry, cfg, monkeypatch):
+    result = run_reprisals(reprisal_bundle(registry, face=5), cfg, registry, monkeypatch)
+    assert record_of(result).gone_s == RIPE_S + 7 * DAY_S
+
+
+def test_ambush_days_come_from_config(registry, cfg, monkeypatch):
+    tuned = cfg.model_copy(deep=True)
+    tuned.reprisal.ambush_days = 3
+    result = run_reprisals(reprisal_bundle(registry, face=5), tuned, registry, monkeypatch)
+    assert record_of(result).gone_s == RIPE_S + 3 * DAY_S
+
+
+def test_ambush_gone_s_counts_from_the_boundary_time_not_from_ripe_s(registry, cfg, monkeypatch):
+    now = RIPE_S + 5000
+    bundle = reprisal_bundle(registry, now=now, face=5)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).gone_s == RIPE_S + 5000 + 7 * DAY_S
+
+
+def test_dropped_ambush_line_names_the_days_from_config(registry, cfg, monkeypatch):
+    tuned = cfg.model_copy(deep=True)
+    tuned.reprisal.ambush_days = 3
+    bundle = reprisal_bundle(
+        registry, now=RIPE_S + 3 * DAY_S, kind="ambush", gone_s=RIPE_S + 3 * DAY_S,
+    )
+    result = run_reprisals(bundle, tuned, registry, monkeypatch)
+    assert PACT + "засада снята: не дождалась за 3 дн." in result.lines
+
+
+def waiting_bundle(registry, *, now, debug=True):
+    gone_s = RIPE_S + 7 * DAY_S
+    return reprisal_bundle(registry, now=now, debug=debug, kind="ambush", gone_s=gone_s)
+
+
+def test_waiting_ambush_stays_before_gone_s_and_rolls_nothing(registry, cfg, monkeypatch):
+    bundle = waiting_bundle(registry, now=RIPE_S + 7 * DAY_S - 1)
+    before = bundle.world.rng.model_copy()
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert record_of(result).kind == "ambush"
+    assert result.bundle.world.rng == before
+    assert [line for line in result.lines if "Ответ противника" in line] == []
+
+
+@pytest.mark.parametrize("extra", [0, 3 * DAY_S])
+def test_waiting_ambush_is_dropped_at_gone_s_and_later(registry, cfg, monkeypatch, extra):
+    bundle = waiting_bundle(registry, now=RIPE_S + 7 * DAY_S + extra)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert result.bundle.world.reprisals == []
+
+
+def test_dropped_ambush_says_so_in_the_feed_with_debug(registry, cfg, monkeypatch):
+    bundle = waiting_bundle(registry, now=RIPE_S + 7 * DAY_S)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert PACT + "засада снята: не дождалась за 7 дн." in result.lines
+
+
+def test_dropped_ambush_is_silent_without_debug(registry, cfg, monkeypatch):
+    bundle = waiting_bundle(registry, now=RIPE_S + 7 * DAY_S, debug=False)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert result.bundle.world.reprisals == []
+    assert [line for line in result.lines if "[отладка]" in line] == []
+
+
+def test_new_strike_after_the_drop_gives_a_record(registry, cfg, monkeypatch):
+    from ai_dm.rules import reprisal
+
+    bundle = waiting_bundle(registry, now=RIPE_S + 7 * DAY_S)
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    world = result.bundle.world
+    assert world.reprisals == []
+    reprisal.strike(world, cfg, "pact", world.locations["cellar"])
+    assert [r.owner for r in world.reprisals] == ["pact"]
+
+
+# сбой границы
+
+def test_failed_boundary_keeps_the_record_and_the_rng(registry, cfg, monkeypatch):
+    import ai_dm.game.boundary as boundary
+    from ai_dm.master.session import TurnFailed
+
+    def broken(*args, **kwargs):
+        raise TurnFailed("network", "обрыв")
+
+    monkeypatch.setattr(boundary, "close_chapter", broken)
+    bundle = reprisal_bundle(registry, face=5)
+    rng_before = bundle.world.rng.model_copy()
+    result = run_reprisals(bundle, cfg, registry, monkeypatch)
+    assert result.error
+    assert result.bundle is bundle
+    assert bundle.world.reprisals[0].kind is None
+    assert bundle.world.reprisals[0].gone_s is None
+    assert bundle.world.rng == rng_before
+    assert [line for line in result.lines if "Ответ противника" in line] == []
+
+
+# шаг 267, П2, «Тесты» 21а: boundary.run -- строка срока от close_boundary и строка ответа,
+# строка срока первой
+
+def test_run_gives_the_term_line_first_and_the_reprisal_line_after_it(
+    registry, cfg, monkeypatch, tmp_path
+):
+    import ai_dm.game.boundary as boundary
+    from ai_dm.state.world import PendingEvent
+
+    bundle = reprisal_bundle(registry, face=5)
+    bundle.world.pending = [
+        PendingEvent(at_s=300, target="hero", kind="condition", ref="diseased", text="Лихорадка")
+    ]
+    monkeypatch.setattr(boundary, "tick_days", lambda work, cfg, registry: None)
+    done = boundary.run(
+        bundle, cfg, registry, "end_scene", saves_root=tmp_path,
+        saved_at="2026-01-01T12:00:00Z",
+    )
+    reprisal_line = PACT + f"бросок к6: 5 — засада на дороге: {TROOP}"
+    assert reprisal_line in done.lines
+    assert "Лихорадка" in done.lines
+    assert done.lines.index("Лихорадка") < done.lines.index(reprisal_line)

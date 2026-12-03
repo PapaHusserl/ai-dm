@@ -1,6 +1,11 @@
+from collections import Counter
+
+from ai_dm.rules.hidden import place_road_ambush
 from ai_dm.rules.journey import hero_route
+from ai_dm.rules.time_ops import route_path
 from ai_dm.rules.trade import DAY_S
-from ai_dm.state.world import Reprisal
+from ai_dm.state.memory import add_entry
+from ai_dm.state.world import GarrisonEntry, Reprisal
 
 # нет связи с местом героя -- логово «дальше всех» (порядок между такими -- по id)
 FAR = float("inf")
@@ -106,8 +111,151 @@ def on_chief_killed(world, cfg, hero, npc) -> list[str]:
     return lines
 
 
+def debug_line(world, owner_id, text) -> list[str]:
+    # одна строка отладки ответа противника; без /debug on -- пусто
+    if not world.settings.get("debug"):
+        return []
+    return [f"[отладка] Ответ противника: {owner_name(world, owner_id)} — {text}"]
+
+
+def troop_text(record) -> str:
+    return ", ".join(f"{entry.monster_id} ×{entry.count}" for entry in record.troop)
+
+
 def debug_lines(world) -> list[str]:
-    return [
-        f"[отладка] Ответ противника: {owner_name(world, record.owner)} — зреет"
-        for record in world.reprisals
+    # /debug: зреющая запись -- «зреет», ждущая засада -- «ждёт на дороге»; подмога, ждущая слуха,
+    # строки не имеет (она показана в ленте границы)
+    lines = []
+    for record in world.reprisals:
+        texts = {None: "зреет", "ambush": f"засада ждёт на дороге: {troop_text(record)}"}
+        if record.kind in texts:
+            lines += debug_line(world, record.owner, texts[record.kind])
+    return lines
+
+
+def drop_expired(world, cfg, record) -> list[str]:
+    # засада не дождалась героя за ambush_days: запись снята
+    world.reprisals.remove(record)
+    return debug_line(
+        world, record.owner, f"засада снята: не дождалась за {cfg.reprisal.ambush_days} дн."
+    )
+
+
+def expired(world, record) -> bool:
+    return record.kind == "ambush" and world.clock.now_s >= record.gone_s
+
+
+def reinforce(bundle, cfg, record):
+    # подмога: состав побитого гарнизона прибавляется в ближайшее от него непобитое логово того же
+    # хозяина без героя; цели нет -- None
+    world = bundle.world
+    here = {hero.location_id for hero in bundle.heroes}
+    found = [
+        place for place in lairs(world)
+        if owner_of(world, place.id) == record.owner and place.id != record.source_id
+        and place.id not in here
     ]
+    if not found:
+        return None
+
+    def distance(place):
+        route = route_path(world, record.source_id, place.id, cfg)
+        return (FAR if route is None else sum(seconds for _, seconds in route), place.id)
+
+    target = min(found, key=distance)
+    counts = Counter()
+    for entry in target.garrison + record.troop:
+        counts[entry.monster_id] += entry.count
+    target.garrison = [GarrisonEntry(monster_id=m, count=n) for m, n in counts.items()]
+    if target.hidden is not None:
+        target.hidden.ambush = None
+    record.kind, record.target_id = "reinforce", target.id
+    return target
+
+
+def chronicle(bundle, record, what) -> None:
+    world = bundle.world
+    if record.cause == "chief":
+        text = f"{owner_name(world, record.owner)}: ответ на убийство главаря — {what}"
+    else:
+        place = world.locations[record.source_id].name
+        text = f"{owner_name(world, record.owner)}: ответ на разгром «{place}» — {what}"
+    add_entry(bundle, "trigger", text)
+
+
+def ripen_record(bundle, cfg, rng, record) -> list[str]:
+    # один бросок к6 на созревшую запись: без ответа, подмога или засада (нет цели -- засада)
+    world = bundle.world
+    config = cfg.reprisal
+    roll = rng.d(6)
+    if roll < config.help_from:
+        world.reprisals.remove(record)
+        return debug_line(world, record.owner, f"бросок к6: {roll} — без ответа")
+    target = reinforce(bundle, cfg, record) if roll < config.ambush_from else None
+    if target is not None:
+        chronicle(bundle, record, f"подмога в «{target.name}»")
+        what = f"подмога в «{target.name}»: {troop_text(record)}"
+    else:
+        record.kind = "ambush"
+        record.gone_s = world.clock.now_s + config.ambush_days * DAY_S
+        chronicle(bundle, record, "засада на дороге")
+        reason = "подмоге некуда, " if roll < config.ambush_from else ""
+        what = f"{reason}засада на дороге: {troop_text(record)}"
+    return debug_line(world, record.owner, f"бросок к6: {roll} — {what}")
+
+
+def ripen(bundle, cfg, rng) -> list[str]:
+    # граница сцены: созревшие записи бросают к6, ждущая засада с истёкшим сроком снимается;
+    # строки отладки -- вызывающему
+    world = bundle.world
+    lines = lapse(world, cfg)
+    for record in list(world.reprisals):
+        if record.kind is None and world.clock.now_s >= record.ripe_s:
+            lines += ripen_record(bundle, cfg, rng, record)
+    return lines
+
+
+def lapse(world, cfg) -> list[str]:
+    # все ждущие засады с истёкшим сроком снимаются
+    lines = []
+    for record in list(world.reprisals):
+        if expired(world, record):
+            lines += drop_expired(world, cfg, record)
+    return lines
+
+
+def waylay(ctx, here, log) -> None:
+    # остановка героя: истёкшие засады снимаются; на «дороге» без скрытого встаёт первая ждущая
+    world = ctx.bundle.world
+    log.extend(lapse(world, ctx.cfg))
+    road = world.locations[here]
+    waiting = next((r for r in world.reprisals if r.kind == "ambush" and r.hinted), None)
+    if road.temporary and road.hidden is None and waiting is not None:
+        place_road_ambush(ctx, road, waiting.troop, log)
+        world.reprisals.remove(waiting)
+
+
+NOTES = {
+    "reinforce": "хозяин стянул подмогу в это место",
+    "ambush": "хозяин выслал людей по следу героя",
+}
+
+
+def hint(ctx) -> None:
+    # слух: блок рассказчику на один ход по первой созревшей записи; подмога после слуха снимается,
+    # засада ждёт с hinted
+    world = ctx.bundle.world
+    record = next((r for r in world.reprisals if r.kind is not None and not r.hinted), None)
+    if record is None:
+        return
+    block = {
+        "owner": owner_name(world, record.owner), "kind": record.kind, "note": NOTES[record.kind],
+    }
+    if record.kind == "reinforce":
+        block["place"] = world.locations[record.target_id].name
+        world.reprisals.remove(record)
+    else:
+        record.hinted = True
+    if not owner_alive(world, record.owner):
+        block["owner_dead"] = True
+    ctx.reprisal = block

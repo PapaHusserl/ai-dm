@@ -76,3 +76,56 @@ def test_owner_name_of_npc_is_its_name():
     from ai_dm.rules.reprisal import owner_name
 
     assert owner_name(make_owned_world(), "grok") == "Грок"
+
+
+# шаг 267 П2, выжившие мутанты: строки отладки по нескольким записям и текст состава
+
+PACT = "[отладка] Ответ противника: Хранители Пакта — "
+
+
+def two_records(world, *, kinds=(None, "ambush")):
+    from ai_dm.state.world import GarrisonEntry, Reprisal
+
+    troop = [
+        GarrisonEntry(monster_id="goblin_warrior", count=3),
+        GarrisonEntry(monster_id="wolf", count=1),
+    ]
+    world.settings["debug"] = True
+    world.reprisals = [
+        Reprisal(
+            owner=owner, cause="garrison", source_id="a", ripe_s=0, kind=kind, troop=troop,
+            gone_s=0 if kind == "ambush" else None,
+        )
+        for owner, kind in zip(("pact", "grok"), kinds, strict=True)
+    ]
+
+
+def test_troop_text_joins_entries_with_comma_and_space():
+    from ai_dm.rules.reprisal import troop_text
+
+    world = make_owned_world()
+    two_records(world)
+    assert troop_text(world.reprisals[0]) == "goblin_warrior ×3, wolf ×1"
+
+
+def test_debug_lines_keep_the_line_of_every_record():
+    from ai_dm.rules.reprisal import debug_lines
+
+    world = make_owned_world()
+    two_records(world)
+    assert debug_lines(world) == [
+        PACT + "зреет",
+        "[отладка] Ответ противника: Грок — засада ждёт на дороге: goblin_warrior ×3, wolf ×1",
+    ]
+
+
+def test_lapse_keeps_the_drop_line_of_every_expired_record(cfg):
+    from ai_dm.rules.reprisal import lapse
+
+    world = make_owned_world()
+    two_records(world, kinds=("ambush", "ambush"))
+    assert lapse(world, cfg) == [
+        PACT + "засада снята: не дождалась за 7 дн.",
+        "[отладка] Ответ противника: Грок — засада снята: не дождалась за 7 дн.",
+    ]
+    assert world.reprisals == []

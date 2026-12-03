@@ -493,6 +493,7 @@ class TurnRunner:
             return outcome
 
         tension.tick(ctx)
+        reprisal.hint(ctx)
         result.lines += ctx.pool_lines
         master = session.run(
             ctx, text, self.recording(result, execute), "explore", run_id=run_id,

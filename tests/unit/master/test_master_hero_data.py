@@ -523,3 +523,17 @@ def test_sheet_data_with_now_has_active_spells(registry, cfg):
     ctx.hero.creature.active_effects.append(spell_effect("tongues", "spell", 99999))
     data = PromptBuilder(app_cfg()).sheet_data(ctx.hero, registry, 0)
     assert [s["id"] for s in data["active_spells"]] == ["tongues"]
+
+
+# шаг 267 П2: слух об ответе противника в state (мутант prompt.reprisal_data 2)
+
+def test_reprisal_data_without_a_rumor_is_empty(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    ctx.reprisal = None
+    assert PromptBuilder(app_cfg()).reprisal_data(ctx) == {}
+
+
+def test_reprisal_data_with_a_rumor_carries_the_block(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    ctx.reprisal = {"owner": "Хранители Пакта", "kind": "ambush"}
+    assert PromptBuilder(app_cfg()).reprisal_data(ctx) == {"reprisal": ctx.reprisal}

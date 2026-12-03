@@ -76,7 +76,7 @@ def test_rules_mention_only_known_tools():
         "goal_kind", "goal_target", "goal_text", "goal_status",
         "hit_dice", "known_locations", "travel_to", "until_hour", "long_rest",
         "until_s", "heroic_inspiration", "scene_recap", "absent_npcs",
-        "absent_location", "left_s", "open_hour", "close_hour",
+        "absent_location", "left_s", "open_hour", "close_hour", "owner_dead",
     )
     unknown = [n for n in tools if n not in REQUEST_MODELS and n not in fields]
     assert unknown == []
@@ -489,3 +489,32 @@ TENSION_DRAFT = [
 @pytest.mark.parametrize("paragraph", TENSION_DRAFT)
 def test_tension_section_has_the_draft_paragraphs_verbatim(paragraph):
     assert paragraph in tension_section()
+
+
+# шаг 267, П2: фраза про блок reprisal в разделе «Засады» (docs/plan-267.md, «Тесты» 20)
+
+def ambush_section():
+    text = rules_text()
+    start = text.index("## Засады")
+    return text[start:text.index("\n## ", start + 1)]
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "`reprisal`",
+        "ответ хозяина разгромленного логова",
+        "он уже случился за кадром",
+        "слухом или предвестием",
+        "не отменяй",
+        "место и состав засады не раскрывай",
+        "`owner_dead`",
+        "Если есть `owner_dead` — хозяина больше нет, отвечают его люди.",
+    ],
+)
+def test_ambush_section_tells_how_to_play_the_reprisal_block(phrase):
+    assert phrase in ambush_section()
+
+
+def test_reprisal_is_mentioned_on_one_line_of_the_rules():
+    assert len([line for line in rules_text().splitlines() if "reprisal" in line]) == 1

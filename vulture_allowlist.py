@@ -124,7 +124,3 @@ temp_hp_granted  # unused variable (state/creature.py)
 temp_form  # unused variable (state/creature.py)
 # ДН (решение Влада, плана п. 6): сдвиг на одну категорию, покрыт тестами rules/test_time_ops.py
 advance_by_category  # unused function (rules/time_ops.py)
-# 267: используются в П2, убрать в П2 (решение 31, согласие Влада)
-ripe_s  # unused variable (state/world.py: Reprisal)
-hinted  # unused variable (state/world.py: Reprisal)
-gone_s  # unused variable (state/world.py: Reprisal)

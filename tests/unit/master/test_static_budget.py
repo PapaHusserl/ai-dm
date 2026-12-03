@@ -91,7 +91,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # 14920, tools 14276; 28690 -> 29230).
 # 267 П1: поле owner у location_create и фраза про хозяина в «Засады» (замер 29286: rules 14968,
 # tools 14318; 29230 -> 29320).
-STATIC_MAX = 29320
+# 267 П2: фраза про блок reprisal и owner_dead в «Засады» (замер 29394: rules 15076, tools 14318;
+# 29320 -> 29430).
+STATIC_MAX = 29430
 
 MODES = sorted(MODE_TOOLS)
 

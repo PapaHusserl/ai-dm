@@ -1368,3 +1368,198 @@ def test_recording_keeps_debug_lines_in_the_feed_but_not_in_outcomes(registry, c
     execute(None, req("set_flag", name="f", value="true"))
     assert result.lines == log
     assert result.outcomes == ["Герой осторожен"]
+
+
+# шаг 267, П2: слух -- блок reprisal во входе рассказчика (docs/plan-267.md, «Тесты» 18).
+# Контракт: explore_turn после tension.tick зовёт reprisal.hint(ctx); созревшая запись (kind не
+# None, hinted False) даёт блок state["reprisal"] один раз: ключи owner (имя), kind, note,
+# place (только подмога), owner_dead (только True); подмога после слуха снимается, засада ждёт
+# с hinted=True. Ход идёт на копии: сорванный ход блока не тратит.
+
+def hint_rig(registry, cfg, tmp_path, steps, *, kind="reinforce", owner="pact", grok="alive"):
+    from ai_dm.state.world import Faction, GarrisonEntry, Location, Reprisal
+
+    bundle = make_bundle(registry)
+    world = bundle.world
+    world.factions["pact"] = Faction(id="pact", name="Хранители Пакта")
+    world.npcs["aldric"].status = grok
+    world.locations["lodge"] = Location(id="lodge", name="Сторожка", hostile=True, owner="pact")
+    world.reprisals = [Reprisal(
+        owner=owner, cause="garrison", source_id="forest", ripe_s=0, kind=kind,
+        target_id="lodge" if kind == "reinforce" else None,
+        troop=[GarrisonEntry(monster_id="goblin_warrior", count=3)],
+        gone_s=10**9 if kind == "ambush" else None,
+    )]
+    return make_rig(registry, cfg, tmp_path, scripted(steps), bundle=bundle)
+
+
+def reprisal_block(rig, index=0):
+    return state_of(rig.adapter.requests[index]).get("reprisal")
+
+
+def test_ripened_reinforcement_gives_the_narrator_a_reprisal_block(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")])
+    rig.runner.play("Иду")
+    block = reprisal_block(rig)
+    assert block["owner"] == "Хранители Пакта"
+    assert block["kind"] == "reinforce"
+    assert block["place"] == "Сторожка"
+    assert block["note"] == "хозяин стянул подмогу в это место"
+
+
+def test_reprisal_block_of_a_faction_owner_has_no_owner_dead_key(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")])
+    rig.runner.play("Иду")
+    assert "owner_dead" not in reprisal_block(rig)
+
+
+def test_two_ripe_records_give_the_block_of_the_first_then_the_second_next_turn(
+    registry, cfg, tmp_path
+):
+    from ai_dm.state.world import Reprisal
+
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Раз."), text_step("Два.")])
+    world = rig.runner.bundle.world
+    world.reprisals.append(Reprisal(
+        owner="aldric", cause="garrison", source_id="forest", ripe_s=0, kind="ambush",
+        gone_s=10**9,
+    ))
+    rig.runner.play("a")
+    rig.runner.play("b")
+    assert reprisal_block(rig, 0)["owner"] == "Хранители Пакта"
+    assert reprisal_block(rig, 1)["owner"] == "Олдрик"
+
+
+def test_reprisal_block_is_given_only_once(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Раз."), text_step("Два.")])
+    rig.runner.play("a")
+    rig.runner.play("b")
+    assert reprisal_block(rig, 0) is not None
+    assert reprisal_block(rig, 1) is None
+
+
+def test_hinted_reinforcement_record_is_dropped(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")])
+    rig.runner.play("Иду")
+    assert rig.runner.bundle.world.reprisals == []
+
+
+def test_hinted_ambush_record_waits_marked_as_hinted(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")], kind="ambush")
+    rig.runner.play("Иду")
+    records = rig.runner.bundle.world.reprisals
+    assert [(r.kind, r.hinted) for r in records] == [("ambush", True)]
+
+
+def test_ambush_reprisal_block_does_not_tell_the_troop_or_the_place(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")], kind="ambush")
+    rig.runner.play("Иду")
+    text = json.dumps(reprisal_block(rig), ensure_ascii=False)
+    assert "goblin" not in text.lower()
+    assert "Сторожка" not in text
+    assert "place" not in reprisal_block(rig)
+    assert reprisal_block(rig)["kind"] == "ambush"
+    assert reprisal_block(rig)["note"] == "хозяин выслал людей по следу героя"
+
+
+def test_ambush_reprisal_block_is_given_once_while_the_ambush_waits(registry, cfg, tmp_path):
+    rig = hint_rig(
+        registry, cfg, tmp_path, [text_step("Раз."), text_step("Два.")], kind="ambush",
+    )
+    rig.runner.play("a")
+    rig.runner.play("b")
+    assert reprisal_block(rig, 0) is not None
+    assert reprisal_block(rig, 1) is None
+
+
+def test_failed_attempt_does_not_spend_the_reprisal_block(registry, cfg, tmp_path):
+    from ai_dm.game.turn import TurnResult
+
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Раз."), text_step("Два.")])
+    result = TurnResult("run-x")
+    rig.runner.attempt("Иду", "run-x", result)
+    rig.runner.attempt("Иду", "run-x", result)
+    assert reprisal_block(rig, 0) is not None
+    assert reprisal_block(rig, 1) is not None
+    assert len(rig.runner.bundle.world.reprisals) == 1
+
+
+def test_unripe_record_gives_no_reprisal_block(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")], kind=None)
+    rig.runner.play("Иду")
+    assert reprisal_block(rig) is None
+
+
+def test_no_records_give_no_reprisal_block(registry, cfg, tmp_path):
+    rig = make_rig(registry, cfg, tmp_path, scripted([text_step("Тихо.")]))
+    rig.runner.play("Иду")
+    assert reprisal_block(rig) is None
+
+
+def test_reprisal_block_names_the_npc_owner(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")], owner="aldric")
+    rig.runner.play("Иду")
+    assert reprisal_block(rig)["owner"] == "Олдрик"
+
+
+def test_reprisal_block_of_a_living_owner_has_no_owner_dead_key(registry, cfg, tmp_path):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")], owner="aldric")
+    rig.runner.play("Иду")
+    assert "owner_dead" not in reprisal_block(rig)
+
+
+@pytest.mark.parametrize("status", ["dead", "gone", "changed"])
+def test_reprisal_block_of_a_departed_npc_owner_says_owner_dead(registry, cfg, tmp_path, status):
+    rig = hint_rig(registry, cfg, tmp_path, [text_step("Тихо.")], owner="aldric", grok=status)
+    rig.runner.play("Иду")
+    assert reprisal_block(rig)["owner_dead"] is True
+
+
+# замечание мамы к П2: засада без слуха (hinted=False) на «дороге» не встаёт; слух о ней -- раньше
+
+def two_ripe_rig(registry, cfg, tmp_path, steps):
+    # подмога (слух о ней в первом ходу) и засада второго хозяина, обе созрели на одной границе
+    from ai_dm.state.world import Connection, GarrisonEntry, Reprisal
+
+    rig = hint_rig(registry, cfg, tmp_path, steps)
+    world = rig.runner.bundle.world
+    world.locations["tower"] = world.locations["forest"].model_copy(
+        update={"id": "tower", "name": "Старая башня", "connections": []},
+    )
+    world.locations[rig.runner.bundle.heroes[0].location_id].connections.append(
+        Connection(to="tower", distance_m=24000),
+    )
+    world.reprisals.append(Reprisal(
+        owner="aldric", cause="garrison", source_id="forest", ripe_s=0, kind="ambush",
+        gone_s=10**9, troop=[GarrisonEntry(monster_id="goblin_warrior", count=2)],
+    ))
+    return rig
+
+
+def test_travel_in_the_turn_of_another_rumor_does_not_stand_an_unhinted_ambush(
+    registry, cfg, tmp_path
+):
+    rig = two_ripe_rig(registry, cfg, tmp_path, [
+        tools_step(advance_call(travel_to="tower")), text_step("Дорога."),
+    ])
+    rig.runner.play("Иду")
+    world = rig.runner.bundle.world
+    road = world.locations[rig.runner.bundle.heroes[0].location_id]
+    assert road.temporary is True
+    assert road.garrison == []
+    assert [(r.owner, r.kind) for r in world.reprisals] == [("aldric", "ambush")]
+
+
+def test_ambush_rumor_comes_before_the_ambush_stands_on_the_road(registry, cfg, tmp_path):
+    rig = two_ripe_rig(registry, cfg, tmp_path, [
+        tools_step(advance_call(travel_to="tower")), text_step("Дорога."),
+        tools_step(advance_call(call_id="adv-2", travel_to="tower")), text_step("Дальше."),
+    ])
+    rig.runner.play("Иду")
+    rig.runner.play("Ещё иду")
+    world = rig.runner.bundle.world
+    road = world.locations[rig.runner.bundle.heroes[0].location_id]
+    assert reprisal_block(rig, 2)["owner"] == "Олдрик"
+    assert road.hidden is not None
+    assert road.hidden.ambush is not None
+    assert world.reprisals == []

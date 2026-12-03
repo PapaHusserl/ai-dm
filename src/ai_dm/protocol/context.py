@@ -46,6 +46,8 @@ class TurnContext:
         self.complication = None
         self.lost_s = 0
         self.pool_lines = []
+        # слух об ответе противника (шаг 267): блок рассказчику на один ход
+        self.reprisal = None
         # пул от безрассудства в этом ходу уже брошен; в ходу выпало осложнение без записи (пол
         # в 1 хит у damage): обе отметки за ход не снимаются
         self.reckless_done = False

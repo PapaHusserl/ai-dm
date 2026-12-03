@@ -1326,3 +1326,22 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
   эффекта и отладки идут в `log` решения, блок `tension` той же формы, что в паке хода, — в `result`;
   `TurnRunner.recording` не переносит строки «[отладка]» в `outcomes`. Осложнение без записи ставит `ctx.bare_complication`:
   `damage` (`handlers/tension.settle`) оставляет героя на ногах с 1 хитом.
+
+## Сейв v21: ответ противника (шаг 267, docs/plan-267.md)
+
+- **Поля** (`state/world.py`): `Location.owner` (id фракции или NPC — «чьё логово»; наследуется вложенными локациями по
+  `parent_id`), `Location.beaten_s` (когда побит гарнизон), `WorldState.reprisals: list[Reprisal{owner, cause, source_id,
+  troop, ripe_s, kind, target_id, hinted, gone_s}]`. Миграция `m0021_v20_to_v21` данных не меняет. Хозяина задаёт пак
+  (`owner` в `locations.yaml`) или рассказчик (`location_create.owner`, отказ `unknown_owner`).
+- **Удар** (`rules/reprisal.py`): победа над гарнизоном (`TurnRunner.end_fight`, исходы `victory` и `ended_by_master`) или
+  убийство именного главаря (`avenge_killed`, `change_status`) пишет запись за хозяином, по одной активной на хозяина;
+  созревает через `[reprisal].days`.
+- **Созревание** (`reprisal.ripen`, шаг границы `boundary.reprisals` между `tick_days` и `check_triggers`, rng мира): один
+  к6 на созревшую запись — ниже `help_from` без ответа, от `help_from` подмога (состав побитого гарнизона прибавляется в
+  ближайшее непобитое логово того же хозяина без героя; цели нет — засада), от `ambush_from` засада. Хроника — вид
+  `trigger`. Ждущая засада гаснет через `ambush_days` (`gone_s`) — на границе или при остановке героя.
+- **Засада на «дороге»** (`reprisal.waylay` в `travel`): у временной локации пути ставится гарнизон записи и
+  `hidden.place_road_ambush` (механика 262, без ловушек). Довзвод: у расставленной локации с гарнизоном и без засады вход
+  бросает Скрытность заново (`hidden.rearm`).
+- **Слух** (`reprisal.hint` после `tension.tick` в `explore_turn`): блок `reprisal` в `state_data`
+  (`PromptBuilder.reprisal_data`) на один ход; подмога после слуха снимается, засада ждёт с `hinted`.

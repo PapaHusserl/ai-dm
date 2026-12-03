@@ -697,6 +697,10 @@ class PromptBuilder:
             return {}
         return tension.tension_block(ctx, zone, ctx.complication)
 
+    def reprisal_data(self, ctx):
+        # слух об ответе противника на этот ход (факт движка, рассказчик не отменяет); нет -- {}
+        return {"reprisal": ctx.reprisal} if ctx.reprisal else {}
+
     def state_data(self, ctx, user_input, context_plan):
         world = ctx.bundle.world
         session = ctx.bundle.session
@@ -815,6 +819,7 @@ class PromptBuilder:
         pressure = self.tension_data(ctx, hero.location_id)
         if pressure:
             data["tension"] = pressure
+        data.update(self.reprisal_data(ctx))
         if hero.journey is not None:
             data["journey"] = journey_data(world, hero, ctx.cfg)
         data.update(absent_data(ctx, user_input))

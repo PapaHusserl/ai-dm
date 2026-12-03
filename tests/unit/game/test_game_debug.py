@@ -373,3 +373,38 @@ def test_debug_off_hides_the_reprisal_line(registry, tmp_path):
     app = reprisal_app(registry, tmp_path)
     app.handle("/debug off")
     assert app.handle("/debug").lines == ["Отладка: выключена. Включить: /debug on"]
+
+
+# шаг 267, П2: ждущая засада в /debug («Тесты» 19; «Решения» п. 27 -- без срока)
+
+def waiting_ambush_app(registry, tmp_path):
+    from ai_dm.state.world import GarrisonEntry
+
+    app = reprisal_app(registry, tmp_path)
+    record = app.bundle.world.reprisals[0]
+    record.kind = "ambush"
+    record.gone_s = 86400 * 8
+    record.troop = [GarrisonEntry(monster_id="goblin_warrior", count=3)]
+    return app
+
+
+def test_debug_shows_the_waiting_ambush_line(registry, tmp_path):
+    app = waiting_ambush_app(registry, tmp_path)
+    assert (
+        "[отладка] Ответ противника: Хранители Пакта — засада ждёт на дороге: goblin_warrior ×3"
+        in app.handle("/debug").lines
+    )
+
+
+def test_debug_has_no_reprisal_line_for_a_reinforcement_waiting_for_the_hint(registry, tmp_path):
+    # Р13 (в): подмога уже показана в ленте границы, запись ждёт только слуха
+    app = reprisal_app(registry, tmp_path)
+    record = app.bundle.world.reprisals[0]
+    record.kind = "reinforce"
+    record.target_id = "forest"
+    assert "Ответ противника" not in text_of(app.handle("/debug"))
+
+
+def test_debug_waiting_ambush_line_replaces_the_ripening_one(registry, tmp_path):
+    app = waiting_ambush_app(registry, tmp_path)
+    assert "[отладка] Ответ противника: Хранители Пакта — зреет" not in app.handle("/debug").lines

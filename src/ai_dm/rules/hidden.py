@@ -175,6 +175,25 @@ def spring_on_exit(ctx, route):
     )
 
 
+def place_road_ambush(ctx, road, troop, log) -> None:
+    # засада ответа противника на «дороге»: состав как у побитого гарнизона, ловушек нет
+    road.garrison = [entry.model_copy() for entry in troop]
+    road.hidden = Hidden(
+        level=ctx.hero.sheet.level, traps=[], ambush=place_ambush(ctx, road)
+    )
+    if ctx.bundle.world.settings.get("debug"):
+        log.extend(hidden_lines(ctx.registry, ctx.hero, road))
+
+
+def rearm(ctx, location, log) -> None:
+    # довзвод: у расставленной локации засады нет (подмога сбросила), гарнизон есть -- новый бросок
+    # Скрытности; ловушки не трогаются
+    location.hidden.ambush = place_ambush(ctx, location)
+    if log is not None and ctx.bundle.world.settings.get("debug"):
+        passive = passive_perception(ctx.hero, ctx.registry)
+        log.append(ambush_line(location, passive))
+
+
 def enter(ctx, location_id, came_from=None, log=None) -> str:
     # вход героя в локацию (came_from -- откуда); возвращает сигнал рассказчику о найденных при
     # первом входе ловушках ("" -- нет); при включённой отладке строки скрытого -- в log ленты
@@ -186,6 +205,8 @@ def enter(ctx, location_id, came_from=None, log=None) -> str:
         place(ctx, location)
         if log is not None and world.settings.get("debug"):
             log.extend(hidden_lines(ctx.registry, ctx.hero, location))
+    elif location.hidden is not None and location.hidden.ambush is None and location.garrison:
+        rearm(ctx, location, log)
     if location.hidden is None:
         return ""
     location.hidden.entered_from = came_from

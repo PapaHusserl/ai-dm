@@ -2631,3 +2631,12 @@ updated: 2026-12-03
 `campaign.uniqueness.collect_conflicts` — 55, `campaign.loader.entity_refs` — 19,
 `protocol.handlers.world.location_create` — 15, `campaign.loader.ref_exists` — 1, `campaign.loader.check_pack_refs` — 1.
 Источник — docs/plan-267.md, «Приёмка».
+
+## 419. Выжившие мутанты на старых строках (шаг 267 П2)
+status: idea
+priority: low
+updated: 2026-12-03
+
+(оркестратор, mutmut П2 шага 267, `make mutate-diff`, «старые строки» — 32) Выжившие на строках до 267:
+`game.turn.TurnRunner.explore_turn` — 18, `game.boundary.finish_boundary` — 11,
+`protocol.handlers.resources.travel` — 3. Источник — docs/plan-267.md, «Приёмка».

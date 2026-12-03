@@ -561,3 +561,34 @@ def test_old_numeric_attitude_key_is_load_error_with_its_name(section, key, valu
 def test_haggle_hostile_below_stays_a_numeric_key():
     cfg = load_rules_config(toml_text="[trade]\nhaggle_hostile_below = 5\n")
     assert cfg.trade.haggle_hostile_below == 5
+
+
+# шаг 267 П2: пороги к6 ответа противника и срок засады (docs/plan-267.md, «Тесты» 12, 16а)
+
+def test_reprisal_default_dice_thresholds():
+    reprisal = load_rules_config().reprisal
+    assert (reprisal.help_from, reprisal.ambush_from) == (3, 5)
+
+
+def test_reprisal_default_ambush_days_is_seven():
+    assert load_rules_config().reprisal.ambush_days == 7
+
+
+def test_reprisal_thresholds_come_from_toml():
+    reprisal = load_rules_config(
+        toml_text="[reprisal]\nhelp_from = 2\nambush_from = 4\nambush_days = 3\n"
+    ).reprisal
+    assert (reprisal.help_from, reprisal.ambush_from, reprisal.ambush_days) == (2, 4, 3)
+
+
+def test_reprisal_help_from_above_ambush_from_is_config_error():
+    # предусловие: те же ключи с верным порядком грузятся (иначе ошибка -- от незнакомого ключа)
+    load_rules_config(toml_text="[reprisal]\nhelp_from = 4\nambush_from = 6\n")
+    with pytest.raises(ValidationError):
+        load_rules_config(toml_text="[reprisal]\nhelp_from = 6\nambush_from = 4\n")
+
+
+def test_reprisal_equal_thresholds_load():
+    # подмоге места нет: 1..help_from-1 без ответа, от ambush_from -- засада
+    reprisal = load_rules_config(toml_text="[reprisal]\nhelp_from = 5\nambush_from = 5\n").reprisal
+    assert reprisal.help_from == reprisal.ambush_from == 5

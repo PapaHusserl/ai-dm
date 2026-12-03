@@ -373,3 +373,284 @@ def test_location_create_tool_schema_has_garrison():
     from ai_dm.protocol.schema import build_tool
 
     assert "garrison" in build_tool("location_create")["input_schema"]["properties"]
+
+
+# шаг 267, П2: довзвод засады («Тесты» 15): у расставленной локации hidden.ambush is None
+# (подмога сбросила) при непустом гарнизоне -- вход бросает Скрытность заново; ловушки не трогает
+
+def rearmed_ctx(registry, cfg, garrison=(("goblin_warrior", 3),), d20=(11, 20)):
+    ctx = garrison_ctx(registry, cfg, list(garrison), d20=d20)
+    hidden.enter(ctx, "forest")
+    forest(ctx).hidden.ambush = None
+    return ctx
+
+
+def test_reentry_after_ambush_reset_rolls_stealth_again(registry, cfg):
+    ctx = rearmed_ctx(registry, cfg)
+    hidden.enter(ctx, "forest", "vale")
+    assert ambush(ctx) is not None
+    assert ambush(ctx).stealth == 26
+
+
+def test_rearm_roll_is_an_engine_roll(registry, cfg):
+    ctx = rearmed_ctx(registry, cfg)
+    hidden.enter(ctx, "forest", "vale")
+    assert ctx.rng.left("d20") == 0
+    assert len(ctx.rolls) == 2
+
+
+def test_rearm_keeps_the_traps_and_rolls_no_d6(registry, cfg):
+    ctx = rearmed_ctx(registry, cfg)
+    traps = [t.model_dump() for t in forest(ctx).hidden.traps]
+    hidden.enter(ctx, "forest", "vale")
+    assert ambush(ctx) is not None
+    assert [t.model_dump() for t in forest(ctx).hidden.traps] == traps
+    assert "d6" not in ctx.rng.calls
+
+
+def test_rearm_debug_line_is_the_one_ambush_line_without_traps(registry, cfg):
+    # Р13 (а): одна строка про засаду, ловушки не повторяются
+    ctx = rearmed_ctx(registry, cfg)
+    ctx.bundle.world.settings["debug"] = True
+    log = []
+    hidden.enter(ctx, "forest", "vale", log)
+    assert log == [
+        "[отладка] Засада: goblin_warrior ×3 — Скрытность 26 против пассивной 13, не замечена"
+    ]
+
+
+def test_rearm_debug_line_is_hidden_without_debug(registry, cfg):
+    ctx = rearmed_ctx(registry, cfg)
+    log = []
+    hidden.enter(ctx, "forest", "vale", log)
+    assert ambush(ctx) is not None
+    assert log == []
+
+
+def test_rearm_with_empty_garrison_makes_no_roll(registry, cfg):
+    ctx = rearmed_ctx(registry, cfg, garrison=(), d20=())
+    hidden.enter(ctx, "forest", "vale")
+    assert ambush(ctx) is None
+    assert ctx.rolls == {}
+
+
+def test_entry_with_existing_ambush_does_not_rearm(registry, cfg):
+    ctx = garrison_ctx(registry, cfg, [("goblin_warrior", 3)], d20=(11, 20))
+    hidden.enter(ctx, "forest")
+    hidden.enter(ctx, "forest", "vale")
+    assert ambush(ctx).stealth == 17
+
+
+# шаг 267, П2: засада на «дороге» (waylay в travel; «Тесты» 16, 16а, 17)
+# Контракт: advance_time travel_to дольше 7200 с останавливает героя на «дороге» (temporary);
+# перед hidden.enter travel зовёт reprisal.waylay: созревшая запись kind="ambush" ставит у
+# «дороги» garrison = troop и hidden с засадой без ловушек, запись снимается.
+
+def road_ctx(registry, cfg, *, kind="ambush", gone_s=10**9, debug=False, d20=(11, 11)):
+    from ai_dm.state.world import Connection, Faction, Location, Reprisal
+
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=list(d20)))
+    world = ctx.bundle.world
+    world.locations["tower"] = Location(id="tower", name="Старая башня")
+    world.locations["vale"].connections.append(Connection(to="tower", distance_m=24000))
+    world.factions["pact"] = Faction(id="pact", name="Хранители Пакта")
+    world.settings["debug"] = debug
+    world.reprisals = [Reprisal(
+        owner="pact", cause="garrison", source_id="forest", ripe_s=0, kind=kind, gone_s=gone_s,
+        hinted=True, troop=[GarrisonEntry(monster_id="goblin_warrior", count=3)],
+    )]
+    return ctx
+
+
+def go_far(ctx, to="tower"):
+    return apply(ctx, req("advance_time", travel_to=to))
+
+
+def the_road(ctx):
+    return ctx.bundle.world.locations[ctx.hero.location_id]
+
+
+def test_road_stop_gets_the_garrison_of_the_waiting_ambush(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    assert the_road(ctx).temporary is True
+    assert [(e.monster_id, e.count) for e in the_road(ctx).garrison] == [("goblin_warrior", 3)]
+
+
+def test_road_stop_gets_an_ambush_without_traps(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    road = the_road(ctx)
+    assert road.hidden.traps == []
+    assert road.hidden.ambush is not None
+
+
+def test_road_ambush_is_one_stealth_roll(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    assert ctx.rng.left("d20") == 1
+    assert the_road(ctx).hidden.ambush.stealth == 17
+
+
+def test_road_ambush_drops_the_record(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_road_ambush_debug_line_is_the_262_one(registry, cfg):
+    ctx = road_ctx(registry, cfg, debug=True)
+    decision = go_far(ctx)
+    lines = [line for line in decision.log if line.startswith("[отладка] Засада:")]
+    assert len(lines) == 1
+    assert "goblin_warrior ×3 — Скрытность 17 против пассивной" in lines[0]
+
+
+def test_road_ambush_has_no_debug_line_without_debug(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    decision = go_far(ctx)
+    assert the_road(ctx).hidden.ambush is not None
+    assert [line for line in decision.log if "[отладка]" in line] == []
+
+
+def test_road_ambush_road_is_not_hostile(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    assert the_road(ctx).garrison
+    assert the_road(ctx).hostile is False
+
+
+def test_travel_under_two_hours_leaves_the_record_waiting(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    ctx.bundle.world.locations["vale"].connections[-1].distance_m = 9520
+    go_far(ctx)
+    assert [r.kind for r in ctx.bundle.world.reprisals] == ["ambush"]
+
+
+def test_second_stop_on_the_same_road_has_no_second_ambush(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    before = the_road(ctx).hidden.model_dump()
+    go_far(ctx)
+    assert the_road(ctx).hidden.model_dump() == before
+    assert ctx.rng.left("d20") == 1
+
+
+def test_ripening_record_without_ambush_kind_gives_no_road_ambush(registry, cfg):
+    ctx = road_ctx(registry, cfg, kind=None, gone_s=None)
+    go_far(ctx)
+    assert the_road(ctx).garrison == []
+    assert [r.kind for r in ctx.bundle.world.reprisals] == [None]
+
+
+def test_expired_ambush_does_not_stand_on_the_road_and_is_dropped(registry, cfg):
+    # границы ещё не было, срок вышел к моменту остановки (после первого 2-часового отрезка)
+    ctx = road_ctx(registry, cfg, gone_s=7200)
+    go_far(ctx)
+    assert the_road(ctx).garrison == []
+    assert the_road(ctx).hidden is None
+    assert ctx.bundle.world.reprisals == []
+
+
+def test_expired_ambush_dropped_on_the_road_stop_says_so_in_the_feed(registry, cfg):
+    # Р13 (б): та же строка, что на границе, в ленте хода
+    ctx = road_ctx(registry, cfg, gone_s=7200, debug=True)
+    decision = go_far(ctx)
+    assert (
+        "[отладка] Ответ противника: Хранители Пакта — засада снята: не дождалась за 7 дн."
+        in decision.log
+    )
+
+
+def test_expired_ambush_dropped_on_the_road_stop_is_silent_without_debug(registry, cfg):
+    ctx = road_ctx(registry, cfg, gone_s=7200)
+    decision = go_far(ctx)
+    assert [line for line in decision.log if "[отладка]" in line] == []
+
+
+def second_waiting_ambush(ctx):
+    from ai_dm.state.world import Faction, Reprisal
+
+    world = ctx.bundle.world
+    world.factions["rivals"] = Faction(id="rivals", name="Соперники")
+    world.reprisals.append(Reprisal(
+        owner="rivals", cause="garrison", source_id="forest", ripe_s=0, kind="ambush",
+        gone_s=10**9, hinted=True, troop=[GarrisonEntry(monster_id="zombie", count=2)],
+    ))
+
+
+def test_two_waiting_ambushes_one_stop_takes_the_first_one(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    second_waiting_ambush(ctx)
+    go_far(ctx)
+    assert [(e.monster_id, e.count) for e in the_road(ctx).garrison] == [("goblin_warrior", 3)]
+    assert [r.owner for r in ctx.bundle.world.reprisals] == ["rivals"]
+
+
+def test_second_waiting_ambush_does_not_stand_on_the_same_road(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    second_waiting_ambush(ctx)
+    go_far(ctx)
+    before = the_road(ctx).model_dump()
+    go_far(ctx)
+    assert the_road(ctx).model_dump() == before
+    assert [r.owner for r in ctx.bundle.world.reprisals] == ["rivals"]
+
+
+def test_not_yet_expired_ambush_stands_on_the_road(registry, cfg):
+    ctx = road_ctx(registry, cfg, gone_s=7201)
+    go_far(ctx)
+    assert [(e.monster_id, e.count) for e in the_road(ctx).garrison] == [("goblin_warrior", 3)]
+
+
+def test_standing_road_ambush_is_not_dropped_by_the_term(registry, cfg):
+    ctx = road_ctx(registry, cfg, gone_s=20000)
+    go_far(ctx)
+    ctx.bundle.world.clock.advance(100000)
+    go_far(ctx)
+    assert the_road(ctx).hidden.ambush is not None
+
+
+def test_arrival_removes_the_road_with_its_ambush(registry, cfg):
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    road_id = ctx.hero.location_id
+    assert the_road(ctx).hidden.ambush is not None
+    go_far(ctx)
+    go_far(ctx)
+    assert road_id not in ctx.bundle.world.locations
+
+
+def test_enemy_combat_on_the_road_surprises_the_hero(registry, cfg):
+    from ai_dm.core.rng import Rng
+
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    the_road(ctx).hidden.ambush = Ambush(stealth=40, noticed=False)
+    ctx.rng = Rng(1)
+    decision = start(ctx, "enemies")
+    assert hero_part(ctx).surprised is True
+    assert surprise_line(ctx) in decision.log
+
+
+def test_victory_record_is_not_made_on_the_road(registry, cfg):
+    # хозяина у «дороги» нет: победа на ней записи не даёт
+    from ai_dm.rules import reprisal
+
+    ctx = road_ctx(registry, cfg)
+    go_far(ctx)
+    ctx.bundle.world.reprisals = []
+    assert reprisal.owner_of(ctx.bundle.world, ctx.hero.location_id) is None
+
+
+def test_place_road_ambush_itself_rolls_the_ambush_and_has_no_traps(registry, cfg):
+    # сама расстановка, без довзвода на входе (мутанты hidden.place_road_ambush 5, 8)
+    from ai_dm.state.world import Location
+
+    ctx = road_ctx(registry, cfg)
+    road = Location(id="road_t", name="Дорога", temporary=True)
+    ctx.bundle.world.locations["road_t"] = road
+    hidden.place_road_ambush(ctx, road, [GarrisonEntry(monster_id="goblin_warrior", count=3)], [])
+    assert road.hidden.ambush is not None
+    assert road.hidden.ambush.stealth == 17
+    assert road.hidden.traps == []

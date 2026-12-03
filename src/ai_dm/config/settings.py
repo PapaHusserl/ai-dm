@@ -168,6 +168,17 @@ class ReprisalConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # через сколько дней мира после удара созревает ответ хозяина логова
     days: int = Field(default=1, ge=0)
+    # пороги к6: меньше help_from -- без ответа, от help_from -- подмога, от ambush_from -- засада
+    help_from: int = Field(3, ge=1, le=7)
+    ambush_from: int = Field(5, ge=1, le=7)
+    # сколько дней мира засада ждёт героя, потом снимается
+    ambush_days: int = Field(default=7, ge=1)
+
+    @model_validator(mode="after")
+    def check_thresholds(self):
+        if self.help_from > self.ambush_from:
+            raise ValueError("reprisal: help_from не больше ambush_from")
+        return self
 
 
 class TensionConfig(BaseModel):

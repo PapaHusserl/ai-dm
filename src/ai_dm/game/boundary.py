@@ -4,6 +4,7 @@ from ai_dm.game.scene import close_scene, ensure_chapter, scene_npc_ids, start_s
 from ai_dm.llm.errors import LlmError
 from ai_dm.master.session import TurnFailed, soft_failure
 from ai_dm.persistence.store import save_auto
+from ai_dm.rules import reprisal
 from ai_dm.state.memory import ChapterSummary, SceneSummary
 from ai_dm.state.session import ChapterState
 from ai_dm.world_sim import nudge, pending, tick, triggers, verdicts
@@ -108,6 +109,13 @@ def tick_days(work, cfg, registry) -> None:
     # ход мира по дням: смертность, события, старость (rng бандла, состояние пишется обратно)
     rng = Rng.from_state(work.world.rng)
     tick.tick_days(work, rng, cfg, registry)
+    work.world.rng = rng.state
+
+
+def reprisals(work, cfg, registry, result) -> None:
+    # созревание ответов противника (rng мира, как tick_days); строки отладки -- в ленту границы
+    rng = Rng.from_state(work.world.rng)
+    result.lines += reprisal.ripen(work, cfg, rng)
     work.world.rng = rng.state
 
 
@@ -230,6 +238,7 @@ def finish_boundary(
         present = scene_npc_ids(work)
         summarize_scene(work, cfg, registry, summarizer, run_id, result)
         tick_days(work, cfg, registry)
+        reprisals(work, cfg, registry, result)
         check = check_triggers(work, cfg, registry)
         # до вызова world: кандидат ступени 3 отдаётся ему в этом же вызове
         update_nudge(work, cfg, check)
@@ -243,6 +252,7 @@ def finish_boundary(
     except (TurnFailed, LlmError) as error:
         result.chapter_closed = None
         result.notices = []
+        result.lines = []
         result.error = f"{type(error).__name__}: {error}"
         return result
     result.bundle = work
@@ -256,5 +266,5 @@ def run(
     lines = close_boundary(bundle, cfg, reason)
     save_auto(saves_root, bundle, saved_at=saved_at, cfg=cfg)
     done = finish_boundary(bundle, cfg, registry, world, run_id, summarizer)
-    done.lines = lines
+    done.lines = lines + done.lines
     return done
