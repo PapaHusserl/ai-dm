@@ -2,7 +2,7 @@ import textwrap
 
 from ai_dm.content.models.common import ABILITIES, SKILLS
 from ai_dm.rules.boons import BOONS
-from ai_dm.rules.creatures import live_effects
+from ai_dm.rules.creatures import hp_label, live_effects
 from ai_dm.rules.derived import (
     ability_mod,
     always_prepared,
@@ -295,10 +295,7 @@ def hooks_lines(hero) -> list[str]:
 
 def hp_text(creature) -> str:
     # «HP 40/52» или «HP 40/52 +7 врем.» с временными HP
-    text = f"HP {creature.hp_current}/{creature.hp_max}"
-    if creature.hp_temp > 0:
-        text += f" +{creature.hp_temp} врем."
-    return text
+    return f"HP {hp_label(creature)}"
 
 
 def sheet_stat_lines(hero, registry, width):

@@ -2,6 +2,7 @@ import re
 import textwrap
 
 from ai_dm.combat.stealth import hidden_condition
+from ai_dm.rules.creatures import hp_label
 from ai_dm.rules.npc_names import shown_name
 
 WIDTH = 80
@@ -20,7 +21,7 @@ FEATURE_MARKS = {
     "hazard": "опасно",
 }
 # хвост строки участника, который нельзя обрезать: HP (и пометка «скрыт»)
-HP_TAIL = re.compile(r" \d+/\d+(?: \(скрыт\))?$")
+HP_TAIL = re.compile(r" \d+/\d+(?: \+\d+ врем\.)?(?: \(скрыт\))?$")
 
 
 def wrap_block(text, width, first, rest):
@@ -63,7 +64,7 @@ def part_hp(world, part, hero):
         creature = part.creature
     else:
         creature = world.npcs[part.ref].creature
-    return f"{creature.hp_current}/{creature.hp_max}", creature
+    return hp_label(creature), creature
 
 
 def members(state, world, hero, zone_id):

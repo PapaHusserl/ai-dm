@@ -110,10 +110,22 @@ def attack_row(option, options, target, nonlethal):
     return spare_rank(option_row(option, "target", target, label), option, options)
 
 
+def thrown_with_melee(weapon, option, options):
+    # бросок оружия при строке того же оружия по той же цели (решение 5, ПК)
+    if not str(weapon).endswith("_thrown"):
+        return False
+    return any(
+        o.kind == "attack" and o.params["weapon"] == weapon.removesuffix("_thrown")
+        and o.params["target"] == option.params["target"]
+        for o in options
+    )
+
+
 def spare_rank(row, option, options):
     # запасные атаки (безоружный, импровизированное, бросок подручного) при строке настоящего
     # оружия (в руке или из инвентаря) по той же цели вытесняются первыми (решение 70)
-    if option.params.get("weapon") not in SPARE_WEAPONS:
+    weapon = option.params.get("weapon")
+    if weapon not in SPARE_WEAPONS and not thrown_with_melee(weapon, option, options):
         return row
     armed = any(
         o.kind == "attack" and o.params["weapon"] not in SPARE_WEAPONS

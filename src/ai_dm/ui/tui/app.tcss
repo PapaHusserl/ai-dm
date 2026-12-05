@@ -86,11 +86,17 @@
     background: $boost;
 }
 
-#side #combat {
+#left #combat {
     display: none;
-    height: 1fr;
-    min-height: 4;
+    height: auto;
+    max-height: 50%;
     overflow-y: auto;
+    border: round $primary;
+    padding: 0 1;
+}
+
+#left #combat Static {
+    height: auto;
 }
 
 #rolls {

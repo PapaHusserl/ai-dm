@@ -322,6 +322,205 @@ def test_combat_panel_has_map_and_actions(registry, tmp_path, tui):
     assert "Закончить ход" not in text
 
 
+# ПК П1 (решения 4 и 25): карта боя — блок в левой колонке под лентой, над вводом
+
+async def many_zones(app, pilot, count):
+    # граф из count зон в уже идущем бою; герой в первой зоне, враги в последней; карту перерисовать
+    from ai_dm.state.combat import Zone
+    from ai_dm.ui.screen import Block
+
+    state = app.game.bundle.session.active_combat
+    hero = hero_of(app.game.bundle)
+    state.zones = [
+        Zone(
+            id=f"q{i}", name=f"Зона {i}",
+            adjacent=[f"q{j}" for j in (i - 1, i + 1) if 0 <= j < count],
+        )
+        for i in range(count)
+    ]
+    state.moves, state.ground_items = [], []
+    for part in state.participants:
+        part.zone_id = "q0" if part.ref == hero.id or part.side == "heroes" else f"q{count - 1}"
+    app.show_blocks([Block("combat_map")], False)
+    await pilot.pause()
+
+
+def test_combat_map_is_in_the_left_column_between_feed_and_choices(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        combat = app.query_one("#combat")
+        left = [child.id for child in app.query_one("#left").children]
+        return (
+            combat.parent.id, left, len(app.query_one("#side").query("#combat")),
+            tui.shown(combat), app.query_one("#feed").region.bottom <= combat.region.y,
+        )
+
+    parent, left, in_side, shown, below_feed = run(app, steps)
+    assert parent == "left"
+    assert left == ["feed", "combat", "choices"]
+    assert in_side == 0
+    assert shown is True
+    assert below_feed is True
+
+
+def test_combat_map_is_visible_in_a_narrow_window_without_f2(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        return tui.shown(app.query_one("#combat")), tui.shown(app.query_one("#side"))
+
+    combat, side = run(app, steps, size=(100, 40))
+    assert combat is True
+    assert side is False
+
+
+def test_combat_map_lines_fit_the_left_column(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        await many_zones(app, pilot, 8)
+        combat = app.query_one("#combat")
+        return [len(line) for line in combat.text.splitlines()], combat.content_size.width
+
+    widths, content = run(app, steps)
+    assert max(widths) <= content
+
+
+def test_combat_map_lines_fit_the_content_width_with_a_scrollbar(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        await many_zones(app, pilot, 5)
+        combat = app.query_one("#combat")
+        return (
+            [len(line) for line in combat.text.splitlines()],
+            combat.scrollable_content_region.width, combat.show_vertical_scrollbar,
+        )
+
+    widths, visible, bar = run(app, steps, size=(140, 24))
+    assert bar is True
+    assert max(widths) <= visible
+
+
+# порог полосы без Pilot: строк ровно «половина высоты колонки минус 2» -- ширина «колонка минус 4»,
+# на одну больше -- «колонка минус 6»; имя fitted_map_lines — по «Файлам», порядок аргументов
+# (game, width, height) — допущение доебы
+
+def widths_asked(monkeypatch, rows, height):
+    from ai_dm.ui.tui import blocks
+
+    asked = []
+
+    def fake(game, width):
+        asked.append(width)
+        return ["x"] * rows
+
+    monkeypatch.setattr(blocks, "map_lines", fake)
+    blocks.fitted_map_lines(None, 82, height)
+    return asked[-1]
+
+
+def test_map_of_exactly_half_the_column_minus_two_rows_uses_width_minus_4(monkeypatch):
+    assert widths_asked(monkeypatch, 40 // 2 - 2, 40) == 82 - 4
+
+
+def test_map_one_row_over_the_threshold_uses_width_minus_6(monkeypatch):
+    assert widths_asked(monkeypatch, 40 // 2 - 2 + 1, 40) == 82 - 6
+
+
+def test_threshold_with_an_odd_column_height(monkeypatch):
+    assert widths_asked(monkeypatch, 31 // 2 - 2, 31) == 82 - 4
+    assert widths_asked(monkeypatch, 31 // 2 - 2 + 1, 31) == 82 - 6
+
+
+def test_joined_keeps_the_style_of_a_ready_text_line():
+    from rich.text import Text
+
+    from ai_dm.ui.tui.widgets import joined
+
+    result = joined(["a", Text("b", style="red")])
+
+    assert result.plain == "a\nb"
+    assert [(span.start, span.end, str(span.style)) for span in result.spans] == [(2, 3, "red")]
+
+
+# решение 32 (Р15 = 2): клик по карте не забирает фокус у поля ввода
+
+def test_click_on_the_combat_map_keeps_focus_in_the_input(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        await many_zones(app, pilot, 5)
+        app.query_one("#input").focus()
+        await pilot.pause()
+        region = app.query_one("#combat").region
+        await pilot.click("#combat", offset=(region.width // 2, region.height // 2))
+        await pilot.pause()
+        await pilot.press("к")
+        await pilot.pause()
+        return app.focused.id, app.query_one("#input").value, app.query_one("#combat").can_focus
+
+    focused, value, can_focus = run(app, steps)
+    assert focused == "input"
+    assert value == "к"
+    assert can_focus is False
+
+
+def test_tall_combat_map_is_at_most_half_the_window_and_scrolls(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        # больше восьми зон -- карта списком, выше половины окна
+        await many_zones(app, pilot, 30)
+        combat = app.query_one("#combat")
+        return (
+            len(combat.text.splitlines()), combat.region.height, combat.max_scroll_y,
+            app.query_one("#feed").region.height, combat.parent.id,
+        )
+
+    lines, height, scroll, feed_height, parent = run(app, steps)
+    assert parent == "left"
+    assert lines > 20
+    assert height <= 20
+    # видимых строк внутри рамки height - 2: прокрутка доходит до последней строки карты
+    assert scroll >= lines - (height - 2)
+    assert feed_height >= 5
+
+
+def test_short_combat_map_is_as_high_as_its_content(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        await many_zones(app, pilot, 2)
+        combat = app.query_one("#combat")
+        return len(combat.text.splitlines()), combat.region.height, combat.max_scroll_y
+
+    lines, height, scroll = run(app, steps)
+    assert height == lines + 2
+    assert scroll == 0
+
+
+def test_every_line_of_a_five_zone_map_is_reachable_in_a_low_window(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        await many_zones(app, pilot, 5)
+        combat = app.query_one("#combat")
+        return len(combat.text.splitlines()), combat.region.height, combat.max_scroll_y
+
+    lines, height, scroll = run(app, steps, size=(140, 24))
+    assert scroll >= lines - (height - 2)
+
+
 def test_combat_hint_is_in_the_feed_once_per_combat(registry, tmp_path, tui):
     from ai_dm.ui.tui.strings import COMBAT_HINT_TUI
 
@@ -1027,21 +1226,6 @@ def test_hero_screen_failure_falls_back_to_ask_choice_with_one_note(tmp_path, mo
     assert len(failed) == 1
     assert "нет экрана" in failed[0]
     assert any("Выберите героя" in line for line in out.lines)
-
-
-def test_combat_panel_lines_fit_panel_width(registry, tmp_path, tui):
-    from ai_dm.ui.tui.app import PANEL_WIDTH
-
-    app = fight_app(registry, tmp_path)
-
-    async def steps(app, pilot):
-        await start_fight(tui, app, pilot)
-        return tui.text_of(app.query_one("#combat"))
-
-    text = run(app, steps)
-    assert "Карта боя" in text
-    wide = [line for line in text.splitlines() if len(line) > PANEL_WIDTH]
-    assert wide == []
 
 
 def test_digit_in_combat_does_not_pick_an_old_offered_choice(registry, tmp_path, tui):

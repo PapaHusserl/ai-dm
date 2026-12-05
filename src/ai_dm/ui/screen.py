@@ -185,7 +185,9 @@ def roster_of(app):
             continue
         rank = 0 if part.zone_id == own.id else 1 if part.zone_id in own.adjacent else 2
         name = part_name(state, world, hero, part.ref)
-        chips.append(TargetChip(part.ref, name, part_hp(world, part, hero)[0], rank))
+        creature = part_hp(world, part, hero)[1]
+        hp = f"{creature.hp_current}/{creature.hp_max}"
+        chips.append(TargetChip(part.ref, name, hp, rank))
     return tuple(chips)
 
 

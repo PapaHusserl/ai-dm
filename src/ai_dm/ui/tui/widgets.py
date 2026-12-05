@@ -1,7 +1,7 @@
 from rich.text import Text
 from textual.actions import SkipAction
 from textual.binding import Binding
-from textual.containers import Vertical
+from textual.containers import Vertical, VerticalScroll
 from textual.message import Message
 from textual.widgets import Input, RichLog, Static
 
@@ -40,6 +40,15 @@ def hero_lines(game):
     return lines
 
 
+def joined(lines):
+    text = Text()
+    for number, line in enumerate(lines):
+        # строка может быть готовым Text со своим стилем (серые недоступные заклинания)
+        text.append("\n" if number else "")
+        text.append_text(line if isinstance(line, Text) else Text(line))
+    return text
+
+
 class Panel(Static):
     # блок с текстом; без текста скрыт (hide_empty)
     def __init__(self, title, hide_empty=True, **kwargs):
@@ -50,14 +59,26 @@ class Panel(Static):
 
     def show(self, lines):
         self.text = "\n".join(str(line) for line in lines)
-        text = Text()
-        for number, line in enumerate(lines):
-            # строка может быть готовым Text со своим стилем (серые недоступные заклинания)
-            text.append("\n" if number else "")
-            text.append_text(line if isinstance(line, Text) else Text(line))
-        self.update(text)
+        self.update(joined(lines))
         if self.hide_empty:
             self.display = bool(self.text)
+
+
+class ScrollPanel(VerticalScroll, can_focus=False):
+    # блок с рамкой и настоящей прокруткой; без текста скрыт; фокус не берёт (решение 32)
+    def __init__(self, title, **kwargs):
+        super().__init__(**kwargs)
+        self.border_title = title
+        self.text = ""
+        self.body = Static()
+
+    def compose(self):
+        yield self.body
+
+    def show(self, lines):
+        self.text = "\n".join(str(line) for line in lines)
+        self.body.update(joined(lines))
+        self.display = bool(self.text)
 
 
 class Choice(Static):
@@ -267,6 +288,17 @@ class StatusBar(Static):
             parts.append(strings.LIMIT.format(percent=self.percent))
         self.text = " · ".join(parts)
         self.update(Text(self.text))
+
+
+class Feed(RichLog):
+    # лента; стоявшая в конце остаётся в конце, когда блок под ней её ужимает
+    last_height = 0
+
+    def on_resize(self, event):
+        shrink = self.last_height - event.size.height
+        self.last_height = event.size.height
+        if shrink > 0 and self.max_scroll_y - self.scroll_y <= shrink:
+            self.scroll_end(animate=False, x_axis=False)
 
 
 class CombatLog(RichLog):

@@ -649,6 +649,31 @@ def test_special_damage_skips_effects_of_other_types(registry, cfg):
     assert special_damage(engine, "hero", "goblin_1", False, base, effects).final == 4
 
 
+# ПК П1 (320, решение 24): временные HP в строке журнала «Арн: HP 40/52 +7 врем.»
+
+def hero_hp(engine, current, maximum, temp):
+    hero = creature(engine, "hero")
+    hero.hp_max, hero.hp_current, hero.hp_temp = maximum, current, temp
+
+
+def test_hp_text_shows_temp_hp(registry, cfg):
+    engine = odd_engine(registry, cfg, ScriptedRng())
+    hero_hp(engine, 40, 52, 7)
+    assert engine.hp_text("hero") == "HP 40/52 +7 врем."
+
+
+def test_hp_text_without_temp_hp_is_plain(registry, cfg):
+    engine = odd_engine(registry, cfg, ScriptedRng())
+    hero_hp(engine, 40, 52, 0)
+    assert engine.hp_text("hero") == "HP 40/52"
+
+
+def test_hp_text_of_a_monster_shows_temp_hp(registry, cfg):
+    engine = odd_engine(registry, cfg, ScriptedRng())
+    creature(engine, "goblin_1").hp_temp = 5
+    assert engine.hp_text("goblin_1").endswith(" +5 врем.")
+
+
 def test_special_damage_skips_effects_aimed_at_other_tags(registry, cfg):
     engine = odd_engine(registry, cfg, ScriptedRng(d6=[4]))
     base = engine.damage("goblin_1", 0, "piercing")

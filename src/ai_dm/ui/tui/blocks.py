@@ -42,6 +42,15 @@ def map_lines(game, width):
     return lines
 
 
+def fitted_map_lines(game, width, height):
+    # width, height -- размеры левой колонки: рамка 2 и поля 2; не влезла в половину колонки --
+    # появится полоса прокрутки, ещё минус 2
+    lines = map_lines(game, width - 4)
+    if len(lines) > height // 2 - 2:
+        lines = map_lines(game, width - 6)
+    return lines
+
+
 UNEQUIP_KEYS = {"off_hand": ("r", strings.INV_UNEQUIP_LEFT)}
 
 

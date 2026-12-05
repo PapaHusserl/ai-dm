@@ -1711,6 +1711,82 @@ def test_spare_attacks_drop_to_the_spare_rank_when_a_weapon_aims_at_the_same_tar
     assert (ranks["attack:sword:g1"], ranks["attack:unarmed:g1"]) == (0, SPARE_RANK)
 
 
+# ПК П1 (279, решение 5): бросок оружия при ближней строке того же оружия — ранг SPARE_RANK
+
+def thrown_pairs():
+    return [
+        attack("sword", "g1", "melee", "меч"),
+        attack("spear", "g1", "melee", "копьё"),
+        attack("spear_thrown", "g1", "ranged", "бросок: копьё"),
+        attack("bow", "g1", "ranged", "лук"),
+        attack("dagger", "g1", "melee", "кинжал"),
+        attack("dagger_thrown", "g1", "ranged", "бросок: кинжал"),
+    ]
+
+
+def rogue_free(zones=("hall", "yard", "cellar")):
+    # бесцелевые строки плута по available.py: без «Второго дыхания» (умение воина)
+    return [
+        plain("dash", label="Рывок"),
+        plain("disengage", label="Отход"),
+        plain("dodge", label="Уклонение"),
+        plain("dash_bonus", kind="dash", label="Хитрое действие: Рывок", cost="bonus"),
+        plain("disengage_bonus", kind="disengage", label="Хитрое действие: Отход", cost="bonus"),
+        plain("hide_bonus", label="Хитрое действие: Спрятаться", cost="bonus"),
+        plain("steady_aim", label="Верный прицел", cost="bonus"),
+        *[move(z) for z in zones],
+        plain("end_turn", label="Закончить ход", cost="free"),
+    ]
+
+
+def test_thrown_weapon_with_a_melee_row_of_the_same_weapon_goes_out_first():
+    options = [*thrown_pairs(), *strikes(), *rogue_free()]
+    view = build_view(options, roster(2), "g1")
+    shown = ids(view.rows)
+    assert len(shown) <= MAX_ROWS
+    assert "attack:spear_thrown:g1" not in shown
+    assert "attack:dagger_thrown:g1" not in shown
+    assert [i for i in ("attack:sword:g1", "attack:spear:g1", "attack:bow:g1",
+                        "attack:dagger:g1") if i not in shown] == []
+    assert "cunning_strike" in [r.group for r in view.rows]
+
+
+def test_thrown_weapon_with_a_melee_row_gets_the_spare_rank():
+    # набор влезает в меню: бросок остаётся в target_rows и виден его ранг
+    options = [
+        attack("spear", "g1", "melee", "копьё"),
+        attack("spear_thrown", "g1", "ranged", "бросок: копьё"),
+        *free_block_options(),
+    ]
+    view = build_view(options, roster(2), "g1")
+    assert "attack:spear_thrown:g1" in ids(view.target_rows)
+    ranks = {r.option_id: r.rank for r in view.target_rows}
+    assert (ranks["attack:spear_thrown:g1"], ranks["attack:spear:g1"]) == (SPARE_RANK, 0)
+
+
+def test_thrown_weapon_keeps_its_rank_when_the_melee_row_aims_at_another_target():
+    options = [
+        attack("spear", "g2", "melee", "копьё"), attack("spear_thrown", "g1", "ranged", "бросок"),
+        *free_block_options(),
+    ]
+    view = build_view(options, roster(2), "g1")
+    ranks = {r.option_id: r.rank for r in view.target_rows}
+    assert ranks["attack:spear_thrown:g1"] == 0
+
+
+def test_thrown_weapon_without_any_melee_row_keeps_its_rank():
+    options = [attack("spear_thrown", "g1", "ranged", "бросок"), *free_block_options()]
+    view = build_view(options, roster(2), "g1")
+    assert [r.rank for r in view.target_rows] == [0]
+
+
+def test_improvised_thrown_rank_is_as_before():
+    options = [attack("sword", "g1", "melee", "меч"), *spare_options(), *free_block_options()]
+    view = build_view(options, roster(2), "g1")
+    assert "attack:improvised_thrown:g1" not in ids(view.rows)
+    assert "attack:improvised_thrown:g1" in {o.id for o in view.more}
+
+
 def test_channel_group_row_goes_out_of_the_menu_with_the_cunning_strike_group():
     # одна ступень вытеснения: Канал виден ровно так же, как Хитрый удар
     options = [attack("dagger", "g1", "melee", "кинжал"), *strikes(), *spark(),

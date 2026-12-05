@@ -406,6 +406,23 @@ def test_fit_keeps_hidden_mark_with_hp():
     assert len(got) == 24
 
 
+def test_fit_keeps_temp_hp_tail():
+    from ai_dm.game.battle_map import fit
+
+    got = fit("● Арнольд Длинный 40/52 +7 врем.", 20)
+    assert len(got) == 20
+    assert got.endswith("… 40/52 +7 врем.")
+    # хвост « 40/52 +7 врем.» — 15 символов, «…» — 1, на имя остаётся 4: «● Ар»
+    assert got.startswith("● Ар…")
+
+
+def test_fit_keeps_temp_hp_tail_with_hidden_mark():
+    from ai_dm.game.battle_map import fit
+
+    got = fit("● Арнольд Длинный 40/52 +7 врем. (скрыт)", 30)
+    assert got.endswith("… 40/52 +7 врем. (скрыт)")
+
+
 def test_fit_short_text_and_no_hp_tail():
     from ai_dm.game.battle_map import fit
 
@@ -481,6 +498,48 @@ def test_members_follower_survivor_is_listed_by_label(registry, cfg):
     bundle, state, hero = survivor_fight(registry, cfg, location_id="forest", follows="hero")
     # зона героя -- door; идущий с героем показывается значком ○
     assert "○ Воин-гоблин 1" in members(state, bundle.world, hero, "door")
+
+
+# ПК П1 (320, решение 24): временные HP героя на карте; чип цели без изменений
+
+def set_hero_hp(app, current, maximum, temp):
+    creature = app.bundle.heroes[0].creature
+    creature.hp_max, creature.hp_current, creature.hp_temp = maximum, current, temp
+
+
+def test_hero_line_on_the_map_shows_temp_hp(registry, tmp_path):
+    app, _ = fight(registry, tmp_path, zone_specs(3))
+    set_hero_hp(app, 40, 52, 7)
+    assert f"● {HERO} 40/52 +7 врем." in raw_text(map_raw(app))
+
+
+def test_hero_line_on_the_map_without_temp_hp_is_plain(registry, tmp_path):
+    app, _ = fight(registry, tmp_path, zone_specs(3))
+    set_hero_hp(app, 40, 52, 0)
+    text = raw_text(map_raw(app))
+    assert f"● {HERO} 40/52" in text
+    assert "врем." not in text
+
+
+def test_part_hp_text_of_the_hero_has_temp_hp(registry, tmp_path):
+    from ai_dm.game.battle_map import part_hp
+    from ai_dm.game.scene import hero_of
+
+    app, _ = fight(registry, tmp_path, zone_specs(3))
+    set_hero_hp(app, 40, 52, 7)
+    hero = hero_of(app.bundle)
+    part = [p for p in combat_of(app).participants if p.ref == hero.id][0]
+    assert part_hp(app.bundle.world, part, hero)[0] == "40/52 +7 врем."
+
+
+def test_target_chip_keeps_plain_hp_when_the_enemy_has_temp_hp(registry, tmp_path):
+    from ai_dm.ui.screen import roster_of
+
+    app, _ = fight(registry, tmp_path, zone_specs(3))
+    enemy = [p for p in combat_of(app).participants if p.side == "enemies"][0]
+    enemy.creature.hp_temp = 5
+    chip = roster_of(app)[0]
+    assert re.fullmatch(r"\d+/\d+", chip.hp_text)
 
 
 def test_members_follower_with_known_name_is_listed_by_it(registry, cfg):

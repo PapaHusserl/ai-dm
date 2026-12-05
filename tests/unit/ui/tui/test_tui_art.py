@@ -22,6 +22,7 @@ from ui_kit import DESCEND, TALK, scene_app  # noqa: E402
 from ai_dm.art import art_for_event, art_for_location, art_for_monster  # noqa: E402
 from ai_dm.game.scene import hero_of  # noqa: E402
 from ai_dm.ui.session import PlaySession  # noqa: E402
+from ai_dm.ui.tui import strings  # noqa: E402
 from ai_dm.ui.tui.app import AiDmApp  # noqa: E402
 
 
@@ -273,6 +274,14 @@ def test_enemy_drawing_is_whole_in_feed_in_narrow(registry, tmp_path, tui):
 
     async def steps(app, pilot):
         await start_fight(tui, app, pilot)
+        # карта боя ужимает ленту уже после записи рисунка; под нагрузкой снимок экрана мог лечь
+        # раньше, чем лента докрутилась до конца
+        feed = app.query_one("#feed")
+        for _ in range(100):
+            await pilot.pause()
+            if feed.scroll_y >= feed.max_scroll_y:
+                break
+        await pilot.pause()
         return tui.visible_text(app), first_enemy_monster(app, registry)
 
     text, enemy = run(app, steps, size=(100, 40))
@@ -407,3 +416,103 @@ def no_art_place(game):
 
     game.bundle.world.locations["no_art"] = Location(id="no_art", name="Пустошь")
     hero_of(game.bundle).location_id = "no_art"
+
+
+# лента ужимается блоком под ней (п. 21 «Правок по ревью»): Feed.on_resize
+
+def feed_host():
+    from textual.app import App
+    from textual.containers import Vertical
+    from textual.widgets import Static
+
+    from ai_dm.ui.tui.widgets import Feed
+
+    class Host(App):
+        CSS = "#feed { height: 1fr; } #below { height: 0; }"
+
+        def compose(self):
+            with Vertical():
+                yield Feed(wrap=True, markup=False, id="feed")
+                yield Static("", id="below")
+
+    return Host()
+
+
+async def settle(pilot):
+    for _ in range(5):
+        await pilot.pause()
+
+
+def squeeze_feed(scroll_gap, shrink, hidden=False):
+    # scroll_gap -- сколько строк до конца не хватает ленте перед ужатием; возвращает (до, после)
+    async def steps(app, pilot):
+        feed = app.query_one("#feed")
+        below = app.query_one("#below")
+        if hidden:
+            below.styles.height = "100%"
+            await settle(pilot)
+        for number in range(60):
+            feed.write(f"строка {number}", scroll_end=False)
+        await settle(pilot)
+        if not hidden:
+            feed.scroll_to(y=feed.max_scroll_y - scroll_gap, animate=False)
+            await settle(pilot)
+        before = (feed.scroll_y, feed.max_scroll_y)
+        below.styles.height = 0 if hidden else shrink
+        await settle(pilot)
+        return before, (feed.scroll_y, feed.max_scroll_y)
+
+    return run(feed_host(), steps, size=(40, 20))
+
+
+def test_feed_at_end_stays_at_end_when_block_below_squeezes_it():
+    before, after = squeeze_feed(0, 5)
+    assert after[0] == after[1] and after[1] > before[1]
+
+
+def test_feed_scrolled_to_top_stays_at_top_when_squeezed():
+    _, after = squeeze_feed(10_000, 5)
+    assert after[0] == 0 and after[1] > 0
+
+
+def test_feed_one_line_above_end_beyond_squeeze_is_not_scrolled():
+    before, after = squeeze_feed(1, 5)
+    assert after[0] == before[0] and after[0] < after[1]
+
+
+def test_feed_at_end_stays_at_end_when_block_below_goes_away():
+    async def steps(app, pilot):
+        feed = app.query_one("#feed")
+        below = app.query_one("#below")
+        below.styles.height = 5
+        await settle(pilot)
+        for number in range(60):
+            feed.write(f"строка {number}", scroll_end=False)
+        await settle(pilot)
+        feed.scroll_to(y=feed.max_scroll_y, animate=False)
+        await settle(pilot)
+        below.styles.height = 0
+        await settle(pilot)
+        return feed.scroll_y, feed.max_scroll_y
+
+    scroll_y, max_scroll_y = run(feed_host(), steps, size=(40, 20))
+    assert scroll_y == max_scroll_y
+
+
+def test_feed_at_end_stays_at_end_when_squeezed_by_one_line():
+    before, after = squeeze_feed(0, 1)
+    assert after[1] == before[1] + 1 and after[0] == after[1]
+
+
+def test_combat_panel_has_combat_title(registry, tmp_path, tui):
+    app, _ = tui.app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        return app.query_one("#combat").border_title
+
+    assert run(app, steps) == strings.TITLE_COMBAT
+
+
+def test_feed_first_shown_with_zero_height_is_not_scrolled():
+    _, after = squeeze_feed(0, 0, hidden=True)
+    assert after[0] == 0 and after[1] > 0

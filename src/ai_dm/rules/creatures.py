@@ -15,6 +15,14 @@ def creature_of(target):
     return target
 
 
+def hp_label(creature) -> str:
+    # «40/52» или «40/52 +7 врем.» с временными HP
+    text = f"{creature.hp_current}/{creature.hp_max}"
+    if creature.hp_temp > 0:
+        text += f" +{creature.hp_temp} врем."
+    return text
+
+
 def end_concentration(creature) -> None:
     # снимает эффекты концентрации и саму концентрацию
     creature.concentration = None

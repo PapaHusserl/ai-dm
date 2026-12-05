@@ -41,7 +41,7 @@ from ai_dm.core.events import DomainEvent
 from ai_dm.rules import divine
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.cast_checks import default_cast_check_registry
-from ai_dm.rules.creatures import live_effects
+from ai_dm.rules.creatures import hp_label, live_effects
 from ai_dm.rules.damage import DamageResult, apply_damage
 from ai_dm.rules.derived import ability_modifier, armor_class, gear_ac, saving_throw_parts
 from ai_dm.rules.modifiers import default_modifier_registry
@@ -218,7 +218,7 @@ class CombatEngine:
 
     def hp_text(self, ref) -> str:
         creature = self.creature(ref)
-        return f"HP {creature.hp_current}/{creature.hp_max}"
+        return f"HP {hp_label(creature)}"
 
     def is_capable(self, ref) -> bool:
         return self.part(ref).status == "active" and self.creature(ref).hp_current > 0

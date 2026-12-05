@@ -24,7 +24,7 @@ from ai_dm.ui.menu_variants import parent_of
 from ai_dm.ui.screen import limit_percent, picture_state, scene_mark, sound_state
 from ai_dm.ui.session import offer_is_stale
 from ai_dm.ui.tui import strings
-from ai_dm.ui.tui.blocks import inv_rows, map_lines, modal_lines, pickable, spell_rows
+from ai_dm.ui.tui.blocks import fitted_map_lines, inv_rows, modal_lines, pickable, spell_rows
 from ai_dm.ui.tui.inv_sections import inv_tabs, shop_tabs
 from ai_dm.ui.tui.key_modal import KeyModal
 from ai_dm.ui.tui.modals import (
@@ -45,8 +45,10 @@ from ai_dm.ui.tui.widgets import (
     CombatLog,
     CombatMenu,
     Entry,
+    Feed,
     Panel,
     Rolls,
+    ScrollPanel,
     StatusBar,
     hero_lines,
 )
@@ -115,13 +117,13 @@ class AiDmApp(App):
     def compose(self):
         with Horizontal(id="main"):
             with Vertical(id="left"):
-                yield RichLog(wrap=True, markup=False, id="feed")
+                yield Feed(wrap=True, markup=False, id="feed")
+                yield ScrollPanel(strings.TITLE_COMBAT, id="combat")
                 yield Choices(id="choices")
             with Vertical(id="side"):
                 yield Panel(strings.TITLE_PICTURE, id="picture")
                 yield Panel(strings.TITLE_HERO, hide_empty=False, id="hero")
                 yield CombatMenu(id="actions")
-                yield Panel(strings.TITLE_COMBAT, id="combat")
                 yield Rolls(id="rolls")
                 yield CombatLog(id="combat-log")
                 yield Panel(strings.TITLE_GAINS, id="gains")
@@ -344,7 +346,7 @@ class AiDmApp(App):
     def show_blocks(self, blocks, refresh):
         kinds = [block.kind for block in blocks]
         choices = self.query_one("#choices", Choices)
-        combat = self.query_one("#combat", Panel)
+        combat = self.query_one("#combat", ScrollPanel)
         gains = self.query_one("#gains", Panel)
         if refresh and "menu" not in kinds:
             choices.clear()
@@ -396,8 +398,8 @@ class AiDmApp(App):
             if not self.stale_offer():
                 choices.show(block.title, block.items)
         elif kind == "combat_map":
-            # карта перерисовывается под ширину панели, а не берётся готовой на 80 колонок
-            combat_lines.extend(map_lines(self.game, PANEL_WIDTH))
+            left = self.query_one("#left").size
+            combat_lines.extend(fitted_map_lines(self.game, left.width, left.height))
         elif kind == "turn_menu":
             # действия -- отдельным виджетом без прокрутки, чтобы были видны всегда
             *self.menu_args, roster = block.args
