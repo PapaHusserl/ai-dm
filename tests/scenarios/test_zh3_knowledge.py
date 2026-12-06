@@ -217,9 +217,9 @@ def test_end_scene_turn_closes_scene(story):
     assert story.snap["D2"]["result"].committed is True
 
 
-def test_new_scene_keeps_mood_when_place_and_npcs_same(story):
-    # Р5 (142): end_scene без смены места и ухода NPC метку не снимает
-    assert story.snap["E"]["mood"] == "romance"
+def test_new_scene_drops_mood_after_end_scene(story):
+    # ПК П3а (решение 21): end_scene метку не переносит, даже при тех же месте и NPC
+    assert story.snap["E"]["mood"] == ""
 
 
 # /lore

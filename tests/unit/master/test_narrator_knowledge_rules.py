@@ -4,6 +4,8 @@
 # записывать (reveal_secret), scene_mood romance/none, метка слетает с новой сценой.
 from importlib import resources
 
+import pytest
+
 
 def rules_text():
     return (resources.files("ai_dm.master") / "prompts" / "narrator_rules.md").read_text(
@@ -65,13 +67,35 @@ def test_section_describes_romance_and_none():
     assert "`none`" in text
 
 
-def test_section_says_mood_drops_with_new_scene_on_place_or_npc_change():
-    phrase = "С новой сценой метка слетает, если сменились место или кто-то из NPC сцены ушёл"
-    assert phrase in section()
+def mood_line():
+    # строка о scene_mood (ПК П3а, решение 21): что снимает метку
+    return next(line for line in section().splitlines() if line.startswith("`scene_mood`"))
 
 
-def test_section_says_mood_stays_with_same_place_and_npcs():
-    assert "при тех же месте и NPC остаётся" in section()
+def test_section_says_engine_removes_the_mood():
+    assert "Метку снимает движок" in mood_line()
+
+
+@pytest.mark.parametrize(
+    "event",
+    ["сон", "ожидание дольше часа", "бой", "новый или ушедший NPC", "смена места", "торговля"],
+)
+def test_mood_line_lists_what_removes_the_mood(event):
+    assert event in mood_line()
+
+
+def test_mood_line_names_trade_tool():
+    assert "`trade`" in mood_line()
+
+
+def test_mood_line_tells_to_set_romance_again():
+    assert "поставь `romance` снова" in mood_line()
+
+
+def test_mood_line_has_no_old_carry_over_promise():
+    line = mood_line()
+    assert "С новой сценой метка слетает" not in line
+    assert "при тех же месте и NPC остаётся" not in line
 
 
 def test_section_limits_requests_to_non_combat():

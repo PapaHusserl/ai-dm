@@ -14,6 +14,7 @@ from ai_dm.rules import checks, custom_items, money
 from ai_dm.rules import trade as trade_rules
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.inventory import add_item, entry_name, remove_item
+from ai_dm.rules.mood import end_mood
 from ai_dm.rules.services import haggle_slot, save_haggle
 from ai_dm.state.hero import InventoryEntry
 
@@ -40,6 +41,8 @@ def trade(ctx, request):
     decision = action(ctx, request, npc)
     if isinstance(decision, Decision) and decision.status != "rejected" and scene is not None:
         scene.trades += 1
+        # торговля кончает романтическую сцену (решение 21 ПК); из окна /shop -- сразу
+        end_mood(scene, ctx.turn_seq + 1)
     return decision
 
 

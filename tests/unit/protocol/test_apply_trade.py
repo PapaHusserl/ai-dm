@@ -1332,3 +1332,80 @@ def test_night_merchant_reason_names_the_opening_hour(registry, cfg):
 
 def test_round_the_clock_merchant_is_open_at_three_am(registry, cfg):
     assert buy(hours_ctx(registry, cfg, 0, 24, 3), "quiver").status == "accepted"
+
+
+# ПК П3а (решение 21): принятая сделка снимает метку scene_mood; ход -- ctx.turn_seq + 1
+
+def mood_trade_ctx(registry, cfg, **kwargs):
+    ctx = trade_ctx(registry, cfg, **kwargs)
+    hero_has(ctx)
+    ctx.scene.scene_mood = "romance"
+    ctx.scene.mood_from_seq = 2
+    ctx.bundle.session.turn_seq = 4
+    return ctx
+
+
+def test_accepted_buy_ends_mood_at_current_turn(registry, cfg):
+    ctx = mood_trade_ctx(registry, cfg)
+    assert buy(ctx, "quiver").status == "accepted"
+    assert (ctx.scene.scene_mood, ctx.scene.mood_to_seq) == ("", 5)
+
+
+def test_accepted_sell_ends_mood(registry, cfg):
+    ctx = mood_trade_ctx(registry, cfg, money=0)
+    hero_has(ctx, scimitar(1500))
+    assert sell(ctx, "scimitar").status == "accepted"
+    assert (ctx.scene.scene_mood, ctx.scene.mood_to_seq) == ("", 5)
+
+
+def test_clamped_buy_ends_mood(registry, cfg):
+    ctx = mood_trade_ctx(registry, cfg, money=1000)
+    assert buy(ctx, "quiver", 20).status == "clamped"
+    assert ctx.scene.scene_mood == ""
+
+
+def test_price_list_keeps_mood(registry, cfg):
+    ctx = mood_trade_ctx(registry, cfg, kind="armorer")
+    assert listing(ctx, "armor").status == "accepted"
+    assert (ctx.scene.scene_mood, ctx.scene.mood_to_seq) == ("romance", None)
+
+
+def test_rejected_buy_keeps_mood(registry, cfg):
+    ctx = mood_trade_ctx(registry, cfg, money=0)
+    assert buy(ctx, "quiver", 5).status == "rejected"
+    assert (ctx.scene.scene_mood, ctx.scene.mood_to_seq) == ("romance", None)
+
+
+def test_refusing_merchant_keeps_mood(registry, cfg):
+    ctx = mood_trade_ctx(registry, cfg, attitude=-100)
+    assert buy(ctx, "quiver").status == "rejected"
+    assert ctx.scene.scene_mood == "romance"
+
+
+def test_unknown_item_keeps_mood(registry, cfg):
+    ctx = mood_trade_ctx(registry, cfg)
+    assert isinstance(buy(ctx, "no_such_item"), Invalid)
+    assert ctx.scene.scene_mood == "romance"
+
+
+def test_buy_without_mood_does_not_record_end_turn(registry, cfg):
+    ctx = trade_ctx(registry, cfg)
+    hero_has(ctx)
+    buy(ctx, "quiver")
+    assert ctx.scene.mood_to_seq is None
+
+
+def test_shop_window_buy_ends_mood_at_once(registry, cfg):
+    # /shop: тот же обработчик trade через game.shop_actions.apply_shop, без хода мастера
+    from types import SimpleNamespace
+
+    from ai_dm.game.shop_actions import apply_shop
+
+    ctx = mood_trade_ctx(registry, cfg)
+    runner = SimpleNamespace(registry=registry, cfg=cfg, base_registry=registry)
+    request = req(
+        "trade", npc_id="mara", direction="buy", item_id="quiver", qty=1, quality="any"
+    )
+    outcome = apply_shop(SimpleNamespace(runner=runner, bundle=ctx.bundle), request)
+    assert outcome.status == "accepted"
+    assert (ctx.scene.scene_mood, ctx.scene.mood_to_seq) == ("", 5)

@@ -447,6 +447,50 @@ def test_scene_mood_unknown_value_is_rejected_by_parser():
         req("scene_mood", mood="horror")
 
 
+# ПК П3а: ходы метки; обработчик ставит ctx.turn_seq + 1 (ход, что идёт)
+
+def test_scene_mood_romance_records_first_turn_of_label(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    ctx.bundle.session.turn_seq = 4
+    apply(ctx, mood("romance"))
+    assert ctx.scene.mood_from_seq == 5
+    assert ctx.scene.mood_to_seq is None
+
+
+def test_scene_mood_none_records_end_turn(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    ctx.bundle.session.turn_seq = 4
+    apply(ctx, mood("romance"))
+    ctx.bundle.session.turn_seq = 6
+    apply(ctx, mood("none"))
+    assert (ctx.scene.scene_mood, ctx.scene.mood_from_seq, ctx.scene.mood_to_seq) == ("", 5, 7)
+
+
+def test_scene_mood_romance_again_in_same_scene_keeps_first_turn_and_resets_end(registry, cfg):
+    from ai_dm.game.mood_fold import mood_watch
+
+    ctx = knowledge_ctx(registry, cfg)
+    session = ctx.bundle.session
+    session.turn_seq = 2
+    apply(ctx, mood("romance"))
+    session.turn_seq = 3
+    mood_watch(ctx.bundle)
+    ctx.bundle.world.npcs["aldric"].location_id = "vale"
+    session.turn_seq = 4
+    mood_watch(ctx.bundle)
+    assert ctx.scene.scene_mood == ""
+    assert ctx.scene.mood_to_seq == 4
+    session.turn_seq = 6
+    apply(ctx, mood("romance"))
+    session.turn_seq = 7
+    mood_watch(ctx.bundle)
+    scene = ctx.scene
+    assert scene.scene_mood == "romance"
+    assert scene.mood_from_seq == 3
+    assert scene.mood_to_seq is None
+    assert scene.mood_npcs == ["aldric", "grakh"]
+
+
 def test_new_scene_has_no_mood():
     from ai_dm.state.scene import SceneState
 

@@ -8,6 +8,7 @@ from ai_dm.config.app import profile_for
 from ai_dm.core.rng import Rng
 from ai_dm.game import boundary, combat_flow, combat_fold, fatality
 from ai_dm.game.controllers import PlayerController
+from ai_dm.game.mood_fold import mood_watch
 from ai_dm.game.scene import check_close, hero_of
 from ai_dm.master.prompt import PromptBuilder
 from ai_dm.master.relevance import (
@@ -323,6 +324,7 @@ class TurnRunner:
         keep = self.app_cfg.master.recent_turns_keep
         work.memory.recent_turns = work.memory.recent_turns[-keep:]
         work.session.current_scene.player_turns += 1
+        mood_watch(work)
         reveal_names(hero_of(work), work.world, narration)
         note_presence(
             hero_of(work), work.world, f"{player_input}\n{narration}", self.cfg.knowledge

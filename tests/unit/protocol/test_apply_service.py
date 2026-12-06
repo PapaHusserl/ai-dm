@@ -3011,6 +3011,22 @@ def test_second_company_the_same_day_is_paid_and_a_deal(registry, cfg):
     assert any("запомнит это" in line for line in d.log)
 
 
+def test_service_buy_keeps_scene_mood_pk_p3a(registry, cfg):
+    # ПК П3а: услуги (вино, комната, компания) метку не снимают -- только trade (товар)
+    ctx = service_ctx(registry, cfg)
+    ctx.scene.scene_mood = "romance"
+    ctx.bundle.session.turn_seq = 4
+    assert buy(ctx, "meal_modest").status == "accepted"
+    assert (ctx.scene.scene_mood, ctx.scene.mood_to_seq) == ("romance", None)
+
+
+def test_company_buy_keeps_scene_mood_pk_p3a(registry, cfg):
+    ctx = companion_ctx(registry, cfg, kind="companion_common")
+    ctx.scene.scene_mood = "romance"
+    assert buy(ctx, "companion_common").status == "accepted"
+    assert ctx.scene.scene_mood == "romance"
+
+
 def test_free_company_does_not_close_romance_for_a_friend(registry, cfg):
     ctx = companion_ctx(registry, cfg, kind="companion_cheap", money=0)
     grok(ctx).attitude = 60

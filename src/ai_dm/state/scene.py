@@ -30,6 +30,10 @@ class SceneState(BaseModel):
     hero_initiated_combat: bool = False
     # настроение сцены для музыки ("" = нет); ставит рассказчик запросом scene_mood
     scene_mood: str = ""
+    # ходы метки (первый с меткой, ход снятия) и NPC локации при постановке (решение 21 ПК)
+    mood_from_seq: int | None = None
+    mood_to_seq: int | None = None
+    mood_npcs: list[str] | None = None
     closed_reason: (
         Literal["end_scene", "location_changed", "time_jump", "combat_ended", "turn_limit"] | None
     ) = None

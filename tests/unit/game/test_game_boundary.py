@@ -307,12 +307,13 @@ def test_failure_in_step_3_rolls_back_chapter(registry, cfg, tmp_path, monkeypat
 
 # Фикс dusk П2 (173): множество NPC сцены снимается до tick_days/call_world, метка переносится
 
-def mood_pending(registry, cfg, mood="romance"):
+def mood_pending(registry, cfg, mood="romance", reason="turn_limit"):
+    # метку переносит только turn_limit (П3а ПК)
     from ai_dm.game.boundary import close_boundary
 
     bundle = chapter_bundle(registry)
     bundle.session.current_scene.scene_mood = mood
-    close_boundary(bundle, cfg, "end_scene")
+    close_boundary(bundle, cfg, reason)
     return bundle
 
 
@@ -374,7 +375,8 @@ def test_npc_killed_during_boundary_drops_mood(registry, cfg, monkeypatch):
     assert scene.scene_mood == ""
 
 
-def test_npc_arriving_during_boundary_keeps_mood(registry, cfg, monkeypatch):
+def test_npc_arriving_during_boundary_drops_mood(registry, cfg, monkeypatch):
+    # П3а ПК: новичок на ходе мира метку снимает (состав должен совпасть)
     import ai_dm.game.boundary as boundary
 
     def tick(work, cfg, registry):
@@ -383,7 +385,31 @@ def test_npc_arriving_during_boundary_keeps_mood(registry, cfg, monkeypatch):
     monkeypatch.setattr(boundary, "tick_days", tick)
     bundle = mood_pending(registry, cfg)
     scene = boundary.finish_boundary(bundle, cfg, registry).bundle.session.current_scene
-    assert scene.scene_mood == "romance"
+    assert scene.scene_mood == ""
+
+
+@pytest.mark.parametrize("reason", ["time_jump", "combat_ended", "end_scene"])
+def test_boundary_closed_not_by_turn_limit_drops_mood(registry, cfg, reason):
+    from ai_dm.game.boundary import finish_boundary
+
+    bundle = mood_pending(registry, cfg, reason=reason)
+    assert finish_boundary(bundle, cfg, registry).bundle.session.current_scene.scene_mood == ""
+
+
+def test_boundary_turn_limit_carries_mood_npcs_and_first_turn(registry, cfg):
+    from ai_dm.game.boundary import finish_boundary
+
+    bundle = chapter_bundle(registry)
+    old = bundle.session.current_scene
+    old.scene_mood = "romance"
+    old.mood_npcs = ["grakh"]
+    old.mood_from_seq = 1
+    from ai_dm.game.boundary import close_boundary
+
+    close_boundary(bundle, cfg, "turn_limit")
+    bundle.session.turn_seq = 7
+    scene = finish_boundary(bundle, cfg, registry).bundle.session.current_scene
+    assert (scene.scene_mood, scene.mood_npcs, scene.mood_from_seq) == ("romance", ["grakh"], 8)
 
 
 def test_hero_moving_during_boundary_drops_mood(registry, cfg, monkeypatch):

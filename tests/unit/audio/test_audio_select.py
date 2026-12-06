@@ -195,6 +195,17 @@ def test_scene_mood_none_word_falls_to_location():
     assert pick_theme(index(), state(location_id="vault", scene_mood="none")) == "dungeon"
 
 
+def test_theme_returns_to_location_after_engine_ends_mood():
+    # ПК П3а: end_mood пишет "" -- музыка идёт по локации
+    from ai_dm.rules.mood import end_mood
+    from ai_dm.state.scene import SceneState
+
+    scene = SceneState(id="s", started_at_s=0, location_id="vault", scene_mood="romance")
+    assert pick_theme(index(), state(location_id="vault", scene_mood=scene.scene_mood)) == "romance"
+    end_mood(scene, 3)
+    assert pick_theme(index(), state(location_id="vault", scene_mood=scene.scene_mood)) == "dungeon"
+
+
 def test_empty_scene_mood_keeps_old_choice():
     assert pick_theme(index(), state(tags=("лес",), scene_mood="")) == "nature"
 

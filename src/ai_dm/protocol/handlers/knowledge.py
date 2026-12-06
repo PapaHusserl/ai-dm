@@ -4,6 +4,7 @@ from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.handlers.world import rejected
 from ai_dm.protocol.hints import allowed
 from ai_dm.rules.knowledge import remember_fact, shorten_text, spoils
+from ai_dm.rules.mood import end_mood, start_mood
 from ai_dm.state.knowledge import KNOWLEDGE_TEXT_MAX, KnowledgeEntry
 
 # вид -> словарь мира, ключи которого -- ref (creature -- реестр монстров, situation -- слаг)
@@ -107,7 +108,9 @@ def scene_mood(ctx, request):
     scene = ctx.scene
     if scene is None:
         return Invalid(code="no_scene", message="настроение ставится в сцене, а сцены сейчас нет")
-    scene.scene_mood = request.mood or ""
+    # номер хода, который сейчас идёт: commit даст его записи recent_turns
     if request.mood is None:
+        end_mood(scene, ctx.turn_seq + 1)
         return Decision(status="accepted", log=["Настроение сцены снято"])
+    start_mood(scene, request.mood, ctx.turn_seq + 1)
     return Decision(status="accepted", log=[f"Настроение сцены: {request.mood}"])

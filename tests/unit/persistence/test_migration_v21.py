@@ -119,8 +119,11 @@ def test_v21_fingerprint_file_exists():
     assert (SCHEMA_DIR / "save_v21.schema.json").is_file()
 
 
-def test_v21_fingerprint_equals_current_model():
-    assert load_schema(21) == json.loads(json.dumps(SaveBundle.model_json_schema()))
+def test_v21_fingerprint_is_history_without_mood_fields():
+    # с v22 (ПК П3а) отпечаток v21 -- история: текущая модель его уже не равна
+    mood = {"mood_from_seq", "mood_to_seq", "mood_npcs"}
+    assert not mood & set(load_schema(21)["$defs"]["SceneState"]["properties"])
+    assert load_schema(21) != json.loads(json.dumps(SaveBundle.model_json_schema()))
 
 
 def test_v21_location_has_new_fields_and_v20_has_not():

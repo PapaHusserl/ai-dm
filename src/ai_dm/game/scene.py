@@ -1,5 +1,6 @@
 from ai_dm.rules.creatures import purge_expired
 from ai_dm.rules.healing import expire_max_hp
+from ai_dm.rules.mood import end_mood
 from ai_dm.rules.spellcasting import expire_concentration
 from ai_dm.rules.time_ops import ensure_min_advance
 from ai_dm.state.scene import SceneState
@@ -23,12 +24,14 @@ def scene_npc_ids(bundle) -> set[str]:
 
 
 def mood_carries(bundle, old, npcs_before) -> bool:
-    # метка старой сцены переносится: она есть, локация та же, все NPC сцены на месте
+    # метка старой сцены переносится только через turn_limit: локация та же и состав NPC
+    # тот же, что при постановке метки (решение 21 ПК)
     if old is None or not old.scene_mood or npcs_before is None:
         return False
-    if old.location_id != hero_of(bundle).location_id:
+    if old.closed_reason != "turn_limit" or old.location_id != hero_of(bundle).location_id:
         return False
-    return npcs_before <= scene_npc_ids(bundle)
+    npcs = set(old.mood_npcs) if old.mood_npcs is not None else npcs_before
+    return npcs == scene_npc_ids(bundle)
 
 
 def start_scene(bundle, npcs_before=None) -> SceneState:
@@ -44,6 +47,11 @@ def start_scene(bundle, npcs_before=None) -> SceneState:
     )
     if mood_carries(bundle, old, npcs_before):
         scene.scene_mood = old.scene_mood
+        scene.mood_npcs = old.mood_npcs
+        scene.mood_from_seq = bundle.session.turn_seq + 1
+    elif old is not None:
+        # метка не перенесена: у старой сцены она кончилась последним ходом (для П3б)
+        end_mood(old, bundle.session.turn_seq)
     bundle.session.current_scene = scene
     return scene
 

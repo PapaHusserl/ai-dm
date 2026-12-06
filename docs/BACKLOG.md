@@ -2716,3 +2716,12 @@ mutmut П2б шага ПК (2026-12-06, TESTS `tests/unit/ui`), выжившие
 `show_blocks` 4, 5, 6, 11, 12, 13, 18, 20, 23, 24, 25, 32, 33, 40, 43, 44, 45, 51, 52, 53;
 `show_block` 11, 12, 13, 25, 26, 31, 32, 33, 34, 61, 62, 79; `hide_rolls` 8 (строка из прежнего
 `show_combat_log`). Номера — по нумерации того прогона. Источник — docs/plan-pk.md, «Правки по ревью» п. 25.
+
+## 427. Выжившие мутанты старых строк `trade` и `mood_carries`
+status: idea
+priority: low
+updated: 2026-12-06
+
+mutmut П3а шага ПК (2026-12-06, TESTS `tests/unit/game tests/unit/rules tests/unit/protocol`), выжившие на
+строках до П3а: `ai_dm.protocol.handlers.trade:trade` 29, 30, 31; `ai_dm.game.scene:mood_carries` 1. Номера —
+по нумерации того прогона. Источник — docs/plan-pk.md, «Правки по ревью» п. 26.

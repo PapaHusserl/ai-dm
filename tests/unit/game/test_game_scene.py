@@ -53,10 +53,12 @@ def test_scene_ids_keep_counting(registry):
 
 # Фикс dusk П2 (173): scene_npc_ids и перенос метки scene_mood (npcs_before)
 
-def moody(registry, mood="romance"):
-    # сцена в «vale» с меткой; в локации героя живёт grakh
+def moody(registry, mood="romance", reason="turn_limit"):
+    # сцена в «vale» с меткой, закрыта по reason (метку переносит только turn_limit, П3а ПК);
+    # в локации героя живёт grakh
     bundle = make_bundle(registry)
     bundle.session.current_scene.scene_mood = mood
+    bundle.session.current_scene.closed_reason = reason
     return bundle
 
 
@@ -159,12 +161,74 @@ def test_start_scene_drops_mood_when_scene_npc_vanished_from_world(registry):
     assert start_scene(bundle, npcs_before={"grakh"}).scene_mood == ""
 
 
-def test_start_scene_keeps_mood_when_newcomer_arrived(registry):
+def test_start_scene_drops_mood_when_newcomer_arrived(registry):
+    # П3а ПК: новичок в локации метку не сохраняет (состав обязан совпасть)
     from ai_dm.game.scene import start_scene
 
     bundle = moody(registry)
     bundle.world.npcs["aldric"].location_id = "vale"
-    assert start_scene(bundle, npcs_before={"grakh"}).scene_mood == "romance"
+    assert start_scene(bundle, npcs_before={"grakh"}).scene_mood == ""
+
+
+@pytest.mark.parametrize("reason", ["time_jump", "combat_ended", "end_scene", "location_changed"])
+def test_start_scene_drops_mood_unless_closed_by_turn_limit(registry, reason):
+    from ai_dm.game.scene import start_scene
+
+    bundle = moody(registry, reason=reason)
+    assert start_scene(bundle, npcs_before={"grakh"}).scene_mood == ""
+
+
+@pytest.mark.parametrize("reason", ["time_jump", "end_scene"])
+def test_start_scene_ends_mood_of_old_scene_at_last_turn(registry, reason):
+    from ai_dm.game.scene import start_scene
+
+    bundle = moody(registry, reason=reason)
+    old = bundle.session.current_scene
+    bundle.session.turn_seq = 9
+    start_scene(bundle, npcs_before={"grakh"})
+    assert (old.scene_mood, old.mood_to_seq) == ("", 9)
+
+
+def test_start_scene_turn_limit_carry_leaves_old_scene_untouched(registry):
+    from ai_dm.game.scene import start_scene
+
+    bundle = moody(registry)
+    old = bundle.session.current_scene
+    bundle.session.turn_seq = 9
+    start_scene(bundle, npcs_before={"grakh"})
+    assert (old.scene_mood, old.mood_to_seq) == ("romance", None)
+
+
+def test_start_scene_without_mood_leaves_old_end_turn_empty(registry):
+    from ai_dm.game.scene import start_scene
+
+    bundle = moody(registry, mood="", reason="time_jump")
+    old = bundle.session.current_scene
+    start_scene(bundle, npcs_before={"grakh"})
+    assert old.mood_to_seq is None
+
+
+def test_start_scene_carries_mood_npcs_and_first_turn_of_new_scene(registry):
+    from ai_dm.game.scene import start_scene
+
+    bundle = moody(registry)
+    old = bundle.session.current_scene
+    old.mood_npcs = ["grakh"]
+    old.mood_from_seq = 2
+    old.mood_to_seq = None
+    bundle.session.turn_seq = 30
+    scene = start_scene(bundle, npcs_before={"grakh"})
+    assert scene.mood_npcs == ["grakh"]
+    assert scene.mood_from_seq == 31
+
+
+def test_start_scene_compares_with_mood_npcs_not_with_npcs_before(registry):
+    # состав при постановке метки -- mood_npcs; в локации сейчас иной -> метки нет
+    from ai_dm.game.scene import start_scene
+
+    bundle = moody(registry)
+    bundle.session.current_scene.mood_npcs = ["grakh", "aldric"]
+    assert start_scene(bundle, npcs_before={"grakh"}).scene_mood == ""
 
 
 def test_start_scene_does_not_carry_empty_mood(registry):
@@ -192,13 +256,14 @@ def test_start_scene_carry_does_not_touch_old_scene_object(registry):
     assert new.id == "scene_2"
 
 
-def test_end_scene_keeps_romance_for_same_place_and_npc(registry, cfg, tmp_path):
-    bundle = moody(registry)
+def test_end_scene_drops_romance_even_for_same_place_and_npc(registry, cfg, tmp_path):
+    # П3а ПК: сцену, которую рассказчик закрыл сам, метка не переживает
+    bundle = moody(registry, reason=None)
     steps = [tools_step(end_scene_call()), text_step("Конец сцены.")]
     rig, _ = play(registry, cfg, tmp_path, steps, bundle=bundle)
     scene = rig.runner.bundle.session.current_scene
     assert scene.id == "scene_2"
-    assert scene.scene_mood == "romance"
+    assert scene.scene_mood == ""
 
 
 def test_travel_drops_mood_with_new_scene(registry, cfg, tmp_path):
@@ -636,3 +701,89 @@ def test_hero_of_is_defined_once_and_heroes_0_is_not_used_in_game():
             if isinstance(node, ast.FunctionDef) and node.name == "hero_of":
                 defs.append(path.name)
     assert defs == ["scene.py"]
+
+
+# ПК П3а (решение 21): метка переживает границу только по turn_limit; события снимают её в сцене
+
+def rest_call(kind):
+    return {"id": "r1", "name": "rest", "input": {"type": "rest", "kind": kind}}
+
+
+def npc_create_call():
+    return {
+        "id": "nc-1", "name": "npc_create",
+        "input": {"type": "npc_create", "id": "newcomer", "name": "Гость", "means": ["слухи"]},
+    }
+
+
+def test_time_jump_by_wait_drops_mood_in_new_scene(registry, cfg, tmp_path):
+    steps = [tools_step(advance_call(category="hour", count=2)), text_step("Два часа.")]
+    rig, _ = play(registry, cfg, tmp_path, steps, bundle=moody(registry, reason=None))
+    scene = rig.runner.bundle.session.current_scene
+    assert (scene.id, scene.scene_mood) == ("scene_2", "")
+    assert saved_close_reason(tmp_path, "w1") == "time_jump"
+
+
+def test_long_rest_drops_mood_in_new_scene(registry, cfg, tmp_path):
+    steps = [tools_step(rest_call("long")), text_step("Утро.")]
+    rig, _ = play(registry, cfg, tmp_path, steps, bundle=moody(registry, reason=None))
+    scene = rig.runner.bundle.session.current_scene
+    assert (scene.id, scene.scene_mood) == ("scene_2", "")
+
+
+def test_short_rest_keeps_scene_and_mood(registry, cfg, tmp_path):
+    steps = [tools_step(rest_call("short")), text_step("Передышка.")]
+    rig, _ = play(registry, cfg, tmp_path, steps, bundle=moody(registry, reason=None))
+    scene = rig.runner.bundle.session.current_scene
+    assert (scene.id, scene.scene_mood) == ("scene_1", "romance")
+
+
+def test_turn_limit_carries_mood_npcs_and_first_turn(registry, cfg, tmp_path):
+    bundle = moody(registry, reason=None)
+    scene = bundle.session.current_scene
+    scene.player_turns = cfg.scene.max_player_turns
+    scene.mood_from_seq = 1
+    rig, _ = play(registry, cfg, tmp_path, [text_step("Тихо.")], bundle=bundle)
+    new = rig.runner.bundle.session.current_scene
+    assert new.id == "scene_2"
+    assert saved_close_reason(tmp_path, "w1") == "turn_limit"
+    assert (new.scene_mood, new.mood_npcs) == ("romance", ["grakh"])
+    assert new.mood_from_seq == rig.runner.bundle.session.turn_seq + 1
+
+
+def test_start_combat_mid_scene_drops_mood_at_that_turn(registry, cfg, tmp_path):
+    from game_kit import script_then_react
+
+    steps = [tools_step(start_combat_call()), text_step("Гоблины бросаются на вас.")]
+    rig = make_rig(
+        registry, cfg, tmp_path, script_then_react(steps), bundle=moody(registry, reason=None)
+    )
+    rig.runner.play("Бью ногой дверь")
+    scene = rig.runner.bundle.session.current_scene
+    assert scene.scene_mood == ""
+    assert scene.mood_to_seq == rig.runner.bundle.session.turn_seq
+
+
+def test_npc_create_mid_scene_drops_mood(registry, cfg, tmp_path):
+    steps = [tools_step(npc_create_call()), text_step("Входит гость.")]
+    bundle = moody(registry, reason=None)
+    bundle.session.current_scene.mood_npcs = ["grakh"]
+    rig, _ = play(registry, cfg, tmp_path, steps, bundle=bundle)
+    scene = rig.runner.bundle.session.current_scene
+    assert (scene.id, scene.scene_mood) == ("scene_1", "")
+    assert scene.mood_to_seq == rig.runner.bundle.session.turn_seq
+
+
+def test_npc_leaving_mid_scene_drops_mood(registry, cfg, tmp_path):
+    bundle = moody(registry, reason=None)
+    bundle.session.current_scene.mood_npcs = ["grakh"]
+    bundle.world.npcs["grakh"].location_id = "forest"
+    rig, _ = play(registry, cfg, tmp_path, [text_step("Он ушёл.")], bundle=bundle)
+    assert rig.runner.bundle.session.current_scene.scene_mood == ""
+
+
+def test_unchanged_npcs_mid_scene_keep_mood_and_remember_them(registry, cfg, tmp_path):
+    bundle = moody(registry, reason=None)
+    rig, _ = play(registry, cfg, tmp_path, [text_step("Тихо.")], bundle=bundle)
+    scene = rig.runner.bundle.session.current_scene
+    assert (scene.scene_mood, scene.mood_npcs, scene.mood_to_seq) == ("romance", ["grakh"], None)
