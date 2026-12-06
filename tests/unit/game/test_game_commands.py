@@ -27,7 +27,7 @@ from ai_dm.persistence.store import load_slot
 ALL_COMMANDS = [
     "help", "save", "load", "model", "cost", "key", "sheet", "inv", "shop", "go", "where", "lore",
     "spells", "abilities", "map", "quit", "report", "tone", "retire", "music", "difficulty",
-    "fight", "debug",
+    "fight", "debug", "dialog",
 ]
 
 
@@ -659,3 +659,68 @@ def test_sheet_without_hooks_has_no_hook_lines(tmp_path, registry):
     assert "Средства:" not in text
     assert "Возможности:" not in text
     assert "Предыстория:" not in text
+
+
+# ПК П4 (docs/plan-pk.md, решения 18-20, 30): /dialog [on|off] -- SceneState.full_text
+
+DIALOG_ON = "Беседа: короткие ответы в разговоре."
+DIALOG_OFF = "Беседа: подробный рассказ до конца сцены."
+
+
+def scene_of(app):
+    return app.bundle.session.current_scene
+
+
+def test_dialog_off_sets_full_text_and_says_so(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    assert text_of(app.handle("/dialog off")) == DIALOG_OFF
+    assert scene_of(app).full_text is True
+
+
+def test_dialog_on_clears_full_text_and_says_so(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    scene_of(app).full_text = True
+    assert text_of(app.handle("/dialog on")) == DIALOG_ON
+    assert scene_of(app).full_text is False
+
+
+def test_dialog_without_argument_shows_short_state(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    assert text_of(app.handle("/dialog")) == DIALOG_ON
+
+
+def test_dialog_without_argument_shows_full_state_after_off(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    app.handle("/dialog off")
+    assert text_of(app.handle("/dialog")) == DIALOG_OFF
+
+
+def test_dialog_unknown_argument(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    assert text_of(app.handle("/dialog abc")) == "Неизвестный параметр 'abc'. Параметры: on, off."
+    assert scene_of(app).full_text is False
+
+
+def test_dialog_unknown_argument_keeps_full_text(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    app.handle("/dialog off")
+    app.handle("/dialog abc")
+    assert scene_of(app).full_text is True
+
+
+def test_dialog_argument_is_trimmed(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    assert text_of(app.handle("/dialog   off  ")) == DIALOG_OFF
+    assert scene_of(app).full_text is True
+
+
+def test_dialog_makes_no_ai_call(registry, tmp_path):
+    adapter = ReactiveAdapter()
+    app = new_app(registry, tmp_path, adapter)
+    assert app.handle("/dialog off").turn is None
+    assert adapter.requests == []
+
+
+def test_help_lists_dialog(registry, tmp_path):
+    line = "/dialog — [on|off] короткие ответы в разговоре"
+    assert line in text_of(new_app(registry, tmp_path).handle("/help"))

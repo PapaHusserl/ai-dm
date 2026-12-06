@@ -120,8 +120,10 @@ def test_v22_fingerprint_file_exists():
     assert (SCHEMA_DIR / "save_v22.schema.json").is_file()
 
 
-def test_v22_fingerprint_equals_current_model():
-    assert load_schema(22) == json.loads(json.dumps(SaveBundle.model_json_schema()))
+def test_v22_fingerprint_is_history_without_full_text():
+    # с v23 (ПК П4) отпечаток v22 -- история: текущая модель его уже не равна
+    assert "full_text" not in load_schema(22)["$defs"]["SceneState"]["properties"]
+    assert load_schema(22) != json.loads(json.dumps(SaveBundle.model_json_schema()))
 
 
 def test_v22_scene_has_mood_fields_and_v21_has_not():

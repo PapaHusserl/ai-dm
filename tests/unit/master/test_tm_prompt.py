@@ -223,6 +223,22 @@ def test_rule_sits_in_the_state_block_after_player_input_paragraph():
     assert text.index("Каждое сообщение — JSON") < text.index("`recent_turns` —")
 
 
+def state_of(ctx):
+    request = PromptBuilder(app_cfg()).build(ctx, "Иду.", "explore")
+    return json.loads(request.messages[0].content[0].text)
+
+
+def test_state_data_has_full_text_true_when_scene_flag_set(registry, cfg):
+    # ПК П4, решение 20: /dialog off -> рассказчик видит признак
+    ctx = make_ctx(registry, cfg)
+    ctx.bundle.session.current_scene.full_text = True
+    assert state_of(ctx)["full_text"] is True
+
+
+def test_state_data_has_no_full_text_key_by_default(registry, cfg):
+    assert "full_text" not in state_of(make_ctx(registry, cfg))
+
+
 def test_rule_does_not_mention_removed_fields():
     sentence = rule_sentence()
     for word in ("requests", "rolls"):

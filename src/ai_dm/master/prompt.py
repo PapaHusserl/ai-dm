@@ -831,4 +831,6 @@ class PromptBuilder:
         data.update(items_trail_data(world, session, ctx.registry))
         data.update(trade_data(world, scene_npcs, ctx, hero.sheet.level))
         data.update(services_data(world, scene_npcs, ctx.cfg))
+        if session.current_scene is not None and session.current_scene.full_text:
+            data["full_text"] = True
         return data

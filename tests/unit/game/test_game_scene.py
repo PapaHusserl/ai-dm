@@ -42,6 +42,22 @@ def test_start_scene_without_scene_is_scene_1(registry):
     assert start_scene(bundle).id == "scene_1"
 
 
+def test_scene_state_full_text_defaults_to_false(registry):
+    # ПК П4, решение 20: по умолчанию беседа короткая
+    from ai_dm.state.scene import SceneState
+
+    assert SceneState(id="s", started_at_s=0, location_id="vale").full_text is False
+
+
+def test_new_scene_clears_full_text(registry):
+    # ПК П4: «подробный рассказ до конца сцены» -- новая сцена признак снимает
+    from ai_dm.game.scene import start_scene
+
+    bundle = make_bundle(registry)
+    bundle.session.current_scene.full_text = True
+    assert start_scene(bundle).full_text is False
+
+
 def test_scene_ids_keep_counting(registry):
     from ai_dm.game.scene import start_scene
 

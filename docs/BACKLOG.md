@@ -2734,3 +2734,12 @@ updated: 2026-12-06
 mutmut П3б шага ПК (2026-12-06, TESTS `tests/unit/game tests/unit/protocol tests/unit/rules`), выжившие на
 строках до П3б: `ai_dm.game.boundary:finish_boundary` 9, 10, 23, 29, 38, 43, 44, 49, 65, 86, 87, 90. Номера —
 по нумерации того прогона. Источник — docs/plan-pk.md, «Правки по ревью» п. 27.
+
+## 429. Выживший мутант старых строк `state_data`
+status: idea
+priority: low
+updated: 2026-12-06
+
+mutmut П4 шага ПК (2026-12-06, TESTS `tests/unit/game tests/unit/master`), выживший на строках до П4:
+`ai_dm.master.prompt:PromptBuilder.state_data` 7. Номер — по нумерации того прогона. Источник —
+docs/plan-pk.md, «Правки по ревью» п. 28.

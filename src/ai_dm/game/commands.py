@@ -2,6 +2,7 @@ from ai_dm.combat import minions
 from ai_dm.game import difficulty, inv_actions, shop_actions, tone, travel_actions
 from ai_dm.game.battle_map import battle_map_lines
 from ai_dm.game.debug_view import cmd_debug
+from ai_dm.game.dialog import cmd_dialog
 from ai_dm.game.fight_debug import HELP_TEXT, cmd_fight
 from ai_dm.game.lore_text import lore_lines
 from ai_dm.game.scene import hero_of
@@ -57,6 +58,7 @@ HELP = {
     "difficulty": "[easy|normal|hard] сложность боёв (бюджет врагов)",
     "fight": HELP_TEXT,
     "debug": "[on|off] отладка: скрытые ловушки и засады локации",
+    "dialog": "[on|off] короткие ответы в разговоре",
     "music": "[on|off|0–100|ambient on|off] музыка и эмбиент (только в TUI)",
     "retire": "завершить героя",
 }
@@ -361,6 +363,7 @@ COMMANDS = {
     "difficulty": cmd_difficulty,
     "fight": cmd_fight,
     "debug": cmd_debug,
+    "dialog": cmd_dialog,
     "music": cmd_music,
     "retire": stub(9),
 }

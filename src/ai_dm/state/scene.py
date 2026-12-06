@@ -34,6 +34,8 @@ class SceneState(BaseModel):
     mood_from_seq: int | None = None
     mood_to_seq: int | None = None
     mood_npcs: list[str] | None = None
+    # /dialog off: подробный рассказ и в беседе до конца сцены (решение 20 ПК)
+    full_text: bool = False
     closed_reason: (
         Literal["end_scene", "location_changed", "time_jump", "combat_ended", "turn_limit"] | None
     ) = None

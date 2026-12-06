@@ -518,3 +518,21 @@ def test_ambush_section_tells_how_to_play_the_reprisal_block(phrase):
 
 def test_reprisal_is_mentioned_on_one_line_of_the_rules():
     assert len([line for line in rules_text().splitlines() if "reprisal" in line]) == 1
+
+
+# ПК П4 (docs/plan-pk.md, решения 18, 19): правило хода-беседы в «Стиле повествования»
+
+def style_section():
+    text = rules_text()
+    start = text.index("## Стиль повествования")
+    end = text.find("\n## ", start + 1)
+    return text[start:] if end == -1 else text[start:end]
+
+
+def test_style_section_has_dialog_paragraph_with_length_guide():
+    assert "300–700 знаков" in style_section()
+
+
+def test_dialog_paragraph_mentions_full_text_flag():
+    paragraph = next(p for p in style_section().split("\n- ") if "300–700 знаков" in p)
+    assert "full_text" in paragraph
