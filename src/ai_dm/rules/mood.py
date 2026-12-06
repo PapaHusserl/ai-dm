@@ -2,12 +2,12 @@
 
 
 def start_mood(scene, mood, seq):
-    # метка рассказчика на ходу seq; повтор в той же сцене -- начало прежнее; после снятия
-    # состав NPC запомнит mood_watch заново, при живой метке состав прежний
+    # метка рассказчика на ходу seq; повтор при живой метке -- начало прежнее; после снятия --
+    # новое начало (fold_mood сворачивает один непрерывный отрезок) и состав NPC запомнит mood_watch
     if not scene.scene_mood:
         scene.mood_npcs = None
     scene.scene_mood = mood
-    if scene.mood_from_seq is None:
+    if scene.mood_from_seq is None or scene.mood_to_seq is not None:
         scene.mood_from_seq = seq
     scene.mood_to_seq = None
 

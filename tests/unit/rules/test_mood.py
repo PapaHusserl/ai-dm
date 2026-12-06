@@ -31,12 +31,13 @@ def test_repeat_start_keeps_first_turn():
     assert s.mood_from_seq == 4
 
 
-def test_repeat_start_after_end_clears_end_turn():
+def test_repeat_start_after_end_clears_end_turn_and_moves_start():
+    # ПК П3б: после снятия -- новое начало (fold_mood сворачивает один непрерывный отрезок)
     s = scene()
     start_mood(s, "romance", 4)
     end_mood(s, 6)
     start_mood(s, "romance", 8)
-    assert (s.scene_mood, s.mood_from_seq, s.mood_to_seq) == ("romance", 4, None)
+    assert (s.scene_mood, s.mood_from_seq, s.mood_to_seq) == ("romance", 8, None)
 
 
 def test_start_after_end_resets_npcs_for_new_snapshot():

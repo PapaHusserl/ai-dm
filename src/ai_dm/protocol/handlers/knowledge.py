@@ -110,6 +110,9 @@ def scene_mood(ctx, request):
         return Invalid(code="no_scene", message="настроение ставится в сцене, а сцены сейчас нет")
     # номер хода, который сейчас идёт: commit даст его записи recent_turns
     if request.mood is None:
+        if scene.scene_mood and scene.closed_reason is None:
+            # снятая рассказчиком метка закрывает сцену: граница свернёт её ходы (решение 23)
+            scene.closed_reason = "end_scene"
         end_mood(scene, ctx.turn_seq + 1)
         return Decision(status="accepted", log=["Настроение сцены снято"])
     start_mood(scene, request.mood, ctx.turn_seq + 1)

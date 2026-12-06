@@ -466,7 +466,7 @@ def test_scene_mood_none_records_end_turn(registry, cfg):
     assert (ctx.scene.scene_mood, ctx.scene.mood_from_seq, ctx.scene.mood_to_seq) == ("", 5, 7)
 
 
-def test_scene_mood_romance_again_in_same_scene_keeps_first_turn_and_resets_end(registry, cfg):
+def test_scene_mood_romance_again_after_engine_end_moves_start_and_resets_end(registry, cfg):
     from ai_dm.game.mood_fold import mood_watch
 
     ctx = knowledge_ctx(registry, cfg)
@@ -486,9 +486,48 @@ def test_scene_mood_romance_again_in_same_scene_keeps_first_turn_and_resets_end(
     mood_watch(ctx.bundle)
     scene = ctx.scene
     assert scene.scene_mood == "romance"
-    assert scene.mood_from_seq == 3
+    assert scene.mood_from_seq == 7
     assert scene.mood_to_seq is None
     assert scene.mood_npcs == ["aldric", "grakh"]
+
+
+# ПК П3б (решение 23): none после живой метки закрывает сцену
+
+def test_scene_mood_none_after_romance_closes_scene_as_end_scene(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    apply(ctx, mood("romance"))
+    apply(ctx, mood("none"))
+    assert ctx.scene.closed_reason == "end_scene"
+
+
+def test_scene_mood_none_without_label_does_not_close_scene(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    apply(ctx, mood("none"))
+    assert ctx.scene.closed_reason is None
+
+
+def test_scene_mood_none_after_engine_ended_label_does_not_close_scene(registry, cfg):
+    from ai_dm.rules.mood import end_mood
+
+    ctx = knowledge_ctx(registry, cfg)
+    apply(ctx, mood("romance"))
+    end_mood(ctx.scene, 3)
+    apply(ctx, mood("none"))
+    assert ctx.scene.closed_reason is None
+
+
+def test_scene_mood_none_keeps_other_close_reason(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    apply(ctx, mood("romance"))
+    ctx.scene.closed_reason = "time_jump"
+    apply(ctx, mood("none"))
+    assert ctx.scene.closed_reason == "time_jump"
+
+
+def test_scene_mood_romance_does_not_close_scene(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    apply(ctx, mood("romance"))
+    assert ctx.scene.closed_reason is None
 
 
 def test_new_scene_has_no_mood():

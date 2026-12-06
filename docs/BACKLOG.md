@@ -2725,3 +2725,12 @@ updated: 2026-12-06
 mutmut П3а шага ПК (2026-12-06, TESTS `tests/unit/game tests/unit/rules tests/unit/protocol`), выжившие на
 строках до П3а: `ai_dm.protocol.handlers.trade:trade` 29, 30, 31; `ai_dm.game.scene:mood_carries` 1. Номера —
 по нумерации того прогона. Источник — docs/plan-pk.md, «Правки по ревью» п. 26.
+
+## 428. Выжившие мутанты старых строк `finish_boundary`
+status: idea
+priority: low
+updated: 2026-12-06
+
+mutmut П3б шага ПК (2026-12-06, TESTS `tests/unit/game tests/unit/protocol tests/unit/rules`), выжившие на
+строках до П3б: `ai_dm.game.boundary:finish_boundary` 9, 10, 23, 29, 38, 43, 44, 49, 65, 86, 87, 90. Номера —
+по нумерации того прогона. Источник — docs/plan-pk.md, «Правки по ревью» п. 27.

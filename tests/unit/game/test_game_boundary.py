@@ -424,6 +424,52 @@ def test_hero_moving_during_boundary_drops_mood(registry, cfg, monkeypatch):
     assert scene.scene_mood == ""
 
 
+# ПК П3б: граница сворачивает ходы метки закрытой сцены (решения 10, 22, 23)
+
+def fold_pending(registry, cfg, tone="откровенно", reason="end_scene"):
+    from ai_dm.game.boundary import close_boundary
+    from ai_dm.state.scene import TurnRecord
+
+    bundle = chapter_bundle(registry)
+    bundle.world.tone.romance = tone
+    scene = bundle.session.current_scene
+    scene.scene_mood = "romance"
+    scene.mood_from_seq = 3
+    bundle.memory.recent_turns = [
+        TurnRecord(turn_seq=n, at_s=n, scene_id="scene_1", player_input="", narration=f"р{n}",
+                   money_delta_cp=n)
+        for n in range(1, 8)
+    ]
+    close_boundary(bundle, cfg, reason)
+    return bundle
+
+
+def test_finish_boundary_folds_mood_turns_with_scene_summary(registry, cfg):
+    from ai_dm.game.boundary import finish_boundary
+
+    bundle = finish_boundary(fold_pending(registry, cfg), cfg, registry).bundle
+    turns = bundle.memory.recent_turns
+    assert [t.turn_seq for t in turns] == [1, 2, 7]
+    assert turns[2].narration == f"Свёрнуты ходы 3–7. {bundle.memory.scenes[0].summary}"
+    assert turns[2].money_delta_cp == 3 + 4 + 5 + 6 + 7
+
+
+def test_finish_boundary_without_summarizer_folds_with_fallback_summary(registry, cfg):
+    from ai_dm.game.boundary import finish_boundary
+
+    result = finish_boundary(fold_pending(registry, cfg), cfg, registry, summarizer=None)
+    assert result.error is None
+    assert result.bundle.memory.recent_turns[2].narration.startswith("Свёрнуты ходы 3–7. Сцена 1:")
+
+
+@pytest.mark.parametrize("tone", ["нет", "намёки"])
+def test_finish_boundary_does_not_fold_for_quiet_tone(registry, cfg, tone):
+    from ai_dm.game.boundary import finish_boundary
+
+    bundle = finish_boundary(fold_pending(registry, cfg, tone=tone), cfg, registry).bundle
+    assert [t.turn_seq for t in bundle.memory.recent_turns] == [1, 2, 3, 4, 5, 6, 7]
+
+
 def pending_slot(registry, cfg, tmp_path):
     bundle = chapter_bundle(registry)
     bundle.session.current_scene.closed_reason = "end_scene"

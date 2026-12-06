@@ -124,5 +124,3 @@ temp_hp_granted  # unused variable (state/creature.py)
 temp_form  # unused variable (state/creature.py)
 # ДН (решение Влада, плана п. 6): сдвиг на одну категорию, покрыт тестами rules/test_time_ops.py
 advance_by_category  # unused function (rules/time_ops.py)
-# ПК П3а (решение Влада 2026-12-06): читает fold_mood в П3б, там строку убрать
-mood_to_seq  # unused variable (state/scene.py)

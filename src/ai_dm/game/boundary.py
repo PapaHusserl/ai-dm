@@ -1,5 +1,6 @@
 from ai_dm.core.clock import DAY
 from ai_dm.core.rng import Rng
+from ai_dm.game.mood_fold import fold_mood
 from ai_dm.game.scene import close_scene, ensure_chapter, scene_npc_ids, start_scene
 from ai_dm.llm.errors import LlmError
 from ai_dm.master.session import TurnFailed, soft_failure
@@ -237,6 +238,7 @@ def finish_boundary(
     try:
         present = scene_npc_ids(work)
         summarize_scene(work, cfg, registry, summarizer, run_id, result)
+        fold_mood(work)
         tick_days(work, cfg, registry)
         reprisals(work, cfg, registry, result)
         check = check_triggers(work, cfg, registry)
