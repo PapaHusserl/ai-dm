@@ -6,7 +6,7 @@ from ai_dm.combat.available import HIDDEN_KINDS
 from ai_dm.combat.engine import CombatRoundLimit
 from ai_dm.config.app import profile_for
 from ai_dm.core.rng import Rng
-from ai_dm.game import boundary, combat_flow, combat_fold
+from ai_dm.game import boundary, combat_flow, combat_fold, fatality
 from ai_dm.game.controllers import PlayerController
 from ai_dm.game.scene import check_close, hero_of
 from ai_dm.master.prompt import PromptBuilder
@@ -511,7 +511,7 @@ class TurnRunner:
         if combat_flow.is_finished(state):
             # герой упал ещё до своего первого решения: тот же ход доходит до итога боя
             narration += "\n\n" + self.narrate_combat(
-                work, rng, "", result.log, session, run_id, result
+                work, rng, "Повод рассказа: combat_end", result.log, session, run_id, result
             )
             self.end_fight(work, result, fold=False)
         return narration
@@ -583,6 +583,7 @@ class TurnRunner:
         state = work.session.active_combat
         log_start = len(state.log)
         turn_before = (state.round, state.turn_index)
+        before = fatality.statuses(state)
         engine = combat_flow.make_engine(
             ctx, session, run_id, self.world_text, PlayerController(steps, improvise, hold, parley)
         )
@@ -593,7 +594,12 @@ class TurnRunner:
         if swap and (state.round, state.turn_index) == turn_before:
             # смена оружия или щита, ход героя открыт: рассказчика не зовём, хватает строки лога
             return ""
-        narration = self.narrate_combat(work, rng, said, result.log, session, run_id, result)
+        reason = fatality.story_reason(state, before, work.world.npcs, improvise or parley, steps)
+        narration = ""
+        if reason is not None:
+            # рядовой ход -- журнал без рассказчика; поворотный момент -- рассказ (решения 2, 14–17)
+            head = "\n".join([f"Повод рассказа: {reason}", *([said] if said else [])])
+            narration = self.narrate_combat(work, rng, head, result.log, session, run_id, result)
         if combat_flow.is_finished(state):
             self.end_fight(work, result, fold=True)
         return narration

@@ -5,6 +5,7 @@
 # посреди боя.
 import json
 
+import pytest
 from game_kit import (
     SAVED_AT,
     ReactiveAdapter,
@@ -12,12 +13,17 @@ from game_kit import (
     combat_of,
     core_dump,
     drive,
+    end_by_parley,
     end_turn_number,
     enemies_surrender,
+    force_story,
+    make_app,
     make_rig,
     number_of,
     option_ids,
+    parley_action,
     player_action_input,
+    record_context_rngs,
     run_records,
     script_then_react,
     start_combat_call,
@@ -234,7 +240,10 @@ def test_preview_matches_options_of_real_turn(registry, cfg, tmp_path, monkeypat
 
 # ход героя номером
 
-def test_number_turn_calls_model_only_for_narration(registry, cfg, tmp_path):
+def test_number_turn_with_story_reason_calls_model_only_for_narration(
+    registry, cfg, tmp_path, monkeypatch
+):
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path)
     count = len(rig.adapter.requests)
     rig.runner.play(str(end_turn_number(rig.runner)))
@@ -252,7 +261,8 @@ def test_number_picks_the_listed_option(registry, cfg, tmp_path):
     assert hero.zone_id == "hall"
 
 
-def test_number_turn_is_recorded_with_raw_input(registry, cfg, tmp_path):
+def test_number_turn_is_recorded_with_raw_input(registry, cfg, tmp_path, monkeypatch):
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path)
     number = end_turn_number(rig.runner)
     rig.runner.play(str(number))
@@ -281,7 +291,10 @@ def test_combat_log_of_turn_is_the_new_state_log_lines(registry, cfg, tmp_path):
     assert result.log == combat_of(rig.runner).log[before:]
 
 
-def test_narration_follows_every_hero_turn(registry, cfg, tmp_path):
+def test_narration_follows_every_hero_turn_with_story_reason(
+    registry, cfg, tmp_path, monkeypatch
+):
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path)
     for _ in range(3):
         rig.runner.play(str(end_turn_number(rig.runner)))
@@ -289,7 +302,8 @@ def test_narration_follows_every_hero_turn(registry, cfg, tmp_path):
     assert classify_requests(rig.adapter) == []
 
 
-def test_narrate_request_carries_combat_log_of_the_turn(registry, cfg, tmp_path):
+def test_narrate_request_carries_combat_log_of_the_turn(registry, cfg, tmp_path, monkeypatch):
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path)
     result = rig.runner.play(str(end_turn_number(rig.runner)))
     request = narrate_requests(rig.adapter)[-1]
@@ -299,7 +313,8 @@ def test_narrate_request_carries_combat_log_of_the_turn(registry, cfg, tmp_path)
         assert line in shown
 
 
-def test_number_turn_is_one_run_with_one_run_id(registry, cfg, tmp_path):
+def test_number_turn_is_one_run_with_one_run_id(registry, cfg, tmp_path, monkeypatch):
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path)
     result = rig.runner.play(str(end_turn_number(rig.runner)))
     records = run_records(rig.journal, result.run_id)
@@ -316,12 +331,12 @@ def text_turn(registry, cfg, tmp_path, action, text="Бегу в зал", **kw):
     return rig, result, rig.adapter.requests[count:]
 
 
-def test_text_turn_classifies_then_narrates(registry, cfg, tmp_path):
+def test_parley_text_turn_classifies_then_narrates(registry, cfg, tmp_path):
     rig, result, fresh = text_turn(
-        registry, cfg, tmp_path, player_action_input(["move:hall"])
+        registry, cfg, tmp_path, parley_action(), text="Сдавайтесь, или умрёте"
     )
     assert [tool_names(r) for r in fresh] == [CLASSIFY, CLASSIFY, NARRATE]
-    assert state_of(fresh[0])["player_input"] == "Бегу в зал"
+    assert state_of(fresh[0])["player_input"] == "Сдавайтесь, или умрёте"
     assert result.requests[0] == "player_action"
 
 
@@ -344,7 +359,7 @@ def test_text_turn_with_two_steps(registry, cfg, tmp_path):
 
 
 def test_text_turn_all_calls_share_run_id(registry, cfg, tmp_path):
-    rig, result, _ = text_turn(registry, cfg, tmp_path, player_action_input(["move:hall"]))
+    rig, result, _ = text_turn(registry, cfg, tmp_path, parley_action())
     records = run_records(rig.journal, result.run_id)
     assert len(records) == 3
     assert {r["turn_status"] for r in records} == {"committed"}
@@ -352,10 +367,10 @@ def test_text_turn_all_calls_share_run_id(registry, cfg, tmp_path):
 
 def test_text_turn_narrate_gets_player_text_and_log(registry, cfg, tmp_path):
     rig, result, fresh = text_turn(
-        registry, cfg, tmp_path, player_action_input(["move:hall"])
+        registry, cfg, tmp_path, parley_action(), text="Сдавайтесь, или умрёте"
     )
     shown = state_of(fresh[-1])["player_input"]
-    assert "Бегу в зал" in shown
+    assert "Сдавайтесь, или умрёте" in shown
     for line in result.log:
         assert line in shown
 
@@ -386,7 +401,7 @@ def test_unsupported_part_of_text_gets_missing_mechanic_tag(registry, cfg, tmp_p
 def test_end_combat_by_master_resets_state_and_closes_scene(registry, cfg, tmp_path):
     rig, _ = start_fight(registry, cfg, tmp_path, end_combat=True)
     enemies_surrender(rig.runner)
-    result = rig.runner.play(str(end_turn_number(rig.runner)))
+    result = end_by_parley(rig)
     bundle = rig.runner.bundle
     assert result.committed is True
     assert bundle.session.active_combat is None
@@ -400,7 +415,10 @@ def test_end_combat_by_master_resets_state_and_closes_scene(registry, cfg, tmp_p
     assert bundle.heroes[0].sheet.xp == combat_xp(["goblin_warrior", "goblin_warrior"], registry)
 
 
-def test_end_combat_with_active_enemies_is_refused_and_combat_goes_on(registry, cfg, tmp_path):
+def test_end_combat_with_active_enemies_is_refused_and_combat_goes_on(
+    registry, cfg, tmp_path, monkeypatch
+):
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path, end_combat=True)
     result = rig.runner.play(str(end_turn_number(rig.runner)))
     assert combat_of(rig.runner) is not None
@@ -411,7 +429,7 @@ def test_end_combat_with_active_enemies_is_refused_and_combat_goes_on(registry, 
 def test_end_of_combat_autosaves_closed_scene_without_combat(registry, cfg, tmp_path):
     rig, _ = start_fight(registry, cfg, tmp_path, end_combat=True)
     enemies_surrender(rig.runner)
-    rig.runner.play(str(end_turn_number(rig.runner)))
+    end_by_parley(rig)
     assert list_slots(tmp_path, "w1") == ["auto"]
     saved = load_slot(tmp_path, "w1", "auto")
     assert saved.session.active_combat is None
@@ -869,7 +887,10 @@ def test_classify_request_carries_options_of_the_boundary(registry, cfg, tmp_pat
         assert state_of(request)["combat"]["options"] == expected
 
 
-def test_narrate_request_has_no_options_while_combat_goes_on(registry, cfg, tmp_path):
+def test_narrate_request_has_no_options_while_combat_goes_on(
+    registry, cfg, tmp_path, monkeypatch
+):
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path)
     rig.runner.play(str(end_turn_number(rig.runner)))
     assert combat_of(rig.runner) is not None
@@ -1085,6 +1106,7 @@ def test_attack_by_number_calls_narrator(registry, cfg, tmp_path):
 def test_swap_that_ends_turn_calls_narrator(registry, cfg, tmp_path, monkeypatch):
     from ai_dm.game.controllers import PlayerController
 
+    force_story(monkeypatch)
     rig, _ = start_fight(registry, cfg, tmp_path)
     # после смены нечего делать: ход кончается, враги ходят
     original = PlayerController.__init__
@@ -1097,3 +1119,196 @@ def test_swap_that_ends_turn_calls_narrator(registry, cfg, tmp_path, monkeypatch
     result, fresh = swap_turn(rig)
     assert [tool_names(r) for r in fresh] == [NARRATE]
     assert result.narration
+
+
+# ПК П2а: рассказчик зовётся только на повороте боя (решения 2, 3, 14–17)
+
+def change_during_turn(monkeypatch, mutate):
+    # состояние меняется внутри хода героя, после снимка статусов «до»: как падение за шаг движка
+    from ai_dm.game import combat_flow
+
+    original = combat_flow.advance_until_player
+
+    def advance(engine, hero_id):
+        lines = original(engine, hero_id)
+        mutate(engine.state)
+        return lines
+
+    monkeypatch.setattr(combat_flow, "advance_until_player", advance)
+
+
+def fall_during_turn(monkeypatch, ref, status="dead"):
+    def mutate(state):
+        [p for p in state.participants if p.ref == ref][0].status = status
+
+    change_during_turn(monkeypatch, mutate)
+
+
+def end_turn_fresh(rig):
+    count = len(rig.adapter.requests)
+    result = rig.runner.play(str(end_turn_number(rig.runner)))
+    return result, rig.adapter.requests[count:]
+
+
+def head_of(request):
+    return state_of(request)["player_input"].splitlines()
+
+
+def test_ordinary_number_turn_makes_no_model_calls(registry, cfg, tmp_path):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    _, fresh = end_turn_fresh(rig)
+    assert fresh == []
+
+
+def test_ordinary_number_turn_has_empty_narration(registry, cfg, tmp_path):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    result, _ = end_turn_fresh(rig)
+    assert result.narration == ""
+
+
+def test_ordinary_number_turn_is_recorded_with_log_lines(registry, cfg, tmp_path):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    result, _ = end_turn_fresh(rig)
+    record = rig.runner.bundle.memory.recent_turns[-1]
+    assert result.log
+    assert record.narration == "\n".join(result.log)
+
+
+def test_ordinary_text_turn_classifies_without_narrating(registry, cfg, tmp_path):
+    rig, result, fresh = text_turn(registry, cfg, tmp_path, player_action_input(["move:hall"]))
+    assert [tool_names(r) for r in fresh] == [CLASSIFY, CLASSIFY]
+    assert result.narration == ""
+
+
+def test_last_enemy_down_calls_narrator_with_reason(registry, cfg, tmp_path):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    results = drive(rig.runner, attack_or_move_number)
+    assert results[-1].combat_outcome == "victory"
+    assert results[-1].narration
+    assert head_of(narrate_requests(rig.adapter)[-1])[0] == "Повод рассказа: last_enemy"
+
+
+def test_victory_blocks_put_narration_before_victory_note(registry, tmp_path):
+    from ai_dm.ui.screen import reply_blocks
+
+    steps = [tools_step(start_combat_call()), text_step("Гоблины бросаются на вас.")]
+    app = make_app(registry, tmp_path, script_then_react(steps))
+    app.handle("Бью ногой дверь")
+    reply = None
+    for _ in range(60):
+        if app.bundle.session.active_combat is None:
+            break
+        reply = app.handle(str(attack_or_move_number(app.runner)))
+    blocks = [(b.kind, b.text) for b in reply_blocks(app, reply, 0)]
+    narration = blocks.index(("narration", reply.narration))
+    assert narration < blocks.index(("note", "Бой окончен: победа!"))
+
+
+def test_named_npc_enemy_down_calls_narrator(registry, cfg, tmp_path, monkeypatch):
+    from ai_dm.state.world import NPC
+
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    # g2 -- не лидер группы: именной по флагу NPC (решение 15)
+    rig.runner.bundle.world.npcs["g2"] = NPC(id="g2", name="Гракх", named=True, means=["m"])
+    fall_during_turn(monkeypatch, "g2")
+    _, fresh = end_turn_fresh(rig)
+    assert [tool_names(r) for r in fresh] == [NARRATE]
+    assert head_of(fresh[0])[0] == "Повод рассказа: named_down"
+
+
+def test_group_leader_down_while_fight_goes_on_calls_narrator(registry, cfg, tmp_path, monkeypatch):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    fall_during_turn(monkeypatch, "g1")
+    result, fresh = end_turn_fresh(rig)
+    assert [tool_names(r) for r in fresh] == [NARRATE]
+    assert result.combat_outcome is None
+
+
+def test_unnamed_not_leader_enemy_down_has_no_narration(registry, cfg, tmp_path, monkeypatch):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    fall_during_turn(monkeypatch, "g2")
+    result, fresh = end_turn_fresh(rig)
+    assert fresh == []
+    assert result.narration == ""
+
+
+@pytest.mark.parametrize("status", ["surrendered", "fled"])
+def test_leader_who_surrendered_or_fled_has_no_narration(
+    registry, cfg, tmp_path, monkeypatch, status
+):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    fall_during_turn(monkeypatch, "g1", status)
+    _, fresh = end_turn_fresh(rig)
+    assert fresh == []
+
+
+def test_hero_down_calls_narrator(registry, cfg, tmp_path, monkeypatch):
+    def drop(state):
+        [p for p in state.participants if p.ref == "hero"][0].status = "down"
+        state.outcome = "hero_dying"
+
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    change_during_turn(monkeypatch, drop)
+    _, fresh = end_turn_fresh(rig)
+    assert [tool_names(r) for r in fresh] == [NARRATE]
+    assert head_of(fresh[0])[0] == "Повод рассказа: ally_down"
+
+
+def test_parley_menu_number_calls_narrator_with_reason(registry, cfg, tmp_path):
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    count = len(rig.adapter.requests)
+    rig.runner.play(str(number_of(rig.runner, "parley:g1:intimidation:surrender")))
+    fresh = rig.adapter.requests[count:]
+    assert [tool_names(r) for r in fresh] == [NARRATE]
+    assert head_of(fresh[0])[0] == "Повод рассказа: parley"
+
+
+def test_hero_fled_ends_fight_with_narration(registry, cfg, tmp_path, monkeypatch):
+    def flee(state):
+        [p for p in state.participants if p.ref == "hero"][0].status = "fled"
+        state.outcome = "fled"
+
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    change_during_turn(monkeypatch, flee)
+    result, fresh = end_turn_fresh(rig)
+    assert [tool_names(r) for r in fresh] == [NARRATE]
+    assert head_of(fresh[0])[0] == "Повод рассказа: combat_end"
+    assert result.combat_outcome == "fled"
+
+
+def test_improvise_text_turn_calls_narrator(registry, cfg, tmp_path):
+    improvise = {
+        "skill": "athletics", "category": "medium", "effect": "prone", "target": "g1",
+        "zone": "",
+    }
+    rig, _, fresh = text_turn(
+        registry, cfg, tmp_path, player_action_input([], improvise=improvise),
+        text="Опрокидываю бочку на гоблина",
+    )
+    assert tool_names(fresh[-1]) == NARRATE
+    assert head_of(fresh[-1])[:2] == ["Повод рассказа: improvise", "Опрокидываю бочку на гоблина"]
+
+
+def test_number_turn_head_has_no_empty_line_after_reason(registry, cfg, tmp_path, monkeypatch):
+    force_story(monkeypatch, "ally_down")
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    result, fresh = end_turn_fresh(rig)
+    head = head_of(fresh[0])
+    assert head[0] == "Повод рассказа: ally_down"
+    assert head[1:] == result.log
+
+
+def test_number_turn_narration_shares_the_turn_rng(registry, cfg, tmp_path, monkeypatch):
+    force_story(monkeypatch)
+    rig, _ = start_fight(registry, cfg, tmp_path)
+    seen = record_context_rngs(monkeypatch)
+    end_turn_fresh(rig)
+    assert len(seen) >= 2
+    assert len({id(rng) for rng in seen}) == 1
+
+
+def test_parley_text_turn_puts_reason_before_player_words(registry, cfg, tmp_path):
+    rig, result, fresh = text_turn(
+        registry, cfg, tmp_path, parley_action(), text="Сдавайтесь, или умрёте"
+    )
+    assert head_of(fresh[-1])[:2] == ["Повод рассказа: parley", "Сдавайтесь, или умрёте"]

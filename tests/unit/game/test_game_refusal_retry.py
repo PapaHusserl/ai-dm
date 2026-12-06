@@ -8,6 +8,7 @@ from game_kit import (
     core_dump,
     end_turn_number,
     flag_call,
+    force_story,
     make_app,
     make_rig,
     player_action_input,
@@ -377,7 +378,10 @@ def test_classify_retry_request_has_note_in_the_same_message(registry, cfg, tmp_
     assert notes_of(classify[1]) == [SOFTEN_NOTE]
 
 
-def test_refusal_on_narrate_of_numbered_turn_keeps_dice_and_round(registry, cfg, tmp_path):
+def test_refusal_on_narrate_of_numbered_turn_keeps_dice_and_round(
+    registry, cfg, tmp_path, monkeypatch
+):
+    force_story(monkeypatch)
     rig, adapter = fight(registry, cfg, tmp_path / "a", narrate_names())
     clean, _ = fight(registry, cfg, tmp_path / "b", {"never"})
     adapter.arm()
@@ -393,7 +397,10 @@ def test_refusal_on_narrate_of_numbered_turn_keeps_dice_and_round(registry, cfg,
     assert core_dump(rig.runner.bundle) == core_dump(clean.runner.bundle)
 
 
-def test_numbered_turn_without_classify_gets_note_on_narrate(registry, cfg, tmp_path):
+def test_numbered_turn_without_classify_gets_note_on_narrate(
+    registry, cfg, tmp_path, monkeypatch
+):
+    force_story(monkeypatch)
     rig, adapter = fight(registry, cfg, tmp_path, narrate_names())
     adapter.arm()
     rig.runner.play(str(end_turn_number(rig.runner)))
@@ -416,7 +423,9 @@ def test_refusal_on_npc_choice_retries_whole_turn(registry, cfg, tmp_path):
     assert core_dump(rig.runner.bundle) == core_dump(clean.runner.bundle)
 
 
-def test_double_refusal_in_combat_rolls_the_turn_back(registry, cfg, tmp_path):
+def test_double_refusal_in_combat_rolls_the_turn_back(registry, cfg, tmp_path, monkeypatch):
+    force_story(monkeypatch)
+
     class Always(RefuseOnce):
         def complete(self, request):
             self.armed = True
@@ -479,7 +488,10 @@ def test_reactive_turn_has_no_note(registry, cfg, tmp_path):
     assert notes_of(adapter.requests[0]) == []
 
 
-def test_combat_turn_calls_are_journaled_under_the_turn_run_id(registry, cfg, tmp_path):
+def test_combat_turn_calls_are_journaled_under_the_turn_run_id(
+    registry, cfg, tmp_path, monkeypatch
+):
+    force_story(monkeypatch)
     rig, adapter = fight(registry, cfg, tmp_path, narrate_names())
     start = len(rig.journal.read_records())
     adapter.arm()

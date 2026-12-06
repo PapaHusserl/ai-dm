@@ -208,11 +208,14 @@ def test_fight_first_turn_by_text_with_improvise_rest_by_numbers(registry, tmp_p
     assert len(classify) == 2
     assert state_of(classify[0])["player_input"] == KICK
     assert story.replies[3].turn.requests == ["player_action"]
-    # остальные ходы героя -- номерами: только повествование
+    # остальные ходы героя -- номерами: без классификации; рассказчик -- только на повороте
+    # (ПК П2а): трюк словами, падение именного врага или героя, последний враг
     number_replies = story.replies[4:]
     assert number_replies
     assert all(r.turn.requests == [] for r in number_replies)
-    assert len(requests_with_tools(story.adapter, NARRATE)) == len(story.replies) - 3
+    narrated = [r for r in story.replies[3:] if r.narration]
+    assert len(requests_with_tools(story.adapter, NARRATE)) == len(narrated)
+    assert len(narrated) < len(story.replies) - 3
 
 
 def test_fight_improvise_rolled_dice(registry, tmp_path):
@@ -264,7 +267,10 @@ def test_every_fight_turn_is_one_run_and_all_committed(registry, tmp_path):
     assert len(set(run_ids)) == len(run_ids)
     records = story.app.journal.read_records()
     assert {r["turn_status"] for r in records} == {"committed"}
-    assert {r["run_id"] for r in records} == set(run_ids)
+    # ход с рассказом или классификацией -- в журнале под своим run_id; рядовой ход боя без
+    # вызовов модели (ПК П2а) записей не имеет, кроме ходов Гракха (npc_action)
+    called = {r.turn.run_id for r in story.replies if r.narration or r.turn.requests}
+    assert called <= {r["run_id"] for r in records}
 
 
 def test_cost_is_accounted_for_the_whole_story(registry, tmp_path):

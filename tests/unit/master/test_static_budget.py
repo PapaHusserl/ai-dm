@@ -93,7 +93,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # tools 14318; 29230 -> 29320).
 # 267 П2: фраза про блок reprisal и owner_dead в «Засады» (замер 29394: rules 15076, tools 14318;
 # 29320 -> 29430).
-STATIC_MAX = 29430
+# ПК П2а: «Повод рассказа» в «Рассказ о бое» -- рассказчика зовут на поворотный момент боя
+# (замер 29506: rules 15188, tools 14318; 29430 -> 29540).
+STATIC_MAX = 29540
 
 MODES = sorted(MODE_TOOLS)
 

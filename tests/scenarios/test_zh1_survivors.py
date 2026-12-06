@@ -12,9 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "unit" / "game"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "unit" / "protocol"))
 
 from game_kit import (  # noqa: E402
-    end_turn_number,
     enemies_surrender,
     make_app,
+    parley_action,
     script_then_react,
     scripted,
     start_combat_call,
@@ -31,12 +31,13 @@ PATTERN = r"goblin_warrior_t\d+_[12]"
 
 def fought_app(registry, tmp_path):
     steps = [tools_step(start_combat_call()), text_step("Гоблины бросаются на вас.")]
-    app = make_app(
-        registry, tmp_path, script_then_react(steps, end_combat=True), bundle=make_bundle(registry)
-    )
+    adapter = script_then_react(steps, end_combat=True)
+    app = make_app(registry, tmp_path, adapter, bundle=make_bundle(registry))
     app.handle("Бью ногой дверь")
     enemies_surrender(app.runner)
-    app.handle(str(end_turn_number(app.runner)))
+    # ПК решение 17: бой закрывает мастер на рассказе -- он зовётся на переговорах словами
+    adapter.then.classify.append(parley_action())
+    app.handle("Хватит, сдавайтесь")
     return app
 
 

@@ -10,11 +10,13 @@ from game_kit import (
     attack_or_move_number,
     combat_of,
     drive,
+    end_by_parley,
     end_turn_number,
     enemies_surrender,
     make_app,
     make_bundle,
     make_rig,
+    record_context_rngs,
     script_then_react,
     scripted,
     settings,
@@ -162,7 +164,7 @@ def test_fold_text_notes_wounds_of_hero(registry, cfg, tmp_path):
 def test_end_combat_on_first_hero_turn_has_no_fold(registry, cfg, tmp_path):
     rig = start_rig(registry, cfg, tmp_path, end_combat=True)
     enemies_surrender(rig.runner)
-    result = rig.runner.play(str(end_turn_number(rig.runner)))
+    result = end_by_parley(rig)
     assert result.combat_outcome == "ended_by_master"
     turns = turns_of(rig)
     assert len(turns) == 2
@@ -176,7 +178,7 @@ def test_one_middle_turn_has_no_fold(registry, cfg, tmp_path):
     rig.runner.play(str(attack_or_move_number(rig.runner)))
     rig.adapter.then.end_combat = True
     enemies_surrender(rig.runner)
-    result = rig.runner.play(str(end_turn_number(rig.runner)))
+    result = end_by_parley(rig)
     assert result.combat_outcome == "ended_by_master"
     assert len(turns_of(rig)) == 3
     assert folds_of(rig) == []
@@ -188,7 +190,7 @@ def test_two_middle_turns_fold(registry, cfg, tmp_path):
         rig.runner.play(str(attack_or_move_number(rig.runner)))
     rig.adapter.then.end_combat = True
     enemies_surrender(rig.runner)
-    rig.runner.play(str(end_turn_number(rig.runner)))
+    end_by_parley(rig)
     assert len(turns_of(rig)) == 3
     assert len(folds_of(rig)) == 1
 
@@ -217,6 +219,22 @@ def test_fight_started_and_ended_in_one_turn_is_not_folded(registry, cfg, tmp_pa
     assert folds_of(rig) == []
 
 
+def test_fight_ended_in_explore_turn_narrates_with_combat_end_reason(registry, cfg, tmp_path):
+    from game_kit import tool_names
+
+    from ai_dm.protocol.schema import tool_set
+
+    bundle = make_bundle(registry)
+    bundle.world.rng = Rng(6).state
+    bundle.heroes[0].creature.hp_current = 1
+    rig = make_rig(registry, cfg, tmp_path, script_then_react(start_steps()), bundle=bundle)
+    result = rig.runner.play(OPEN)
+    assert result.combat_outcome == "hero_dead"
+    narrate = {d["name"] for d in tool_set("combat_narrate")}
+    request = [r for r in rig.adapter.requests if tool_names(r) == narrate][0]
+    assert state_of(request)["player_input"].splitlines()[0] == "Повод рассказа: combat_end"
+
+
 # завершён мастером, поражение, смерть
 
 def test_ended_by_master_after_three_turns_names_surrendered(registry, cfg, tmp_path):
@@ -226,7 +244,7 @@ def test_ended_by_master_after_three_turns_names_surrendered(registry, cfg, tmp_
     assert combat_of(rig.runner) is not None
     rig.adapter.then.end_combat = True
     enemies_surrender(rig.runner)
-    result = rig.runner.play(str(end_turn_number(rig.runner)))
+    result = end_by_parley(rig)
     assert result.combat_outcome == "ended_by_master"
     turns = turns_of(rig)
     assert len(turns) == 3
@@ -246,6 +264,18 @@ def test_defeat_pending_folds_without_trophies(registry, cfg, tmp_path):
     assert "трофеи" not in turns[1].narration
     assert "HP 0/" in turns[1].narration or "без сознания" in turns[1].narration
     assert "defeat_outcome" in turns[2].requests
+
+
+def test_fight_ended_in_explore_turn_narration_shares_the_turn_rng(
+    registry, cfg, tmp_path, monkeypatch
+):
+    # герой падает до своего решения (seed 6, hp 1): итог боя рассказывается в том же ходу
+    bundle = make_bundle(registry)
+    bundle.world.rng = Rng(6).state
+    seen = record_context_rngs(monkeypatch)
+    start_rig(registry, cfg, tmp_path, hp=1, bundle=bundle)
+    assert len(seen) >= 2
+    assert len({id(rng) for rng in seen}) == 1
 
 
 def test_hero_death_folds_in_session_memory(registry, cfg, tmp_path):
@@ -431,6 +461,6 @@ def test_surrendered_named_npc_gets_attitude_at_the_end_of_the_fight(registry, c
     bundle = rig.runner.bundle
     bundle.world.npcs["g1"] = NPC(id="g1", name="Гоблин g1", means=["бой"])
     [p for p in combat_of(rig.runner).participants if p.ref == "g1"][0].status = "surrendered"
-    rig.runner.play(str(end_turn_number(rig.runner)))
+    end_by_parley(rig)
     assert combat_of(rig.runner) is None
     assert rig.runner.bundle.world.npcs["g1"].attitude == cfg.parley.surrender_attitude

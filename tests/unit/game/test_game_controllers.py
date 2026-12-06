@@ -8,6 +8,7 @@ from game_kit import (
     combat_of,
     drive,
     end_turn_number,
+    force_story,
     make_rig,
     pick_bogus,
     requests_with_tools,
@@ -498,7 +499,8 @@ def test_wounded_key_npc_asks_model_once_per_fight(registry, cfg, tmp_path):
     assert first.committed is True
 
 
-def test_npc_call_shares_run_id_with_narration(registry, cfg, tmp_path):
+def test_npc_call_shares_run_id_with_narration(registry, cfg, tmp_path, monkeypatch):
+    force_story(monkeypatch)
     rig = fight_with_grakh(registry, cfg, tmp_path)
     rig.runner.bundle.world.npcs["grakh"].creature.hp_current = 10
     result = rig.runner.play(str(end_turn_number(rig.runner)))

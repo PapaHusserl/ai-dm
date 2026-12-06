@@ -577,6 +577,44 @@ def enemies_surrender(runner, status="surrendered"):
     enemies[0].status = status
 
 
+def parley_action(target="g1"):
+    return {
+        "type": "player_action", "steps": [], "unsupported": "",
+        "parley": {"skill": "intimidation", "outcome": "surrender", "target": target},
+    }
+
+
+def end_by_parley(rig):
+    # ПК решение 17: переговоры словами -- поворот, рассказ зовётся и там мастер закрывает бой;
+    # рядовой ход цифрой рассказа не получает. Цель -- g1 (после enemies_surrender он вне боя)
+    rig.adapter.then.classify.append(parley_action())
+    return rig.runner.play("Хватит, сдавайтесь")
+
+
+def record_context_rngs(monkeypatch):
+    # генераторы всех TurnContext, созданных с этого момента: ход делит один Rng (без него
+    # контекст сам строит новый из world.rng, и броски рассказа теряются из состояния хода)
+    from ai_dm.protocol.context import TurnContext
+
+    seen = []
+    original = TurnContext.__init__
+
+    def init(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        seen.append(self.rng)
+
+    monkeypatch.setattr(TurnContext, "__init__", init)
+    return seen
+
+
+def force_story(monkeypatch, reason="ally_down"):
+    # поворотный повод для хода цифрой: сам выбор повода проверяет test_fatality, здесь важен
+    # рассказ после него (вызовы, журнал, отказ)
+    from ai_dm.game import fatality
+
+    monkeypatch.setattr(fatality, "story_reason", lambda *args: reason)
+
+
 # ходы боя по номерам
 
 def option_ids(runner):
