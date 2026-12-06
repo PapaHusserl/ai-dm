@@ -301,14 +301,6 @@ class Feed(RichLog):
             self.scroll_end(animate=False, x_axis=False)
 
 
-class CombatLog(RichLog):
-    # лог боя: атаки, урон, эффекты; прокрутка, автоскролл вниз
-    def __init__(self, **kwargs):
-        super().__init__(wrap=True, markup=False, auto_scroll=True, **kwargs)
-        self.border_title = strings.TITLE_COMBAT_LOG
-        self.display = False
-
-
 class Rolls(RichLog):
     def __init__(self, **kwargs):
         super().__init__(wrap=True, markup=False, **kwargs)

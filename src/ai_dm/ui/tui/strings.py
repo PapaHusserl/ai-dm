@@ -13,7 +13,6 @@ LIMIT = "лимит {percent}%"
 
 TITLE_HERO = "Герой"
 TITLE_COMBAT = "Бой"
-TITLE_COMBAT_LOG = "Ход боя"
 TITLE_ACTIONS = "Действия"
 TITLE_ROLLS = "Броски"
 TITLE_GAINS = "Получено"

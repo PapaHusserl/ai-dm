@@ -538,18 +538,17 @@ def test_combat_hint_is_in_the_feed_once_per_combat(registry, tmp_path, tui):
     assert text.count(tui.flat(COMBAT_HINT_TUI)) == 1
 
 
-def test_enemy_turn_lines_come_to_the_combat_log(registry, tmp_path, tui):
-    # живой прогон 1, п. 8: лог боя -- в #combat-log, не в ленту
+def test_enemy_turn_lines_come_to_the_feed(registry, tmp_path, tui):
+    # ПК П2б: лог боя -- в ленту (решение 13), отдельного #combat-log нет
     app = fight_app(registry, tmp_path)
 
     async def steps(app, pilot):
         await start_fight(tui, app, pilot)
-        log = app.query_one("#combat-log")
-        before = tui.text_of(log).count("против КД")
+        before = tui.text_of(app.query_one("#feed")).count("против КД")
         rows = [x.strip() for x in app.query_one("#actions").text.splitlines()]
         row = next(x for x in rows if x.endswith("Закончить ход"))
         await tui.submit(app, pilot, row.split(".")[0])
-        return before, tui.text_of(log).count("против КД")
+        return before, tui.text_of(app.query_one("#feed")).count("против КД")
 
     before, after = run(app, steps)
     assert after > before

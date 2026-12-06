@@ -263,10 +263,10 @@ def test_fight_start_keeps_combat_panels_visible(registry, tmp_path, tui):
 
     async def steps(app, pilot):
         await start_fight(tui, app, pilot)
-        names = ("actions", "combat", "combat-log")
+        names = ("actions", "combat")
         return [tui.shown(app.query_one(f"#{name}")) for name in names]
 
-    assert run(app, steps) == [True] * 3
+    assert run(app, steps) == [True] * 2
 
 
 def test_enemy_drawing_is_whole_in_feed_in_narrow(registry, tmp_path, tui):

@@ -143,18 +143,16 @@ def test_side_column_is_wider_than_before_in_wide_mode(registry, tmp_path, tui):
     assert run(app, steps) > OLD_SIDE_WIDTH
 
 
-def test_combat_and_combat_log_are_taller_than_hero_in_wide_mode(registry, tmp_path, tui):
-    # в бою на месте «Бросков» виден #combat-log
+def test_combat_is_taller_than_hero_in_wide_mode(registry, tmp_path, tui):
     app = fight_app(registry, tmp_path)
 
     async def steps(app, pilot):
         await start_fight(tui, app, pilot)
-        names = ("hero", "combat", "combat-log")
+        names = ("hero", "combat")
         return [app.query_one(f"#{name}").region.height for name in names]
 
-    hero, combat, log = run(app, steps)
+    hero, combat = run(app, steps)
     assert combat > hero
-    assert log > hero
 
 
 def test_rolls_are_taller_than_hero_before_any_fight(registry, tmp_path, tui):
@@ -167,17 +165,20 @@ def test_rolls_are_taller_than_hero_before_any_fight(registry, tmp_path, tui):
     assert rolls > hero
 
 
-def test_narrow_f2_shows_combat_and_combat_log_in_fight(registry, tmp_path, tui):
+def test_narrow_f2_shows_combat_panels_in_fight_and_no_combat_log(registry, tmp_path, tui):
     app = fight_app(registry, tmp_path)
 
     async def steps(app, pilot):
         await start_fight(tui, app, pilot)
         await pilot.press("f2")
         await pilot.pause()
-        names = ("side", "hero", "actions", "combat", "combat-log")
-        return [tui.shown(app.query_one(f"#{name}")) for name in names]
+        names = ("side", "hero", "actions", "combat")
+        shown = [tui.shown(app.query_one(f"#{name}")) for name in names]
+        return shown, len(app.query("#combat-log"))
 
-    assert run(app, steps, size=(100, 40)) == [True] * 5
+    shown, log = run(app, steps, size=(100, 40))
+    assert shown == [True] * 4
+    assert log == 0
 
 
 # 3. /model окном с выбором
@@ -511,39 +512,53 @@ def test_long_narration_wraps_inside_the_frame_and_keeps_all_words(registry, tmp
 
 # 8. лог боя в #combat-log
 
-def test_combat_log_lines_are_not_in_feed_or_rolls(registry, tmp_path, tui):
+def test_combat_log_lines_are_in_feed_not_in_rolls(registry, tmp_path, tui):
     app = fight_app(registry, tmp_path)
 
     async def steps(app, pilot):
         await start_fight(tui, app, pilot)
         await tui.submit(app, pilot, str(len(app.game.runner.preview_turn())))
-        return (
-            tui.text_of(app.query_one("#combat-log")), feed(tui, app),
-            tui.text_of(app.query_one("#rolls")),
-        )
+        return feed(tui, app), tui.text_of(app.query_one("#rolls"))
 
-    log, feed_text, rolls = run(app, steps)
-    assert "против КД" in log
-    assert "против КД" not in feed_text
+    feed_text, rolls = run(app, steps)
+    assert "против КД" in feed_text
     assert "против КД" not in rolls
 
 
-def test_combat_log_replaces_rolls_during_fight(registry, tmp_path, tui):
+def test_combat_log_action_with_details_is_one_feed_line(registry, tmp_path, tui):
+    from ai_dm.ui.screen import Block
+
+    app, _ = tui.app(registry, tmp_path)
+    texts = (
+        "Гракх -> Арн: Атака: d20 (17) = 21 → попадание", "  Урон: 5 колющий", "  Арн: HP 7/12",
+    )
+
+    async def steps(app, pilot):
+        app.show_blocks([Block("roll", text=x, combat=True) for x in texts], refresh=True)
+        await pilot.pause()
+        # лента переносит длинную строку по ширине окна, поэтому смотрим плоский текст
+        return feed(tui, app)
+
+    text = run(app, steps)
+    assert "→ попадание · Урон: 5 колющий · Арн: HP 7/12" in text
+
+
+def test_rolls_are_hidden_during_fight_and_there_is_no_combat_log(registry, tmp_path, tui):
     app = fight_app(registry, tmp_path)
 
     async def steps(app, pilot):
-        before = tui.shown(app.query_one("#rolls")), tui.shown(app.query_one("#combat-log"))
+        before = tui.shown(app.query_one("#rolls")), len(app.query("#combat-log"))
         await start_fight(tui, app, pilot)
-        during = tui.shown(app.query_one("#rolls")), tui.shown(app.query_one("#combat-log"))
-        return before, during, app.combat_log_shown
+        during = tui.shown(app.query_one("#rolls")), len(app.query("#combat-log"))
+        return before, during, app.rolls_hidden
 
     before, during, flag = run(app, steps)
-    assert before == (True, False)
-    assert during == (False, True)
+    assert before == (True, 0)
+    assert during == (False, 0)
     assert flag is True
 
 
-def test_combat_log_is_hidden_and_rolls_back_on_turn_outside_combat(registry, tmp_path, tui):
+def test_rolls_come_back_on_turn_outside_combat(registry, tmp_path, tui):
     from ai_dm.ui.screen import Block
 
     app, _ = tui.app(registry, tmp_path)
@@ -551,26 +566,84 @@ def test_combat_log_is_hidden_and_rolls_back_on_turn_outside_combat(registry, tm
     async def steps(app, pilot):
         app.show_blocks([Block("note", text="Атака → промах", combat=True)], refresh=True)
         await pilot.pause()
-        during = tui.shown(app.query_one("#combat-log")), tui.shown(app.query_one("#rolls"))
+        during = tui.shown(app.query_one("#rolls")), len(app.query("#combat-log"))
         app.show_blocks([Block("note", text="Тихо.")], refresh=True)
         await pilot.pause()
-        after = tui.shown(app.query_one("#combat-log")), tui.shown(app.query_one("#rolls"))
-        return during, after, tui.text_of(app.query_one("#combat-log")), app.combat_log_shown
+        after = tui.shown(app.query_one("#rolls")), len(app.query("#combat-log"))
+        return during, after, app.rolls_hidden
 
-    during, after, text, flag = run(app, steps)
-    assert during == (True, False)
-    assert after == (False, True)
-    assert text.strip() == ""
+    during, after, flag = run(app, steps)
+    assert during == (False, 0)
+    assert after == (True, 0)
     assert flag is False
 
 
-def test_combat_log_has_its_title(registry, tmp_path, tui):
+def test_next_fight_shows_round_one_again_after_rolls_came_back(registry, tmp_path, tui):
+    from ai_dm.ui.screen import Block
+
+    app, _ = tui.app(registry, tmp_path)
+    fight = [
+        Block("note", text="--- раунд 1, ход: Гракх ---", combat=True),
+        Block("note", text="Гракх ждёт", combat=True),
+    ]
+
+    async def steps(app, pilot):
+        app.show_blocks(fight, refresh=True)
+        await pilot.pause()
+        app.show_blocks([Block("note", text="Тихо.")], refresh=True)
+        await pilot.pause()
+        app.show_blocks(fight, refresh=True)
+        await pilot.pause()
+        return feed(tui, app)
+
+    assert run(app, steps).count("— раунд 1 —") == 2
+
+
+def test_round_line_is_not_repeated_between_show_blocks_calls_of_one_fight(registry, tmp_path, tui):
+    from ai_dm.ui.screen import Block
+
+    app, _ = tui.app(registry, tmp_path)
+    head = Block("note", text="--- раунд 1, ход: Гракх ---", combat=True)
+
+    async def steps(app, pilot):
+        app.show_blocks([head, Block("note", text="Гракх ждёт", combat=True)], refresh=True)
+        await pilot.pause()
+        app.show_blocks([head, Block("note", text="Гракх ждёт ещё", combat=True)], refresh=True)
+        await pilot.pause()
+        return feed(tui, app), app.feed_round
+
+    text, shown = run(app, steps)
+    assert text.count("— раунд 1 —") == 1
+    assert shown == "1"
+
+
+def test_feed_round_is_forgotten_when_rolls_come_back(registry, tmp_path, tui):
+    from ai_dm.ui.screen import Block
+
     app, _ = tui.app(registry, tmp_path)
 
     async def steps(app, pilot):
-        return app.query_one("#combat-log").border_title
+        head = Block("note", text="--- раунд 1, ход: Гракх ---", combat=True)
+        app.show_blocks([head], refresh=True)
+        await pilot.pause()
+        during = app.feed_round
+        app.show_blocks([Block("note", text="Тихо.")], refresh=True)
+        await pilot.pause()
+        return during, app.feed_round
 
-    assert run(app, steps) == "Ход боя"
+    during, after = run(app, steps)
+    assert during == "1"
+    assert after is None
+
+
+def test_there_is_no_combat_log_title_on_screen(registry, tmp_path, tui):
+    app = fight_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await start_fight(tui, app, pilot)
+        return tui.visible_text(app)
+
+    assert "Ход боя" not in run(app, steps)
 
 
 def test_non_combat_roll_still_goes_to_rolls_and_feed(registry, tmp_path, tui):
@@ -618,19 +691,19 @@ def test_scene_separator_stands_before_narration_of_the_turn_that_changed_scene(
     assert marks[0] < narration[0]
 
 
-def test_no_roll_of_a_fight_turn_is_written_to_feed(registry, tmp_path, tui):
+def test_no_roll_of_a_fight_turn_is_written_to_rolls_panel(registry, tmp_path, tui):
     app = fight_app(registry, tmp_path)
 
     async def steps(app, pilot):
         await start_fight(tui, app, pilot)
         await tui.submit(app, pilot, str(len(app.game.runner.preview_turn())))
         rolls = app.game.bundle.memory.recent_turns[-1].rolls
-        return rolls, feed(tui, app), tui.flat(tui.text_of(app.query_one("#combat-log")))
+        return rolls, tui.flat(tui.text_of(app.query_one("#rolls"))), feed(tui, app)
 
-    rolls, feed_text, log = run(app, steps)
-    assert "против КД" in log
+    rolls, panel, feed_text = run(app, steps)
+    assert "против КД" in feed_text
     for roll in rolls:
-        assert tui.flat(roll) not in feed_text
+        assert tui.flat(roll) not in panel
 
 
 def test_inert_spell_line_is_grey_as_a_whole_even_when_wrapped(registry, tmp_path, tui):

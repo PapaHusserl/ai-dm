@@ -18,6 +18,7 @@ from ai_dm.game.scene import hero_of
 from ai_dm.game.shop_text import shop_head, shop_npcs
 from ai_dm.rules import work_hours
 from ai_dm.rules.trade import refuses
+from ai_dm.ui.combat_feed import feed_lines
 from ai_dm.ui.combat_menu import MenuState
 from ai_dm.ui.format import head_lines, inert_lines
 from ai_dm.ui.menu_variants import parent_of
@@ -42,7 +43,6 @@ from ai_dm.ui.tui.modals import (
 from ai_dm.ui.tui.shop_blocks import shop_money, shop_rows
 from ai_dm.ui.tui.widgets import (
     Choices,
-    CombatLog,
     CombatMenu,
     Entry,
     Feed,
@@ -97,7 +97,8 @@ class AiDmApp(App):
         self.status_text = ""
         self.scene_id = None
         self.feed_turns = False
-        self.combat_log_shown = False
+        self.rolls_hidden = False
+        self.feed_round = None
         self.picture_state = None
         self.picture_kind = None
         self.menu = MenuState()
@@ -125,7 +126,6 @@ class AiDmApp(App):
                 yield Panel(strings.TITLE_HERO, hide_empty=False, id="hero")
                 yield CombatMenu(id="actions")
                 yield Rolls(id="rolls")
-                yield CombatLog(id="combat-log")
                 yield Panel(strings.TITLE_GAINS, id="gains")
         yield Entry(placeholder=strings.PLACEHOLDER, suggester=COMMAND_SUGGESTER, id="input")
         yield StatusBar(id="status")
@@ -361,30 +361,38 @@ class AiDmApp(App):
             # «Получено» и «Броски» -- только последнего хода
             gains.show([])
             self.query_one("#rolls", Rolls).clear()
-        self.show_combat_log(blocks, refresh)
+        self.hide_rolls(blocks, refresh)
         combat_lines = []
+        fight = []
         for block in blocks:
+            if block.combat and block.kind in ("roll", "note"):
+                fight.append(block.text)
+                continue
+            self.write_fight(fight)
             self.show_block(block, choices, gains, combat_lines)
+        self.write_fight(fight)
         if combat_lines:
             combat.show(combat_lines)
 
-    def show_combat_log(self, blocks, refresh):
-        # «Ход боя» занимает место «Бросков», пока бой идёт и сразу после него (до следующего хода)
-        log = self.query_one("#combat-log", CombatLog)
+    def hide_rolls(self, blocks, refresh):
+        # «Броски» скрыты, пока бой идёт и сразу после него (до следующего хода)
         if any(block.combat or block.kind == "turn_menu" for block in blocks):
-            self.combat_log_shown = True
+            self.rolls_hidden = True
         elif refresh and self.game.bundle.session.active_combat is None:
-            self.combat_log_shown = False
-            log.clear()
-        log.display = self.combat_log_shown
-        self.query_one("#rolls", Rolls).display = not self.combat_log_shown
+            self.rolls_hidden = False
+            self.feed_round = None
+        self.query_one("#rolls", Rolls).display = not self.rolls_hidden
+
+    def write_fight(self, fight):
+        # журнал боя -- в ленту, действие с подробностями одной строкой (решения 13 и 29)
+        lines, self.feed_round = feed_lines(fight, self.feed_round)
+        self.write_feed(lines)
+        fight.clear()
 
     def show_block(self, block, choices, gains, combat_lines):
         kind = block.kind
         if kind == "narration":
             self.write_narration(block.text)
-        elif kind in ("roll", "note") and block.combat:
-            self.query_one("#combat-log", CombatLog).write(Text(block.text))
         elif kind == "roll":
             self.query_one("#rolls", Rolls).write(Text(block.text))
             self.write_feed([block.text])

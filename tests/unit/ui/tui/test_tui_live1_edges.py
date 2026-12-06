@@ -137,7 +137,7 @@ def test_narration_frame_has_one_space_padding(registry, tmp_path, tui):
     assert any(x.startswith("│ Огонь.") for x in run(app, steps))
 
 
-def test_combat_log_stays_while_command_is_run_in_combat(cfg, tmp_path, tui):
+def test_rolls_stay_hidden_while_command_is_run_in_combat(cfg, tmp_path, tui):
     game = combat_game(cfg, tmp_path)
     app = AiDmApp(PlaySession(game))
 
@@ -145,21 +145,21 @@ def test_combat_log_stays_while_command_is_run_in_combat(cfg, tmp_path, tui):
         await start_fight(tui, app, pilot)
         app.show_blocks([Block("note", text="Справка")], refresh=False)
         await pilot.pause()
-        return app.combat_log_shown, tui.shown(app.query_one("#combat-log"))
+        return app.rolls_hidden, tui.shown(app.query_one("#rolls")), len(app.query("#combat-log"))
 
-    assert run(app, steps) == (True, True)
+    assert run(app, steps) == (True, False, 0)
 
 
-def test_turn_menu_block_alone_turns_combat_log_on(registry, tmp_path, tui):
+def test_turn_menu_block_alone_hides_rolls(registry, tmp_path, tui):
     app, _ = tui.app(registry, tmp_path)
 
     async def steps(app, pilot):
         block = Block("turn_menu", items=tuple(OPTIONS), args=(TURN, "", "", "", (), ()))
         app.show_blocks([block], refresh=True)
         await pilot.pause()
-        return app.combat_log_shown
+        return app.rolls_hidden, tui.shown(app.query_one("#rolls"))
 
-    assert run(app, steps) is True
+    assert run(app, steps) == (True, False)
 
 
 # окно модели

@@ -105,12 +105,6 @@
     border: round $primary;
 }
 
-#combat-log {
-    height: 1fr;
-    min-height: 6;
-    border: round $primary;
-}
-
 #gains {
     display: none;
 }
