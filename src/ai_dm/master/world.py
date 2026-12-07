@@ -65,12 +65,21 @@ class WorldPromptBuilder:
         }
         return dump(data)
 
+    def owner_data(self, c):
+        # мечта и ближние цели -- только когда непусты
+        owner = {"id": c.owner_id, "kind": c.owner_kind, "name": c.owner_name,
+                 "motive": c.motive, "means": c.means}
+        if c.dream:
+            owner["dream"] = c.dream
+        if c.aims:
+            owner["aims"] = c.aims
+        return owner
+
     def candidate_data(self, c):
         return {
             "ref": c.ref,
             "kind": c.kind,
-            "owner": {"id": c.owner_id, "kind": c.owner_kind, "name": c.owner_name,
-                      "motive": c.motive, "means": c.means},
+            "owner": self.owner_data(c),
             "condition_text": c.condition_text,
             "then": c.then,
             "residual": None if c.residual is None else c.residual.model_dump(mode="json"),

@@ -8,7 +8,7 @@ from ai_dm.state.scene import TurnRecord
 class ChronicleEntry(BaseModel):
     model_config = ConfigDict(extra="forbid")
     at_s: int
-    kind: Literal["death", "event", "trigger", "tone", "pack_update", "favor", "imported"]
+    kind: Literal["death", "event", "trigger", "tone", "pack_update", "favor", "imported", "season"]
     text: str
     refs: list[str] = Field(default_factory=list)
 

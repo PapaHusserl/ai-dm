@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 
 from ai_dm.rules import goals
+from ai_dm.rules.aims import npc_wishes
 from ai_dm.rules.secrets import hidden_secrets
 from ai_dm.rules.triggers_eval import Truth, evaluate, event_active, is_ready
 from ai_dm.state.triggers import Condition
@@ -17,6 +18,9 @@ class Candidate(BaseModel):
     owner_name: str
     motive: str = ""
     means: list[str] = Field(default_factory=list)
+    # мечта и активные ближние цели владельца-НПС (Р3); у бога и фракции пусто
+    dream: str = ""
+    aims: list[str] = Field(default_factory=list)
     # id триггера или секрета
     item_id: str
     condition_text: str = ""
@@ -73,6 +77,7 @@ def make_candidate(
     return Candidate(
         ref=ref, kind=kind, owner_kind=owner_kind, owner_id=owner.id, owner_name=owner.name,
         motive=owner.motive, means=list(owner.means), item_id=item_id,
+        **npc_wishes(owner_kind, owner),
         condition_text=condition_text, then=then, residual=residual,
     )
 

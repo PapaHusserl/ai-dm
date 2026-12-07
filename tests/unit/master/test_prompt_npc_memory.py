@@ -252,3 +252,83 @@ def test_scene_npc_has_no_links_key(ctx, grakh):
     add_finn(ctx)
     link(grakh)
     assert "links" not in by_id(state(ctx)["scene_npcs"])["grakh"]
+
+
+# Р3.2: мечта (dream) и активные ближние цели (aims, тексты) -- ключи только если непусты
+
+def aims_of(*pairs):
+    from ai_dm.state.relations import NpcAim
+
+    return [NpcAim(text=t, since_s=10, status=s) for t, s in pairs]
+
+
+@pytest.mark.parametrize("key", ["scene_npcs", "known_npcs"])
+def test_npc_without_dream_and_aims_has_no_such_keys(ctx, key):
+    npc = by_id(state(ctx)[key])["grakh"]
+    assert "dream" not in npc
+    assert "aims" not in npc
+
+
+@pytest.mark.parametrize("key", ["scene_npcs", "known_npcs"])
+def test_npc_dream_is_shown(ctx, grakh, key):
+    grakh.dream = "стать вождём"
+    assert by_id(state(ctx)[key])["grakh"]["dream"] == "стать вождём"
+
+
+@pytest.mark.parametrize("key", ["scene_npcs", "known_npcs"])
+def test_npc_aims_are_texts_of_active_only(ctx, grakh, key):
+    grakh.aims = aims_of(("a", "active"), ("b", "done"), ("c", "dropped"), ("d", "active"))
+    assert by_id(state(ctx)[key])["grakh"]["aims"] == ["a", "d"]
+
+
+@pytest.mark.parametrize("key", ["scene_npcs", "known_npcs"])
+def test_npc_with_only_closed_aims_has_no_aims_key(ctx, grakh, key):
+    grakh.aims = aims_of(("b", "done"), ("c", "dropped"))
+    assert "aims" not in by_id(state(ctx)[key])["grakh"]
+
+
+def test_dream_without_aims_gives_only_dream_key(ctx, grakh):
+    grakh.dream = "мечта"
+    npc = by_id(state(ctx)["scene_npcs"])["grakh"]
+    assert "dream" in npc
+    assert "aims" not in npc
+
+
+# роль world: данные НПС-владельца в кандидате
+
+def world_owner(ctx, cand):
+    from ai_dm.master.world import WorldPromptBuilder
+
+    request = WorldPromptBuilder(app_cfg(), [cand]).build(ctx, "", "world")
+    data = json.loads(request.messages[0].content[0].text)
+    return data["candidates"][0]["owner"]
+
+
+def npc_candidate(npc):
+    from ai_dm.world_sim.candidates import make_candidate
+
+    return make_candidate("verdict", "npc", npc, "t1", "trigger:t1")
+
+
+def test_world_owner_without_dream_and_aims_has_no_such_keys(ctx, grakh):
+    owner = world_owner(ctx, npc_candidate(grakh))
+    assert "dream" not in owner
+    assert "aims" not in owner
+
+
+def test_world_owner_has_id_kind_name_motive_means(ctx, grakh):
+    grakh.motive = "хочет эля"
+    grakh.means = ["топор", "клан"]
+    owner = world_owner(ctx, npc_candidate(grakh))
+    assert owner == {
+        "id": "grakh", "kind": "npc", "name": grakh.name,
+        "motive": "хочет эля", "means": ["топор", "клан"],
+    }
+
+
+def test_world_owner_shows_dream_and_active_aims(ctx, grakh):
+    grakh.dream = "стать вождём"
+    grakh.aims = aims_of(("a", "active"), ("b", "done"))
+    owner = world_owner(ctx, npc_candidate(grakh))
+    assert owner["dream"] == "стать вождём"
+    assert owner["aims"] == ["a"]

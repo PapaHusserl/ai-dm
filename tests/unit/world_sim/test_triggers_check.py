@@ -425,6 +425,41 @@ def test_check_drops_goal_of_dead_carrier(registry, cfg):
     assert bundle.world.npcs["aldric"].goals[0].status == "dropped"
 
 
+def aim_bundle(registry, cfg, status):
+    from ai_dm.state.relations import NpcAim
+
+    bundle = mini_bundle(registry, cfg)
+    npc = bundle.world.npcs["aldric"]
+    npc.status = status
+    npc.dream = "мечта"
+    npc.aims = [NpcAim(text="x", since_s=0)]
+    return bundle
+
+
+def test_check_drops_aims_of_dead_and_departed_but_keeps_dream(registry, cfg):
+    for status in ("dead", "gone"):
+        bundle = aim_bundle(registry, cfg, status)
+        run_check(bundle, cfg)
+        npc = bundle.world.npcs["aldric"]
+        assert [a.status for a in npc.aims] == ["dropped"]
+        assert npc.dream == "мечта"
+
+
+def test_check_keeps_aims_of_alive_npc(registry, cfg):
+    bundle = aim_bundle(registry, cfg, "alive")
+    run_check(bundle, cfg)
+    assert bundle.world.npcs["aldric"].aims[0].status == "active"
+
+
+def test_check_drops_aims_even_when_goals_are_not_due(registry, cfg):
+    bundle = aim_bundle(registry, cfg, "alive")
+    run_check(bundle, cfg)
+    bundle.world.npcs["aldric"].status = "dead"
+    bundle.world.clock.now_s += 60
+    run_check(bundle, cfg)
+    assert bundle.world.npcs["aldric"].aims[0].status == "dropped"
+
+
 def test_goal_trigger_is_not_a_candidate_for_a_dead_target_npc(registry, cfg):
     from ai_dm.rules.goals import add_npc_goal
 

@@ -3,8 +3,10 @@ from ai_dm.core.clock import DAY
 from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.handlers import checks
 from ai_dm.protocol.handlers.world import (
+    AIM_FIELDS,
     GOAL_FIELDS,
     change_attitude,
+    change_dream_aim,
     change_follows,
     change_goal,
     change_identity,
@@ -12,9 +14,9 @@ from ai_dm.protocol.handlers.world import (
     change_status,
     death_refused,
     favor_change_for,
-    goal_problem,
     location_problem,
     nothing_to_change,
+    npc_aims_problem,
     rejected,
 )
 from ai_dm.protocol.handlers.world import (
@@ -108,12 +110,12 @@ def basic_problem(ctx, npc, request):
     # Invalid для пустого запроса, не живого NPC, идущего с героем, и неверной цели, иначе None
     if nothing_to_change(
         request, "attitude_delta", "status", "location_id", "follows", "gender", "pronouns",
-        *GOAL_FIELDS,
+        *GOAL_FIELDS, *AIM_FIELDS,
     ):
         return Invalid(code="empty_update", message="в npc_update нечего менять")
     if request.follows == "hero" and npc.status != "alive":
         return Invalid(code="npc_not_alive", message=f"{npc.name} не жив: не идёт с героем")
-    return goal_problem(ctx, npc, request) or location_problem(ctx.bundle.world, npc, request)
+    return npc_aims_problem(ctx, npc, request) or location_problem(ctx.bundle.world, npc, request)
 
 
 def npc_update(ctx, request):
@@ -148,6 +150,7 @@ def npc_update(ctx, request):
         change_attitude(ctx, npc, request.attitude_delta, decision)
     if request.goal_kind is not None:
         change_goal(ctx, npc, request, decision)
+    change_dream_aim(ctx, npc, request, decision)
     if request.status is not None:
         change_status(ctx, npc, request, decision, own_roll)
     return decision

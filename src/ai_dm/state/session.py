@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ai_dm.state.combat import CombatState, DecisionPoint
 from ai_dm.state.hero import InventoryEntry
 from ai_dm.state.scene import SceneState
+from ai_dm.state.season import EpisodeBrief
 
 
 class LastCombat(BaseModel):
@@ -28,6 +29,8 @@ class ChapterState(BaseModel):
     started_at_s: int = 0
     scene_count: int = 0
     closed_reason: Literal["end_chapter", "scene_limit"] | None = None
+    # бриф серии, пишет режиссёр (Р3)
+    brief: EpisodeBrief | None = None
 
 
 class SessionState(BaseModel):

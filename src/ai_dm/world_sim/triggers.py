@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from ai_dm.rules import goals
+from ai_dm.rules import aims, goals
 from ai_dm.rules.triggers_eval import Truth, evaluate, fire, is_ready
 from ai_dm.state.world import FiredTrigger
 from ai_dm.world_sim.candidates import (
@@ -37,6 +37,7 @@ def check(bundle, cfg) -> CheckResult:
     world = bundle.world
     now_s = world.clock.now_s
     goals.sweep(world, bundle.heroes)
+    aims.sweep_world(world)
     goals_due = goals.due(world.sim, now_s, cfg.world.goals_check_every_days)
     result = CheckResult()
     acts = []

@@ -712,10 +712,21 @@ class NpcUpdateBase(Request):
         "none", description="Закрыть активную цель goal_kind/goal_target: done или dropped; "
         "none = поставить цель."
     )
+    dream: str = Field(
+        "", description="Мечта NPC -- далёкая цель жизни; пусто = не менять; - = сбросить."
+    )
+    aim_text: str = Field(
+        "", description="Ближняя цель NPC на дни, не о герое (до 3 активных); пусто = нет."
+    )
+    aim_status: Literal["none", "done", "dropped"] = Field(
+        "none", description="Закрыть активную ближнюю цель с текстом aim_text: done или "
+        "dropped; none = поставить."
+    )
     NEUTRAL: ClassVar[dict] = {
         "attitude_delta": 0, "status": "none", "cause": "none", "evidence_ref": "", "by": "",
         "text": "", "follows": "keep", "gender": "none", "pronouns": "", "goal_kind": "none",
         "goal_target": "", "goal_text": "", "goal_status": "none",
+        "dream": "", "aim_text": "", "aim_status": "none",
     }
 
 

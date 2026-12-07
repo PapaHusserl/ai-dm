@@ -27,6 +27,7 @@ from ai_dm.master.relevance import (
 )
 from ai_dm.protocol.schema import tool_set
 from ai_dm.rules import divine, tension
+from ai_dm.rules.aims import aims_data
 from ai_dm.rules.attitude import tier_of
 from ai_dm.rules.boons import BOONS
 from ai_dm.rules.creatures import live_effects
@@ -156,6 +157,11 @@ def npc_memory_data(npc, short=False):
     goals = goals_data(npc)
     if goals:
         data["goals"] = goals
+    if npc.dream:
+        data["dream"] = npc.dream
+    aims = aims_data(npc)
+    if aims:
+        data["aims"] = aims
     return data
 
 

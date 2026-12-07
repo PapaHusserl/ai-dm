@@ -156,6 +156,8 @@ class Trigger(BaseModel):
     kills_hero: bool = False
     fired_count: int = 0
     last_fired_at: int | None = None
+    # относительный срок: сработать не раньше чем через N дней после ввода в мир (Р3.8)
+    delay_days: int | None = None
 
     @field_validator("cooldown")
     @classmethod

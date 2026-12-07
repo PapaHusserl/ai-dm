@@ -11,7 +11,8 @@ from ai_dm.state.creature import CreatureState, Equipment
 from ai_dm.state.death import DeathRecord
 from ai_dm.state.gender import Gender
 from ai_dm.state.hero import InventoryEntry, ItemMods
-from ai_dm.state.relations import FamilyLink, NpcGoal, NpcSceneMemory
+from ai_dm.state.relations import FamilyLink, NpcAim, NpcGoal, NpcSceneMemory
+from ai_dm.state.season import Season
 from ai_dm.state.triggers import Condition, Secret, Trigger
 
 
@@ -150,6 +151,9 @@ class NPC(BaseModel):
     # память о герое: сцены с событиями (до лимита, у каждой вес) и долгие цели
     memory: list[NpcSceneMemory] = Field(default_factory=list)
     goals: list[NpcGoal] = Field(default_factory=list)
+    # мечта -- далёкая цель жизни; aims -- ближние цели на дни, не о герое (Р3, BACKLOG 222)
+    dream: str = ""
+    aims: list[NpcAim] = Field(default_factory=list)
     # имя, под которым NPC известен герою; None -- не представился
     known_name: str | None = None
     family: list[FamilyLink] = Field(default_factory=list)
@@ -453,6 +457,9 @@ class WorldState(BaseModel):
     pending: list[PendingEvent] = Field(default_factory=list)
     # ответы хозяев логов на удары героя (шаг 267)
     reprisals: list[Reprisal] = Field(default_factory=list)
+    # сезон -- арка главного НПС (Р3); season_seq -- номер последнего открытого сезона
+    season: Season | None = None
+    season_seq: int = 0
 
     @field_validator("npcs", "factions", "pantheon", "locations", "custom_items")
     @classmethod

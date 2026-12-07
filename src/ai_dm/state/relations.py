@@ -49,6 +49,14 @@ class NpcGoal(BaseModel):
     status: Literal["active", "done", "dropped"] = "active"
 
 
+class NpcAim(BaseModel):
+    # ближняя цель НПС на дни, не о герое (Р3, BACKLOG 222)
+    model_config = ConfigDict(extra="forbid")
+    text: str
+    since_s: int
+    status: Literal["active", "done", "dropped"] = "active"
+
+
 class FamilyLink(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["parent", "spouse", "child"]

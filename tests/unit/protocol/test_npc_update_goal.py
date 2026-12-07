@@ -1116,3 +1116,247 @@ def test_world_role_love_goal_after_payment_is_rejected(registry, cfg):
     aldric(ctx).attitude = 40
     d = apply(ctx, world_update(goal_kind="love"))
     assert d.report_tag == "paid_not_romance"
+
+
+# Р3.2: мечта (dream) и ближние цели (aim_text / aim_status) через npc_update
+
+def active_aims(npc):
+    return [a.text for a in npc.aims if a.status == "active"]
+
+
+def test_dream_and_aim_neutrals():
+    for cls in (NpcUpdate, WorldNpcUpdate):
+        assert cls.NEUTRAL["dream"] == ""
+        assert cls.NEUTRAL["aim_text"] == ""
+        assert cls.NEUTRAL["aim_status"] == "none"
+
+
+def test_dream_and_aim_fields_absent_in_parsed_request_are_none():
+    request = req("npc_update", npc_id="aldric", attitude_delta=1)
+    assert (request.dream, request.aim_text, request.aim_status) == (None, None, None)
+
+
+def test_unknown_aim_status_is_rejected_by_parser():
+    with pytest.raises(ValueError):
+        req("npc_update", npc_id="aldric", aim_text="x", aim_status="active")
+
+
+@pytest.mark.parametrize("role", [None, "world"])
+def test_tool_schema_has_dream_and_aim_fields(role):
+    args = (["npc_update"], role) if role else (["npc_update"],)
+    schema = tool_defs(*args)[0]["input_schema"]
+    for name in ("dream", "aim_text", "aim_status"):
+        assert name in schema["properties"]
+        assert name in schema["required"]
+        assert schema["properties"][name]["description"]
+    assert set(schema["properties"]["aim_status"]["enum"]) == {"none", "done", "dropped"}
+
+
+def test_dream_is_set(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert update(ctx, dream="стать капитаном").status == "accepted"
+    assert aldric(ctx).dream == "стать капитаном"
+
+
+def test_dream_alone_is_not_empty_update(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert not isinstance(update(ctx, dream="мечта"), Invalid)
+
+
+def test_dream_replaces_old_one(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    aldric(ctx).dream = "старая"
+    update(ctx, dream="новая")
+    assert aldric(ctx).dream == "новая"
+
+
+def test_dream_dash_clears_it(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    aldric(ctx).dream = "мечта"
+    assert update(ctx, dream="-").status == "accepted"
+    assert aldric(ctx).dream == ""
+
+
+def test_empty_dream_keeps_it(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    aldric(ctx).dream = "мечта"
+    update(ctx, attitude_delta=1, dream="")
+    assert aldric(ctx).dream == "мечта"
+
+
+def test_world_dream_is_set(registry, cfg):
+    ctx = world_ctx(registry, cfg)
+    assert apply(ctx, world_update(dream="найти брата")).status == "accepted"
+    assert aldric(ctx).dream == "найти брата"
+
+
+def test_new_aim_log_line(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert "Олдрик: новая ближняя цель" in update(ctx, aim_text="x").log
+
+
+@pytest.mark.parametrize("status", ["done", "dropped"])
+def test_closed_aim_log_line(registry, cfg, status):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, aim_text="x")
+    assert f"Олдрик: ближняя цель {status}" in update(ctx, aim_text="x", aim_status=status).log
+
+
+def test_dream_log_lines(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert "Олдрик: мечта стать капитаном" in update(ctx, dream="стать капитаном").log
+    assert "Олдрик: мечта сброшена" in update(ctx, dream="-").log
+
+
+def test_dream_is_stripped(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, dream="  стать капитаном ")
+    assert aldric(ctx).dream == "стать капитаном"
+
+
+def test_dream_dash_with_spaces_clears_it(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    aldric(ctx).dream = "мечта"
+    update(ctx, dream=" - ")
+    assert aldric(ctx).dream == ""
+
+
+def test_aim_text_is_stripped(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, aim_text="  купить мула ")
+    assert aldric(ctx).aims[0].text == "купить мула"
+
+
+def test_aim_is_set_active_with_current_time(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    now_s = ctx.bundle.world.clock.now_s
+    assert update(ctx, aim_text="купить мула").status == "accepted"
+    [aim] = aldric(ctx).aims
+    assert (aim.text, aim.status, aim.since_s) == ("купить мула", "active", now_s)
+
+
+def test_aim_alone_is_not_empty_update(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert not isinstance(update(ctx, aim_text="x"), Invalid)
+
+
+def test_aim_goes_together_with_attitude(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert update(ctx, aim_text="x", attitude_delta=1).status == "accepted"
+    assert active_aims(aldric(ctx)) == ["x"]
+
+
+def test_world_aim_is_set(registry, cfg):
+    ctx = world_ctx(registry, cfg)
+    assert apply(ctx, world_update(aim_text="купить мула")).status == "accepted"
+    assert active_aims(aldric(ctx)) == ["купить мула"]
+
+
+def test_three_active_aims_are_allowed(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    for text in ("a", "b", "c"):
+        assert update(ctx, aim_text=text).status == "accepted"
+    assert active_aims(aldric(ctx)) == ["a", "b", "c"]
+
+
+def test_fourth_active_aim_is_invalid_with_reason_and_changes_nothing(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    for text in ("a", "b", "c"):
+        update(ctx, aim_text=text)
+    before = dump(ctx)
+    result = update(ctx, aim_text="d", attitude_delta=3)
+    assert isinstance(result, Invalid)
+    assert result.message
+    assert dump(ctx) == before
+
+
+def test_world_fourth_active_aim_is_invalid(registry, cfg):
+    ctx = world_ctx(registry, cfg)
+    for text in ("a", "b", "c"):
+        apply(ctx, world_update(aim_text=text))
+    result = apply(ctx, world_update(aim_text="d"))
+    assert isinstance(result, Invalid)
+    assert active_aims(aldric(ctx)) == ["a", "b", "c"]
+
+
+@pytest.mark.parametrize("status", ["done", "dropped"])
+def test_closed_aims_do_not_count_toward_the_limit(registry, cfg, status):
+    ctx = make_ctx(registry, cfg)
+    for text in ("a", "b", "c"):
+        update(ctx, aim_text=text)
+    update(ctx, aim_text="a", aim_status=status)
+    assert update(ctx, aim_text="d").status == "accepted"
+    assert active_aims(aldric(ctx)) == ["b", "c", "d"]
+
+
+@pytest.mark.parametrize("status", ["done", "dropped"])
+def test_aim_status_closes_the_active_aim(registry, cfg, status):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, aim_text="купить мула")
+    assert update(ctx, aim_text="купить мула", aim_status=status).status == "accepted"
+    assert [a.status for a in aldric(ctx).aims] == [status]
+
+
+def test_aim_close_ignores_case_and_edge_spaces(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, aim_text="Купить Мула")
+    update(ctx, aim_text="  купить мула ", aim_status="done")
+    assert [a.status for a in aldric(ctx).aims] == ["done"]
+
+
+def test_aim_close_touches_only_the_named_aim(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, aim_text="a")
+    update(ctx, aim_text="b")
+    update(ctx, aim_text="a", aim_status="dropped")
+    assert active_aims(aldric(ctx)) == ["b"]
+
+
+def test_closing_missing_aim_is_invalid_and_changes_nothing(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, aim_text="a")
+    before = dump(ctx)
+    result = update(ctx, aim_text="нет такой", aim_status="done")
+    assert isinstance(result, Invalid)
+    assert result.message
+    assert dump(ctx) == before
+
+
+def test_closing_aim_twice_is_invalid(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    update(ctx, aim_text="a")
+    update(ctx, aim_text="a", aim_status="done")
+    assert isinstance(update(ctx, aim_text="a", aim_status="done"), Invalid)
+
+
+def test_world_closing_missing_aim_is_invalid(registry, cfg):
+    ctx = world_ctx(registry, cfg)
+    result = apply(ctx, world_update(aim_text="нет", aim_status="dropped"))
+    assert isinstance(result, Invalid)
+
+
+def test_world_closes_the_active_aim(registry, cfg):
+    ctx = world_ctx(registry, cfg)
+    apply(ctx, world_update(aim_text="a"))
+    apply(ctx, world_update(aim_text="a", aim_status="done"))
+    assert [a.status for a in aldric(ctx).aims] == ["done"]
+
+
+def test_death_drops_active_aims_and_keeps_dream(registry, cfg):
+    from ai_dm.state.relations import NpcAim
+
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    aldric(ctx).dream = "мечта"
+    aldric(ctx).aims = [NpcAim(text="a", since_s=0), NpcAim(text="b", since_s=0, status="done")]
+    assert kill(ctx).status == "accepted"
+    assert [a.status for a in aldric(ctx).aims] == ["dropped", "done"]
+    assert aldric(ctx).dream == "мечта"
+
+
+def test_departure_drops_active_aims(registry, cfg):
+    from ai_dm.state.relations import NpcAim
+
+    ctx = make_ctx(registry, cfg, ScriptedRng(d20=[1]))
+    aldric(ctx).aims = [NpcAim(text="a", since_s=0)]
+    assert kill(ctx, status="gone").status == "accepted"
+    assert [a.status for a in aldric(ctx).aims] == ["dropped"]

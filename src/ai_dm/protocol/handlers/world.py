@@ -1,6 +1,6 @@
 from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.hints import CREATE_FIRST, allowed, hero_reachable
-from ai_dm.rules import divine, goals, reprisal, uniqueness, work_hours
+from ai_dm.rules import aims, divine, goals, reprisal, uniqueness, work_hours
 from ai_dm.rules.attitude import at_least, tier_name, tier_of
 from ai_dm.rules.auto_flags import RESERVED_FLAG_PREFIXES, apply_events
 from ai_dm.rules.creatures import ensure_creature
@@ -37,6 +37,7 @@ MASTER_DEATH_CAUSES = ("goal", "hazard")
 CAUSED_EVENT_TYPES = ("war", "plague")
 # поля цели в npc_update: первое -- вид, остальные имеют смысл только с ним
 GOAL_FIELDS = ("goal_kind", "goal_target", "goal_text", "goal_status")
+AIM_FIELDS = ("dream", "aim_text", "aim_status")
 
 
 def rejected(reason, signal, report_tag=None):
@@ -528,6 +529,7 @@ def change_status(ctx, npc, request, decision, own_roll=True):
         apply_events(world, done)
         ctx.events.extend(done)
         decision.log.append(f"{npc_label(npc)}: {request.status} ({cause})")
+        aims.sweep_aims(npc)
         if request.status == "dead" and request.by == ctx.hero.id:
             goals.on_npc_killed(ctx.bundle, ctx.hero, npc, ctx.cfg)
             decision.log += reprisal.on_chief_killed(world, ctx.cfg, ctx.hero, npc)
@@ -607,6 +609,35 @@ def change_goal(ctx, npc, request, decision):
     decision.log.append(f"{npc_label(npc)}: новая цель {kind}")
 
 
+def npc_aims_problem(ctx, npc, request):
+    # долгая цель, затем мечта и ближняя цель
+    return goal_problem(ctx, npc, request) or aim_request_problem(npc, request)
+
+
+def aim_request_problem(npc, request):
+    # Invalid для aim_status без aim_text и для отказа правил ближних целей, иначе None
+    if request.aim_text is None:
+        if request.aim_status is not None:
+            return Invalid(code="aim_status_without_text", message="aim_status нужен с aim_text")
+        return None
+    reason = aims.aim_problem(npc, request.aim_text, request.aim_status or "none")
+    if reason is None:
+        return None
+    return Invalid(code="aim_refused", message=f"{npc_label(npc)}: {reason}")
+
+
+def change_dream_aim(ctx, npc, request, decision):
+    # мечта: "-" -- сбросить; ближняя цель: поставить или закрыть по тексту
+    if request.dream is not None:
+        npc.dream = "" if request.dream.strip() == "-" else request.dream.strip()
+        decision.log.append(f"{npc_label(npc)}: мечта {npc.dream or 'сброшена'}")
+    if request.aim_text is not None:
+        status = request.aim_status or "none"
+        aims.apply_aim(npc, request.aim_text, status, ctx.bundle.world.clock.now_s)
+        word = "новая ближняя цель" if status == "none" else f"ближняя цель {status}"
+        decision.log.append(f"{npc_label(npc)}: {word}")
+
+
 def nothing_to_change(request, *names) -> bool:
     return all(getattr(request, name) is None for name in names)
 
@@ -616,7 +647,7 @@ def update_problem(ctx, npc, request):
     if nothing_to_change(
         request, "attitude_delta", "status", "follows", "trade_kind", "gender", "pronouns",
         "memory_kind", "memory_text", "name", "services", "location_id", "open_hour", "close_hour",
-        "condition", *GOAL_FIELDS,
+        "condition", *GOAL_FIELDS, *AIM_FIELDS,
     ):
         return Invalid(code="empty_update", message="в npc_update нечего менять")
     if request.follows == "hero" and npc.status != "alive":
@@ -641,7 +672,7 @@ def merchant_goal_problem(ctx, npc, request):
     return (
         move_problem(ctx, npc, request)
         or merchant_update_problem(ctx, npc, request) or offer_problem(ctx, request, npc.hours)
-        or goal_problem(ctx, npc, request)
+        or npc_aims_problem(ctx, npc, request)
     )
 
 
@@ -781,6 +812,7 @@ def npc_update(ctx, request):
         change_memory(ctx, npc, request, decision)
     if request.goal_kind is not None:
         change_goal(ctx, npc, request, decision)
+    change_dream_aim(ctx, npc, request, decision)
     if request.status is not None:
         change_status(ctx, npc, request, decision)
     if request.trade_kind is not None:

@@ -282,6 +282,47 @@ def test_check_hands_event_verdict_to_world(registry, cfg):
     assert "event:plague" in refs_of(run_check(bundle), "verdict")
 
 
+def test_npc_candidate_carries_dream_and_active_aims():
+    from ai_dm.state.relations import NpcAim
+    from ai_dm.state.world import NPC
+    from ai_dm.world_sim.candidates import make_candidate
+
+    npc = NPC(
+        id="a", name="a", means=["m"], dream="мечта",
+        aims=[NpcAim(text="x", since_s=0), NpcAim(text="y", since_s=0, status="done")],
+    )
+    cand = make_candidate("verdict", "npc", npc, "t", "trigger:t")
+    assert (cand.dream, cand.aims) == ("мечта", ["x"])
+
+
+def test_npc_candidate_without_dream_and_aims_has_empty_fields():
+    from ai_dm.state.world import NPC
+    from ai_dm.world_sim.candidates import make_candidate
+
+    cand = make_candidate("verdict", "npc", NPC(id="a", name="a", means=["m"]), "t", "trigger:t")
+    assert (cand.dream, cand.aims) == ("", [])
+
+
+def test_god_candidate_has_empty_dream_and_aims(registry, cfg):
+    from ai_dm.world_sim.candidates import make_candidate
+
+    god = next(iter(mini_bundle(registry, cfg).world.pantheon.values()))
+    cand = make_candidate("verdict", "god", god, "t", "trigger:t")
+    assert (cand.dream, cand.aims) == ("", [])
+
+
+def test_check_candidate_of_npc_owner_carries_dream_and_aims(registry, cfg):
+    from ai_dm.state.relations import NpcAim
+
+    bundle = mini_bundle(registry, cfg)
+    bundle.world.flags["grail_seen"] = True
+    aldric = bundle.world.npcs["aldric"]
+    aldric.dream = "мечта"
+    aldric.aims = [NpcAim(text="x", since_s=0)]
+    cand = candidate_of(run_check(bundle), "aldric", "steal_grail")
+    assert (cand.dream, cand.aims) == ("мечта", ["x"])
+
+
 def test_event_owner_ranks_last():
     from ai_dm.world_sim.candidates import OWNER_RANK
 

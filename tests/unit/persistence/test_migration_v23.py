@@ -89,8 +89,10 @@ def test_v23_fingerprint_file_exists():
     assert (SCHEMA_DIR / "save_v23.schema.json").is_file()
 
 
-def test_v23_fingerprint_equals_current_model():
-    assert load_schema(23) == json.loads(json.dumps(SaveBundle.model_json_schema()))
+def test_v23_fingerprint_is_history_without_delay_days():
+    # с v24 (Р3.1) отпечаток v23 -- история: текущая модель его уже не равна
+    assert "delay_days" not in load_schema(23)["$defs"]["Trigger"]["properties"]
+    assert load_schema(23) != json.loads(json.dumps(SaveBundle.model_json_schema()))
 
 
 def test_v23_scene_has_full_text_and_v22_has_not():

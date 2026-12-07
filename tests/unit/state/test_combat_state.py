@@ -253,7 +253,7 @@ def test_empty_session_still_has_no_combat():
 
 def test_current_chapter_is_typed_since_stage_3():
     chapter = {"id": "ch_1", "number": 1, "title": "", "started_at_s": 0, "scene_count": 0,
-               "closed_reason": None}
+               "closed_reason": None, "brief": None}
     session = SessionState(current_chapter=chapter)
     assert session.current_chapter.model_dump() == chapter
 
