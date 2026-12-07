@@ -4,7 +4,7 @@ from ai_dm.protocol.decision import Decision, Invalid
 from ai_dm.protocol.handlers.world import rejected
 from ai_dm.protocol.hints import allowed
 from ai_dm.rules.knowledge import remember_fact, shorten_text, spoils
-from ai_dm.rules.mood import end_mood, start_mood
+from ai_dm.rules.mood import ROMANCE, end_mood, start_mood
 from ai_dm.state.knowledge import KNOWLEDGE_TEXT_MAX, KnowledgeEntry
 
 # вид -> словарь мира, ключи которого -- ref (creature -- реестр монстров, situation -- слаг)
@@ -110,7 +110,7 @@ def scene_mood(ctx, request):
         return Invalid(code="no_scene", message="настроение ставится в сцене, а сцены сейчас нет")
     # номер хода, который сейчас идёт: commit даст его записи recent_turns
     if request.mood is None:
-        if scene.scene_mood and scene.closed_reason is None:
+        if scene.scene_mood == ROMANCE and scene.closed_reason is None:
             # снятая рассказчиком метка закрывает сцену: граница свернёт её ходы (решение 23)
             scene.closed_reason = "end_scene"
         end_mood(scene, ctx.turn_seq + 1)

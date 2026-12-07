@@ -45,6 +45,9 @@ class SoundController:
         # играющая тема, желаемая тема (при выключенном звуке копится для /music on)
         self.theme = None
         self.wanted = None
+        # входы в каждую тему за запуск и номер трека играющей темы (ротация, Му2)
+        self.entries = {}
+        self.track = 0
         self.last_switch_s = float("-inf")
         # причина тишины (нет библиотеки, нет устройства) или None
         self.reason = None
@@ -69,7 +72,10 @@ class SoundController:
                 self.apply(self.wanted)
 
     def apply(self, theme):
-        music, ambient = theme_files(self.audio.index, self.audio.folder, theme)
+        # каждый вход в тему -- следующий её трек по кругу
+        self.track = self.entries.get(theme, 0)
+        self.entries[theme] = self.track + 1
+        music, ambient = theme_files(self.audio.index, self.audio.folder, theme, self.track)
         fade_s = self.cfg.crossfade_s
         self.player.set_layer("music", music, fade_s)
         self.player.set_layer("ambient", ambient if self.ambient else None, fade_s)
@@ -101,7 +107,7 @@ class SoundController:
     def set_ambient(self, on):
         self.ambient = on
         if self.enabled:
-            ambient = theme_files(self.audio.index, self.audio.folder, self.theme)[1]
+            ambient = theme_files(self.audio.index, self.audio.folder, self.theme, self.track)[1]
             self.player.set_layer("ambient", ambient if on else None, self.cfg.crossfade_s)
 
     def set_volume(self, volume):
@@ -116,7 +122,9 @@ class SoundController:
         ambient = "вкл" if self.ambient else "выкл"
         lines.append(f"Звук: {state}, громкость {self.volume}, эмбиент: {ambient}")
         if self.theme is not None:
-            music, ambient_file = theme_files(self.audio.index, self.audio.folder, self.theme)
+            music, ambient_file = theme_files(
+                self.audio.index, self.audio.folder, self.theme, self.track
+            )
             files = (music, ambient_file if self.ambient else None)
             names = [path.name for path in files if path is not None]
             lines.append(f"Тема: {self.theme}" + (f" ({' + '.join(names)})" if names else ""))

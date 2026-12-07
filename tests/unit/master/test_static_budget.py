@@ -97,7 +97,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # (замер 29506: rules 15188, tools 14318; 29430 -> 29540).
 # ПК П4: абзац о ходе-беседе в «Стиле повествования» -- 300–700 знаков и флаг full_text
 # (замер 29635: rules 15317, tools 14318; 29540 -> 29670).
-STATIC_MAX = 29670
+# Му2: метки scene_mood sea/sorrow/feast -- значения enum и строка правила
+# (замер 29716; 29670 -> 29750).
+STATIC_MAX = 29750
 
 MODES = sorted(MODE_TOOLS)
 

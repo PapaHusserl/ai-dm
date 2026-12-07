@@ -229,3 +229,55 @@ def test_scene_mood_defaults_to_empty():
     from ai_dm.audio.select import SoundState
 
     assert SoundState(None, (), False, "", "").scene_mood == ""
+
+
+# Му2: смерть > бой > метка сцены > вылазка > локация > тон
+
+def mu2_index():
+    themes = {
+        **{k: {"music": f"{k}.ogg"} for k in ("death", "tension", "sea", "feast")},
+    }
+    from audio_kit import index_dict
+
+    return index(themes={**index_dict()["themes"], **themes})
+
+
+def test_death_wins_over_combat():
+    assert pick_theme(mu2_index(), state(hero_dead=True, in_combat=True)) == "death"
+
+
+def test_death_without_theme_falls_back_to_combat():
+    assert pick_theme(index(), state(hero_dead=True, in_combat=True)) == "combat"
+
+
+def test_combat_wins_over_sneaking():
+    assert pick_theme(mu2_index(), state(sneaking=True, in_combat=True)) == "combat"
+
+
+def test_sneaking_gives_tension_over_location_and_tags():
+    st = state(sneaking=True, location_id="vault", tags=("таверна",))
+    assert pick_theme(mu2_index(), st) == "tension"
+
+
+def test_scene_mood_wins_over_sneaking():
+    assert pick_theme(mu2_index(), state(sneaking=True, scene_mood="feast")) == "feast"
+
+
+def test_sneaking_without_theme_falls_back_to_location():
+    assert pick_theme(index(), state(sneaking=True, location_id="vault")) == "dungeon"
+
+
+def test_sea_label_wins_over_tags():
+    assert pick_theme(mu2_index(), state(scene_mood="sea", tags=("таверна",))) == "sea"
+
+
+def test_alive_hero_not_sneaking_gets_default():
+    assert pick_theme(mu2_index(), state()) == "explore"
+
+
+def test_real_index_sea_tags_point_to_sea():
+    from ai_dm.audio.catalog import load_audio
+
+    tags = load_audio().index.location_tags
+    for tag in ("море", "корабль", "палуба", "побережье", "гавань", "залив", "остров"):
+        assert tags[tag] == "sea", tag

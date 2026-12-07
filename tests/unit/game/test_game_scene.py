@@ -803,3 +803,13 @@ def test_unchanged_npcs_mid_scene_keep_mood_and_remember_them(registry, cfg, tmp
     rig, _ = play(registry, cfg, tmp_path, [text_step("Тихо.")], bundle=bundle)
     scene = rig.runner.bundle.session.current_scene
     assert (scene.scene_mood, scene.mood_npcs, scene.mood_to_seq) == ("romance", ["grakh"], None)
+
+
+# Му2: перенос метки не romance -- без отрезка интим-сцены (mood_from_seq не ставится)
+
+def test_start_scene_carries_sea_without_romance_span(registry):
+    from ai_dm.game.scene import start_scene
+
+    bundle = moody(registry, mood="sea")
+    scene = start_scene(bundle, npcs_before={"grakh"})
+    assert (scene.scene_mood, scene.mood_from_seq) == ("sea", None)

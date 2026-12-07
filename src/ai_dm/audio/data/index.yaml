@@ -2,14 +2,20 @@
 themes:
   combat: {music: combat.ogg}
   tavern: {music: tavern.ogg, ambient: crowd.ogg}
-  town: {music: town.ogg, ambient: street.ogg}
-  nature: {music: nature.ogg, ambient: wind_birds.ogg}
-  dungeon: {music: dungeon.ogg, ambient: drips.ogg}
+  town: {music: [town.ogg, town_2.ogg], ambient: street.ogg}
+  nature: {music: [nature.ogg, nature_2.ogg], ambient: wind_birds.ogg}
+  dungeon: {music: [dungeon.ogg, dungeon_2.ogg], ambient: drips.ogg}
   dark: {music: dark.ogg, ambient: night.ogg}
-  explore: {music: explore.ogg, ambient: wind_birds.ogg}
+  explore: {music: [explore.ogg, explore_2.ogg, explore_3.ogg, explore_4.ogg], ambient: wind_birds.ogg}
   wilds: {music: wilds.ogg, ambient: night.ogg}
   romance: {music: romance.ogg}
   romance_sensual: {music: romance_sensual.ogg}
+  # Му2: море (теги и метка sea), вылазка (герой скрыт или место враждебно), грусть, праздник, смерть героя
+  sea: {music: [sea.ogg, sea_2.ogg, sea_3.ogg]}
+  tension: {music: [tension.ogg, tension_2.ogg]}
+  sorrow: {music: [sorrow.ogg, sorrow_2.ogg]}
+  feast: {music: [feast.ogg, feast_2.ogg]}
+  death: {music: death.ogg}
 # id локации -> тема (точные ссылки)
 locations: {}
 # тег локации -> тема (порядок тегов локации -- приоритет)
@@ -24,6 +30,13 @@ location_tags:
   гильдия: town
   храм: town
   порт: town
+  море: sea
+  корабль: sea
+  палуба: sea
+  побережье: sea
+  гавань: sea
+  залив: sea
+  остров: sea
   равнина: nature
   горы: nature
   предгорья: nature

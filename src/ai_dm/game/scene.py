@@ -1,6 +1,6 @@
 from ai_dm.rules.creatures import purge_expired
 from ai_dm.rules.healing import expire_max_hp
-from ai_dm.rules.mood import end_mood
+from ai_dm.rules.mood import ROMANCE, end_mood
 from ai_dm.rules.spellcasting import expire_concentration
 from ai_dm.rules.time_ops import ensure_min_advance
 from ai_dm.state.scene import SceneState
@@ -48,7 +48,8 @@ def start_scene(bundle, npcs_before=None) -> SceneState:
     if mood_carries(bundle, old, npcs_before):
         scene.scene_mood = old.scene_mood
         scene.mood_npcs = old.mood_npcs
-        scene.mood_from_seq = bundle.session.turn_seq + 1
+        if scene.scene_mood == ROMANCE:
+            scene.mood_from_seq = bundle.session.turn_seq + 1
     elif old is not None:
         # метка не перенесена: у старой сцены она кончилась последним ходом (для П3б)
         end_mood(old, bundle.session.turn_seq)

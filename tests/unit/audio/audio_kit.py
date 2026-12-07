@@ -45,7 +45,8 @@ def file_names(data=None):
     data = index_dict() if data is None else data
     names = set()
     for theme in data["themes"].values():
-        names.add(theme["music"])
+        music = theme["music"]
+        names.update([music] if isinstance(music, str) else music)
         if theme.get("ambient"):
             names.add(theme["ambient"])
     return sorted(names)

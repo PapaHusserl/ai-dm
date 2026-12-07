@@ -9,9 +9,12 @@ AUDIO_DIR = Path(__file__).parent / "data"
 
 class Theme(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    # имена файлов в папке данных; пустое имя -- слоя нет
-    music: str
+    # имена файлов в папке данных; пустое имя -- слоя нет; список музыки -- треки по кругу (Му2)
+    music: str | list[str]
     ambient: str = ""
+
+    def tracks(self) -> list[str]:
+        return [self.music] if isinstance(self.music, str) else list(self.music)
 
 
 class ToneThemes(BaseModel):
@@ -57,13 +60,16 @@ def theme_for_tags(index, tags):
     return None
 
 
-def theme_files(index, folder, theme):
-    # (музыка, эмбиент): путь или None, если темы нет или файла нет в папке
+def theme_files(index, folder, theme, track=0):
+    # (музыка, эмбиент): путь или None, если темы нет или файла нет в папке;
+    # track -- номер входа в тему, трек музыки по кругу
     entry = index.themes.get(theme)
     if entry is None:
         return None, None
+    tracks = entry.tracks()
+    music = tracks[track % len(tracks)] if tracks else ""
     paths = []
-    for name in (entry.music, entry.ambient):
+    for name in (music, entry.ambient):
         path = folder / name
         paths.append(path if name and path.is_file() else None)
     return paths[0], paths[1]

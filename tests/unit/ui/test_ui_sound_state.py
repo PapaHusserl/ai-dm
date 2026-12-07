@@ -28,8 +28,11 @@ def make_app(world, combat=None, scene=None):
 
 @pytest.fixture
 def hero_at(monkeypatch):
-    def put(location_id):
-        hero = SimpleNamespace(location_id=location_id)
+    def put(location_id, status="active", conditions=()):
+        hero = SimpleNamespace(
+            location_id=location_id, status=status,
+            creature=SimpleNamespace(conditions=list(conditions)),
+        )
 
         def hero_of(bundle):
             assert hasattr(bundle, "world")
@@ -151,3 +154,66 @@ def test_state_scene_mood_empty_when_scene_has_none(hero_at):
     scene = SimpleNamespace(scene_mood="")
     state = screen.sound_state(make_app(world_of(place("cellar")), scene=scene))
     assert state.scene_mood == ""
+
+
+# Му2: смерть героя и вылазка (герой скрыт или место враждебно)
+
+def hostile(id, parent=None):
+    loc = place(id, parent)
+    loc.hostile = True
+    return loc
+
+
+def hidden_mark(id="invisible", source="hidden"):
+    return SimpleNamespace(id=id, source=source)
+
+
+def test_state_dead_hero(hero_at):
+    hero_at("cellar", status="dead")
+    assert screen.sound_state(make_app(world_of(place("cellar")))).hero_dead is True
+
+
+def test_state_alive_hero_is_not_dead(hero_at):
+    hero_at("cellar")
+    assert screen.sound_state(make_app(world_of(place("cellar")))).hero_dead is False
+
+
+def test_state_hidden_hero_is_sneaking(hero_at):
+    hero_at("cellar", conditions=[hidden_mark()])
+    assert screen.sound_state(make_app(world_of(place("cellar")))).sneaking is True
+
+
+def test_state_invisible_by_spell_is_not_sneaking(hero_at):
+    hero_at("cellar", conditions=[hidden_mark(source="spell")])
+    assert screen.sound_state(make_app(world_of(place("cellar")))).sneaking is False
+
+
+def test_state_other_condition_from_hidden_is_not_sneaking(hero_at):
+    hero_at("cellar", conditions=[hidden_mark(id="prone")])
+    assert screen.sound_state(make_app(world_of(place("cellar")))).sneaking is False
+
+
+def test_state_hostile_location_is_sneaking(hero_at):
+    hero_at("lair")
+    assert screen.sound_state(make_app(world_of(hostile("lair")))).sneaking is True
+
+
+def test_state_hostile_ancestor_is_sneaking(hero_at):
+    hero_at("hall")
+    world = world_of(hostile("keep"), place("mid", "keep"), place("hall", "mid"))
+    assert screen.sound_state(make_app(world)).sneaking is True
+
+
+def test_state_peaceful_chain_is_not_sneaking(hero_at):
+    hero_at("hall")
+    world = world_of(place("keep"), place("hall", "keep"))
+    assert screen.sound_state(make_app(world)).sneaking is False
+
+
+def test_hostile_chain_cycle_does_not_loop():
+    first, second = place("a", "b"), place("b", "a")
+    assert screen.hostile_chain(world_of(first, second), first) is False
+
+
+def test_hostile_chain_unknown_location_is_false():
+    assert screen.hostile_chain(world_of(), None) is False

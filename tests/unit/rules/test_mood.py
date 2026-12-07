@@ -133,3 +133,56 @@ def test_mood_broken_does_not_change_scene():
     before = s.model_dump()
     mood_broken(s, set(), True)
     assert s.model_dump() == before
+
+
+# Му2: метки музыки sea/sorrow/feast -- без отрезка romance
+# (fold_mood и закрытие сцены -- только romance)
+
+def test_start_other_mood_sets_label_without_romance_span():
+    s = scene()
+    start_mood(s, "sea", 4)
+    assert (s.scene_mood, s.mood_from_seq, s.mood_to_seq) == ("sea", None, None)
+
+
+def test_start_other_mood_resets_npcs_when_label_was_empty():
+    s = scene(mood_npcs=["a"])
+    start_mood(s, "feast", 4)
+    assert s.mood_npcs is None
+
+
+def test_switch_mood_keeps_npcs():
+    s = scene()
+    start_mood(s, "sea", 4)
+    s.mood_npcs = ["a"]
+    start_mood(s, "sorrow", 6)
+    assert (s.scene_mood, s.mood_npcs) == ("sorrow", ["a"])
+
+
+def test_other_mood_after_romance_ends_romance_span():
+    s = scene()
+    start_mood(s, "romance", 4)
+    start_mood(s, "feast", 7)
+    assert (s.scene_mood, s.mood_from_seq, s.mood_to_seq) == ("feast", 4, 7)
+
+
+def test_end_other_mood_keeps_closed_romance_span():
+    s = scene()
+    start_mood(s, "romance", 4)
+    end_mood(s, 6)
+    start_mood(s, "sea", 8)
+    end_mood(s, 12)
+    assert (s.scene_mood, s.mood_from_seq, s.mood_to_seq) == ("", 4, 6)
+
+
+def test_end_other_mood_without_romance_leaves_span_empty():
+    s = scene()
+    start_mood(s, "sorrow", 3)
+    end_mood(s, 5)
+    assert (s.scene_mood, s.mood_from_seq, s.mood_to_seq) == ("", None, None)
+
+
+def test_romance_after_other_mood_starts_span():
+    s = scene()
+    start_mood(s, "sea", 2)
+    start_mood(s, "romance", 5)
+    assert (s.scene_mood, s.mood_from_seq, s.mood_to_seq) == ("romance", 5, None)

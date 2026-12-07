@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from ai_dm.audio.catalog import AUDIO_DIR, AudioIndex, load_audio, theme_files, theme_for_tags
 
 THEMES = ["combat", "tavern", "town", "nature", "dungeon", "dark", "explore", "romance",
-          "wilds", "romance_sensual"]
+          "wilds", "romance_sensual", "sea", "tension", "sorrow", "feast", "death"]
 
 
 def real():
@@ -16,7 +16,7 @@ def real():
 
 # сторож данных пакета
 
-def test_package_index_has_the_ten_themes():
+def test_package_index_has_the_fifteen_themes():
     assert sorted(real().index.themes) == sorted(THEMES)
 
 
@@ -158,3 +158,48 @@ def test_real_variants_point_to_existing_themes():
     assert set(tone.horror_variants) | set(tone.horror_variants.values()) <= themes
     for variants in tone.romance_variants.values():
         assert set(variants) | set(variants.values()) <= themes
+
+
+# Му2: несколько треков темы -- по кругу по номеру входа
+
+def rotating(tmp_path):
+    data = index_dict()
+    data["themes"]["explore"] = {"music": ["e1.ogg", "e2.ogg", "e3.ogg"], "ambient": "wind.ogg"}
+    folder = audio_dir(tmp_path, files=["e1.ogg", "e2.ogg", "e3.ogg", "wind.ogg"], data=data)
+    return load_audio(folder)
+
+
+def test_theme_tracks_of_string_is_one_item():
+    assert index().themes["tavern"].tracks() == ["tavern.ogg"]
+
+
+def test_theme_tracks_of_list_keeps_order():
+    idx = index(themes={"x": {"music": ["a.ogg", "b.ogg"]}})
+    assert idx.themes["x"].tracks() == ["a.ogg", "b.ogg"]
+
+
+@pytest.mark.parametrize(
+    ("track", "name"),
+    [(0, "e1.ogg"), (1, "e2.ogg"), (2, "e3.ogg"), (3, "e1.ogg"), (7, "e2.ogg")],
+)
+def test_theme_files_picks_track_by_number_in_a_circle(tmp_path, track, name):
+    data = rotating(tmp_path)
+    music, ambient = theme_files(data.index, data.folder, "explore", track)
+    assert (music.name, ambient.name) == (name, "wind.ogg")
+
+
+def test_theme_files_default_track_is_first(tmp_path):
+    data = rotating(tmp_path)
+    assert theme_files(data.index, data.folder, "explore")[0].name == "e1.ogg"
+
+
+def test_theme_files_single_track_ignores_number(tmp_path):
+    data = audio(tmp_path)
+    assert theme_files(data.index, data.folder, "tavern", 5)[0].name == "tavern.ogg"
+
+
+def test_theme_files_empty_list_gives_no_music(tmp_path):
+    data = index_dict()
+    data["themes"]["explore"] = {"music": []}
+    loaded = load_audio(audio_dir(tmp_path, files=[], data=data))
+    assert theme_files(loaded.index, loaded.folder, "explore", 2) == (None, None)

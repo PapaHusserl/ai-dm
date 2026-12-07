@@ -384,9 +384,10 @@ def test_knowledge_note_kind_and_source_enums():
     assert props["source"]["enum"] == ["seen", "told", "rumor", "read", "deduced"]
 
 
-def test_scene_mood_enum_is_romance_or_none():
+def test_scene_mood_enum_is_romance_sea_sorrow_feast_or_none():
+    # Му2: метки музыки sea, sorrow, feast
     props = tool_defs(["scene_mood"])[0]["input_schema"]["properties"]
-    assert props["mood"]["enum"] == ["romance", "none"]
+    assert props["mood"]["enum"] == ["romance", "sea", "sorrow", "feast", "none"]
 
 
 def test_knowledge_note_from_ref_neutral_is_empty():

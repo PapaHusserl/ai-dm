@@ -11,7 +11,7 @@ LICENSES = ("CC0", "CC BY")
 
 
 def music_files():
-    return sorted({t.music for t in load_audio().index.themes.values() if t.music})
+    return sorted({n for t in load_audio().index.themes.values() for n in t.tracks() if n})
 
 
 def ambient_files():
@@ -48,8 +48,9 @@ def test_every_theme_music_is_set():
         assert theme.music, name
 
 
-def test_total_size_of_ogg_files_is_at_most_40_mib():
-    assert sum((AUDIO_DIR / n).stat().st_size for n in ogg_files()) <= 40 * MIB
+def test_total_size_of_ogg_files_is_at_most_80_mib():
+    # Му2, решение 6: 40 -> 80 МБ под 16 новых треков
+    assert sum((AUDIO_DIR / n).stat().st_size for n in ogg_files()) <= 80 * MIB
 
 
 @pytest.mark.parametrize("name", ogg_files())

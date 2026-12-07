@@ -29,4 +29,32 @@
 Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, <http://creativecommons.org/licenses/by/4.0/>:
 
 - "Clash Defiant", "Midnight Tale", "Village Consort", "Ascending the Vale", "Rites", "Unseen Horrors", "Skye Cuillin",
-  "Reawakening", "Mystery Sax" — Kevin MacLeod (incompetech.com).
+  "Reawakening", "Mystery Sax", "Lord of the Land", "Hidden Past", "Heavy Heart", "Night Vigil", "Master of the Feast",
+  "Minstrel Guild", "Love Song", "Celtic Impulse", "Errigal", "Achaidh Cheide", "Long Road Ahead",
+  "Pippin the Hunchback", "Crypto" — Kevin MacLeod (incompetech.com).
+
+## Му2 (2026-12-07)
+
+Перекодированы встроенным кодером ffmpeg `vorbis` (≈95 кбит/с), 44,1 кГц стерео; длиннее 3:00 — обрезаны до 3:00
+(решение Влада 6 plan-mu2.md).
+
+| Файл | Тема | Автор | Название | Лицензия | Страница источника | Дата проверки | Правки |
+|---|---|---|---|---|---|---|---|
+| sea.ogg | sea | Thimras | A Sailor's Chant | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | <https://opengameart.org/content/a-sailors-chant> | 2026-12-07 | перекодирован |
+| sea_2.ogg | sea | Leonardo Paz (leohpaz) | Exploring the Ocean (Ocean music pack) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://opengameart.org/content/ocean-music-pack> | 2026-12-07 | перекодирован из WAV |
+| sea_3.ogg | sea | Bobjt | 7 Seas Under the Moon | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | <https://opengameart.org/content/7-seas-under-the-moon> | 2026-12-07 | перекодирован |
+| tension.ogg | tension | Kevin MacLeod | Lord of the Land | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400022> | 2026-12-07 | перекодирован; обрезан до 3:00 (из 3:06), затухание 3 с на хвосте |
+| tension_2.ogg | tension | Kevin MacLeod | Hidden Past | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600030> | 2026-12-07 | перекодирован; обрезан до 3:00 (из 3:12), затухание 3 с на хвосте |
+| sorrow.ogg | sorrow | Kevin MacLeod | Heavy Heart | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600002> | 2026-12-07 | перекодирован; обрезан до 3:00 (из 4:57), затухание 3 с на хвосте |
+| sorrow_2.ogg | sorrow | Kevin MacLeod | Night Vigil | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900047> | 2026-12-07 | перекодирован; обрезан до 3:00 (из 4:48), затухание 3 с на хвосте |
+| feast.ogg | feast | Kevin MacLeod | Master of the Feast | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400019> | 2026-12-07 | перекодирован; обрезан до 3:00 (из 3:48), затухание 3 с на хвосте |
+| feast_2.ogg | feast | Kevin MacLeod | Minstrel Guild | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098> | 2026-12-07 | перекодирован |
+| death.ogg | death | Kevin MacLeod | Love Song | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100170> | 2026-12-07 | перекодирован |
+| explore_2.ogg | explore | Kevin MacLeod | Celtic Impulse | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100297> | 2026-12-07 | перекодирован |
+| explore_3.ogg | explore | Kevin MacLeod | Errigal | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100239> | 2026-12-07 | перекодирован |
+| explore_4.ogg | explore | Kevin MacLeod | Achaidh Cheide | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100340> | 2026-12-07 | перекодирован |
+| nature_2.ogg | nature | Kevin MacLeod | Long Road Ahead | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100588> | 2026-12-07 | перекодирован |
+| town_2.ogg | town | Kevin MacLeod | Pippin the Hunchback | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400005> | 2026-12-07 | перекодирован; обрезан до 3:00 (из 3:13), затухание 3 с на хвосте |
+| dungeon_2.ogg | dungeon | Kevin MacLeod | Crypto | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600013> | 2026-12-07 | перекодирован; обрезан до 3:00 (из 3:24), затухание 3 с на хвосте |
+
+"Exploring the Ocean" — Leonardo Paz (leohpaz), <https://opengameart.org/content/ocean-music-pack>, CC BY 4.0.

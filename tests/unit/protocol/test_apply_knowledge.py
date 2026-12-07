@@ -669,3 +669,28 @@ def test_scene_mood_logs_are_exact(registry, cfg):
     ctx = knowledge_ctx(registry, cfg)
     assert apply(ctx, mood("romance")).log == ["Настроение сцены: romance"]
     assert apply(ctx, mood("none")).log == ["Настроение сцены снято"]
+
+
+# Му2: метки музыки sea/sorrow/feast
+
+@pytest.mark.parametrize("value", ["sea", "sorrow", "feast"])
+def test_scene_mood_music_labels_are_accepted(registry, cfg, value):
+    ctx = knowledge_ctx(registry, cfg)
+    d = apply(ctx, mood(value))
+    assert d.status == "accepted"
+    assert d.log == [f"Настроение сцены: {value}"]
+    assert ctx.scene.scene_mood == value
+
+
+def test_scene_mood_none_after_sea_does_not_close_scene(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    apply(ctx, mood("sea"))
+    apply(ctx, mood("none"))
+    assert (ctx.scene.scene_mood, ctx.scene.closed_reason) == ("", None)
+
+
+def test_scene_mood_sea_does_not_record_romance_span(registry, cfg):
+    ctx = knowledge_ctx(registry, cfg)
+    ctx.bundle.session.turn_seq = 4
+    apply(ctx, mood("sea"))
+    assert ctx.scene.mood_from_seq is None

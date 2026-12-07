@@ -788,11 +788,11 @@ class KnowledgeNote(Request):
 
 
 class SceneMood(Request):
-    """Настроение текущей сцены для музыки: romance по сюжету или none, чтобы снять."""
+    """Настроение текущей сцены для музыки по сюжету или none, чтобы снять."""
 
     type: Literal["scene_mood"]
-    mood: Literal["romance", "none"] = Field(
-        description="romance = романтическая сцена; none = снять."
+    mood: Literal["romance", "sea", "sorrow", "feast", "none"] = Field(
+        description="romance = романтика; sea = море; sorrow = горе; feast = пир; none = снять."
     )
     NEUTRAL: ClassVar[dict] = {"mood": "none"}
 

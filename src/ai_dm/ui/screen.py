@@ -137,7 +137,8 @@ def sound_state(app):
     # что нужно pick_theme: локация героя с тегами предков, идёт ли бой, оси тона мира,
     # настроение текущей сцены
     world = app.bundle.world
-    location = world.locations.get(hero_of(app.bundle).location_id)
+    hero = hero_of(app.bundle)
+    location = world.locations.get(hero.location_id)
     scene = app.bundle.session.current_scene
     return SoundState(
         None if location is None else location.id,
@@ -146,7 +147,25 @@ def sound_state(app):
         world.tone.horror,
         world.tone.romance,
         "" if scene is None else scene.scene_mood,
+        hero.status == "dead",
+        hero_hidden(hero) or hostile_chain(world, location),
     )
+
+
+def hero_hidden(hero):
+    # герой спрятался (Скрытность): невидим с источником hidden
+    return any(c.id == "invisible" and c.source == "hidden" for c in hero.creature.conditions)
+
+
+def hostile_chain(world, location):
+    # локация героя или её предок враждебна (Му2: тема вылазки)
+    seen = set()
+    while location is not None and location.id not in seen:
+        if location.hostile:
+            return True
+        seen.add(location.id)
+        location = world.locations.get(location.parent_id)
+    return False
 
 
 def note_block(text):
