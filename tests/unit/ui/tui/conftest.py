@@ -139,6 +139,14 @@ class Tui:
             await pilot.pause()
         await pilot.pause()
 
+    async def focus_after_modal_esc(self, app, pilot, command):
+        # команда открывает окно; фокус основного экрана потерян; после Esc поле ввода в фокусе
+        await self.submit(app, pilot, command)
+        app.screen_stack[0].set_focus(None)
+        await pilot.press("escape")
+        await pilot.pause()
+        return app.query_one("#input").has_focus
+
     def session_cost(self, app):
         match = STATUS_COST.search(self.text_of(app.query_one("#status")))
         return float(match.group(1))

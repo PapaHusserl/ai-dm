@@ -415,6 +415,16 @@ def test_tabs_of_protocol_hero_start_with_worn(registry, tmp_path):
 
 # окно
 
+def test_inv_window_has_title(registry, tmp_path, tui):
+    app, _ = inv_app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await open_inv(tui, app, pilot)
+        return app.screen.query_one("#modal").border_title
+
+    assert run(app, steps) == strings.MODAL_TITLES["/inv"]
+
+
 def test_inv_opens_window_with_numbered_items(registry, tmp_path, tui):
     app, game = inv_app(registry, tmp_path)
 

@@ -1024,6 +1024,91 @@ def test_info_command_opens_modal_with_reply_and_esc_closes_it(registry, tmp_pat
     assert focus is True
 
 
+@pytest.mark.parametrize("command", ["/cost", "/sheet"])
+def test_modal_close_returns_focus_to_input_even_if_it_was_lost(registry, tmp_path, tui, command):
+    app, _ = tui.app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        return await tui.focus_after_modal_esc(app, pilot, command)
+
+    assert run(app, steps) is True
+
+
+def test_cost_modal_has_title(registry, tmp_path, tui):
+    app, _ = tui.app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await tui.submit(app, pilot, "/cost")
+        return app.screen.query_one("#modal").border_title
+
+    assert run(app, steps) == "Расход"
+
+
+def test_status_bar_is_not_busy_after_turn(registry, tmp_path, tui):
+    app, _ = tui.app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        await tui.submit(app, pilot)
+        return app.query_one("#status").busy
+
+    assert run(app, steps) is False
+
+
+def test_finish_turn_with_empty_line_does_not_fail(registry, tmp_path, tui):
+    from ai_dm.ui.session import Step
+
+    app, _ = tui.app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        app.finish_turn(Step([]), "")
+        return (
+            len(app.screen_stack), app.query_one("#input").disabled, app.query_one("#status").busy
+        )
+
+    assert run(app, steps) == (1, False, False)
+
+
+def test_finish_turn_keeps_raw_block_of_modal_command_out_of_feed(registry, tmp_path, tui):
+    from ai_dm.ui.screen import Block, note_block
+    from ai_dm.ui.session import Step
+
+    app, _ = tui.app(registry, tmp_path)
+    step = Step([note_block("Заголовок окна"), Block("raw", items=("СЫРАЯ-СТРОКА",))])
+
+    async def steps(app, pilot):
+        app.finish_turn(step, "/sheet")
+        await pilot.pause()
+        return feed(tui, app), tui.flat(tui.visible_text(app))
+
+    lines, shown = run(app, steps)
+    assert "СЫРАЯ-СТРОКА" not in lines
+    assert "СЫРАЯ-СТРОКА" in shown
+
+
+@pytest.mark.parametrize(
+    ("with_menu", "expected"), [(True, True), (False, False)], ids=["menu", "refused"]
+)
+def test_finish_turn_inv_refresh_depends_on_turn_menu(
+    registry, tmp_path, tui, monkeypatch, with_menu, expected
+):
+    # узкая проверка: боевое меню настоящего боя здесь не собрать, смотрим флаг refresh у show_step
+    from ai_dm.ui.screen import Block, note_block
+    from ai_dm.ui.session import Step
+
+    app, _ = tui.app(registry, tmp_path)
+    seen = []
+    monkeypatch.setattr(app, "is_game_line", lambda line: True)
+    monkeypatch.setattr(app, "show_step", lambda step, refresh: seen.append(refresh))
+    blocks = [Block("turn_menu", items=(), args=())] if with_menu else [note_block("Отказ")]
+
+    async def steps(app, pilot):
+        seen.clear()  # старт приложения тоже зовёт show_step
+        app.finish_turn(Step(blocks), "/inv меч")
+
+    run(app, steps)
+    assert seen == [expected]
+
+
 def test_help_goes_to_the_feed_without_modal(registry, tmp_path, tui):
     app, _ = tui.app(registry, tmp_path)
 

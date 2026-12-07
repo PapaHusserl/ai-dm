@@ -104,6 +104,25 @@ def test_lore_modal_has_title(registry, tmp_path, tui):
     assert run(app, steps) == "Журнал знаний"
 
 
+def test_lore_close_returns_focus_to_input_even_if_it_was_lost(registry, tmp_path, tui):
+    app, game = tui.app(registry, tmp_path)
+    fill(game)
+
+    async def steps(app, pilot):
+        return await tui.focus_after_modal_esc(app, pilot, "/lore")
+
+    assert run(app, steps) is True
+
+
+def test_lore_empty_close_returns_focus_to_input_even_if_it_was_lost(registry, tmp_path, tui):
+    app, _ = tui.app(registry, tmp_path)
+
+    async def steps(app, pilot):
+        return await tui.focus_after_modal_esc(app, pilot, "/lore")
+
+    assert run(app, steps) is True
+
+
 # содержимое
 
 def test_list_has_disabled_kind_headers_and_entities(registry, tmp_path, tui):
