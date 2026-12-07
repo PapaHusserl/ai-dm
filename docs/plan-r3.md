@@ -175,6 +175,43 @@
      финал — разрешение желания; у каждой помехи — свой интерес и причина (BACKLOG 315); бриф — ориентир,
      герой свободен.
    - Миграции нет. Готово: на `ScriptedAdapter` — сезон открывается, бриф пишется, мягкий сбой не валит вызов.
+   - Критерии и тестовые сценарии Р3.4:
+     1. `DirectorPromptBuilder(app_cfg, model=None)`: модель и `max_tokens`/`effort` — из `roles.narrator`
+        (решение 4); `build(ctx, "", "direct_episode")` даёт `ChatRequest` с ровно тремя инструментами режима,
+        `system[0]` — `director_rules.md`, `system[1]` — мир (id, тон), оба в кэше; вход — `messages[0]`.
+     2. Вход режиссёра (`episode_data`): `game_summary`; закрытая глава (номер, название, `closed_reason`,
+        выжимка главы и выжимки её сцен); сезон целиком или `null`; прошлый бриф или `null`;
+        `respite_due`; `episodes_min`/`episodes_max`/`guns_max` из `[season]`; дата мира; имя героя.
+     3. «Поводы поворота» — записи хроники с `at_s ≥ started_at_s` закрытой главы (вид и текст), не больше 20
+        последних; без записей — пустой список.
+     4. Кандидаты в главные НПС — именованные, живые, не ушедшие: id, имя, `dream`, `motive`, активные `aims`,
+        отношение к герою, `known_to_player`; знакомые герою — первыми; не больше 12; пустые поля не выводятся.
+        Только когда сезона нет или он разрешён (`outcome` задан); иначе — главный НПС сезона отдельным полем.
+     5. `DirectorSession.run_episode(bundle, registry, cfg, run_id)` — `MasterSession` в режиме
+        `direct_episode`, результат — `TurnContext` с `season_plan`/`episode_review`/`season_after`/
+        `episode_brief`; сейв не меняется (рабочая копия та же до и после).
+     6. `try_episode`: мягкий сбой (`soft_failure`) или ответ без `episode_brief` → `(None, True)`;
+        жёсткий сбой — пробрасывается. Запасной сессии нет (модель уже рассказчика).
+     7. `director_rules.md`: форма серии (ввод — развитие — поворот — развязка), поворот — контраст или
+        открытие, нити A/B, передышка по `respite_due`, сезон за 6–10 серий, финал — разрешение желания
+        (достиг / отказался / изменилось), у помехи свой интерес (315), бриф — ориентир, главный — предпочтительно
+        знакомый герою; порядок запросов review → plan → brief. Текст правил не идёт в STATIC_MAX рассказчика.
+     8. На `ScriptedAdapter`: без сезона — plan + brief → сезон в `season_after`, бриф в `episode_brief`;
+        с сезоном — review + brief; review с `outcome` + plan + brief — новый сезон.
+     9. Ворота: тесты master, ruff, smells ≤ 200, `make dead` (новые функции без вызова до Р3.5 — в блок «Р3»
+        allowlist), mutmut по новым функциям.
+     - решено без вопроса: имя роли в журнале — `director`, конфиг — `roles.narrator` (своей роли в конфиге нет,
+       развилка 2 = а); пределы 20 поводов и 12 кандидатов — константы модуля.
+     - Ход Р3.4 (2026-12-07): код — `master/director.py` (`DirectorPromptBuilder`, `DirectorSession`,
+       настройки сессии словарём `OPTIONS` — иначе smells 201), `prompts/director_rules.md`. Тесты — kaban-doeba,
+       86 (test_director_prompt.py, test_director_session.py). master 2236 passed, ruff чист, smells 200,
+       `make dead` чист: в блоке «Р3» allowlist `respite_due` убран (читатель есть), добавлены `DirectorSession`,
+       `try_episode` (читатель Р3.5). mutmut 9 функций: выжили 47 — 31 убит новыми тестами, 16 эквивалентных
+       (`mode="json"` у моделей из str/int/list, `run_id` передаётся дважды, `user_input` читает только
+       рассказчик); повторный mutmut не гонялся. Критерий 7 «правила не в STATIC_MAX» — проверяется тем, что
+       `director_rules.md` не входит в сборку рассказчика (тест на STATIC_MAX не менялся).
+       Расход kaban-doeba: 84 тыс. токенов, 2,4 мин (тесты) + 72 тыс., 1,9 мин (мутанты).
+     - Коммит: Р3.4 — по «коммить» Влада.
 
 5. Режиссёр на границе главы — файлы: `src/ai_dm/game/boundary.py` (новая ступень после `close_chapter`, 261;
    образец мягкого сбоя — `call_world`, 147–156), `game/turn.py` (`new_director_session`, образец —

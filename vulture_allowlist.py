@@ -128,5 +128,6 @@ advance_by_category  # unused function (rules/time_ops.py)
 brief  # unused variable (state/session.py: ChapterState)
 delay_days  # unused variable (state/triggers.py: Trigger)
 progress  # unused variable (state/season.py) — читатель Р3.4
-respite_due  # unused function (rules/season.py) — читатель Р3.4/Р3.5
+DirectorSession  # unused class (master/director.py) — читатель Р3.5
+try_episode  # unused method (master/director.py) — читатель Р3.5
 wrap_up_scenes  # unused variable (config/settings.py: SeasonConfig) — читатель Р3.6
