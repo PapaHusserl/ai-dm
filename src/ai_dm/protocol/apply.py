@@ -8,6 +8,7 @@ from ai_dm.protocol.handlers import (
     pack,
     pending,
     resources,
+    season,
     services,
     summary,
     tension,
@@ -15,7 +16,7 @@ from ai_dm.protocol.handlers import (
     traps,
     world,
 )
-from ai_dm.protocol.requests import HERO_MODES, HIDDEN_TYPES, IMPORT_MODE
+from ai_dm.protocol.requests import DIRECTOR_MODE, HERO_MODES, HIDDEN_TYPES, IMPORT_MODE
 
 HANDLERS = {
     "skill_check": checks.skill_check,
@@ -89,6 +90,13 @@ SUMMARY_HANDLERS = {
     "game_summary": summary.game_summary,
 }
 
+# служебный набор режиссёра (Р3)
+DIRECTOR_HANDLERS = {
+    "episode_review": season.episode_review,
+    "season_plan": season.season_plan,
+    "episode_brief": season.episode_brief,
+}
+
 # служебный набор создания героя
 HERO_HANDLERS = {
     "hero_background": {"background_spec": hero.background_spec},
@@ -110,6 +118,8 @@ def apply(ctx, request):
         service = (SUMMARY_HANDLERS, "summarizer")
     elif ctx.mode == "world":
         service = (WORLD_HANDLERS, "world")
+    elif ctx.mode == DIRECTOR_MODE:
+        service = (DIRECTOR_HANDLERS, "режиссёра")
     if service is not None:
         handlers, label = service
         if name not in handlers:

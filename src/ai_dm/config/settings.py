@@ -245,6 +245,22 @@ class SceneConfig(BaseModel):
     max_per_chapter: int
 
 
+class SeasonConfig(BaseModel):
+    # сезон и серии (Р3, docs/plan-r3.md)
+    model_config = ConfigDict(extra="forbid")
+    episodes_min: int = Field(ge=1)
+    episodes_max: int = Field(ge=1)
+    respite_every: int = Field(ge=2)
+    guns_max: int = Field(ge=0)
+    wrap_up_scenes: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def check_range(self):
+        if self.episodes_min > self.episodes_max:
+            raise ValueError("season.episodes_min больше episodes_max")
+        return self
+
+
 class AttitudeTier(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
@@ -531,6 +547,7 @@ class RulesConfig(BaseModel):
     xp: XpConfig
     saves: SavesConfig
     scene: SceneConfig
+    season: SeasonConfig
     attitude: AttitudeConfig
     locations: LocationsConfig = LocationsConfig()
     npc_memory: NpcMemoryConfig = NpcMemoryConfig()

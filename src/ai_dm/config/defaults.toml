@@ -188,6 +188,13 @@ max_player_turns = 30
 max_time_jump_s = 3600
 max_per_chapter = 15
 
+[season]
+episodes_min = 6
+episodes_max = 10
+respite_every = 4
+guns_max = 5
+wrap_up_scenes = 2
+
 [attitude]
 step = 10
 per_scene = 30

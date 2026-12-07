@@ -998,6 +998,52 @@ class GameSummaryRequest(Request):
     summary: str = Field(description="Новый game_summary целиком, не пустой.")
 
 
+# служебные запросы режиссёра (режим direct_episode, Р3): сезон и серия
+class GunSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(description="Короткий id ружья, уникальный в сезоне.")
+    text: str = Field(description="Что заряжено: деталь, которая выстрелит позже.")
+
+
+class SeasonPlanRequest(Request):
+    """Открыть сезон: путь главного НПС к желанию. Только если сезона нет или он разрешён."""
+
+    type: Literal["season_plan"]
+    lead_npc_id: str = Field(description="id живого НПС -- главного в сезоне.")
+    desire: str = Field(description="Желание главного НПС, не пустое.")
+    obstacles: list[str] = Field(description="Помехи: у каждой свой интерес и причина.")
+    endings: list[str] = Field(description="2-4 финала: достиг / отказался / желание изменилось.")
+    guns: list[GunSpec] = Field(description="Ружья сезона; пусто = нет.")
+
+
+class EpisodeReviewRequest(Request):
+    """Разбор закрытой серии: сдвиг прогресса сезона, ружья, исход сезона."""
+
+    type: Literal["episode_review"]
+    progress_delta: int = Field(description="На сколько шагов серия сдвинула сезон: 0-2.")
+    fired_gun_ids: list[str] = Field(description="id выстреливших ружей; пусто = нет.")
+    dropped_gun_ids: list[str] = Field(description="id снятых ружей; пусто = нет.")
+    outcome: Literal["none", "achieved", "abandoned", "changed"] = Field(
+        description="Исход сезона; none -- сезон продолжается."
+    )
+    NEUTRAL: ClassVar[dict] = {"outcome": "none"}
+
+
+class EpisodeBriefRequest(Request):
+    """Бриф следующей серии: ориентир рассказчику, не рельсы."""
+
+    type: Literal["episode_brief"]
+    kind: Literal["story", "respite"] = Field(description="story -- обычная, respite -- передышка.")
+    hook: str = Field(description="Завязка.")
+    goal: str = Field(description="Цель серии, не пустая.")
+    done_when: str = Field(description="Условие завершения серии, не пустое.")
+    tone: str = Field(description="Тон серии.")
+    npc_ids: list[str] = Field(description="До трёх id НПС серии.")
+    a_thread: str = Field(description="Нить A: закрывается в этой серии.")
+    b_thread: str = Field(description="Нить B: двигает сезон; для story не пустая.")
+    gun_ids: list[str] = Field(description="id заряженных ружей, которые серия трогает.")
+
+
 # служебные запросы режимов hero_background и hero_sheet: создание героя
 class BackgroundFields(Request):
     name: str = Field(description="Название предыстории.")
@@ -1364,6 +1410,21 @@ SummaryRequest = Annotated[
 
 SUMMARY_ADAPTER = TypeAdapter(SummaryRequest)
 
+DIRECTOR_MODE = "direct_episode"
+
+DIRECTOR_MODELS = {
+    "season_plan": SeasonPlanRequest,
+    "episode_review": EpisodeReviewRequest,
+    "episode_brief": EpisodeBriefRequest,
+}
+
+DirectorRequest = Annotated[
+    SeasonPlanRequest | EpisodeReviewRequest | EpisodeBriefRequest,
+    Field(discriminator="type"),
+]
+
+DIRECTOR_ADAPTER = TypeAdapter(DirectorRequest)
+
 HERO_MODES = ("hero_background", "hero_sheet")
 
 HERO_ADAPTERS = {
@@ -1377,13 +1438,17 @@ IMPORT_MODE = "pack_import"
 IMPORT_ADAPTER = TypeAdapter(PackRequest)
 
 
+# режимы со своим набором запросов (служебные роли); прочие -- общий набор
+OWN_ADAPTERS = {
+    IMPORT_MODE: IMPORT_ADAPTER,
+    DIRECTOR_MODE: DIRECTOR_ADAPTER,
+    "world": WORLD_ADAPTER,
+    **HERO_ADAPTERS,
+}
+
+
 def parse_request(data: dict, mode: str = "explore"):
-    if mode == IMPORT_MODE:
-        return IMPORT_ADAPTER.validate_python(data)
-    if mode in HERO_MODES:
-        return HERO_ADAPTERS[mode].validate_python(data)
     if mode.startswith("summarize_"):
         return SUMMARY_ADAPTER.validate_python(data)
-    if mode == "world":
-        return WORLD_ADAPTER.validate_python(data)
-    return REQUEST_ADAPTER.validate_python(data)
+    adapter = OWN_ADAPTERS.get(mode, REQUEST_ADAPTER)
+    return adapter.validate_python(data)

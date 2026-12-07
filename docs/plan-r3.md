@@ -129,6 +129,38 @@
      существуют, не больше трёх; у брифа непустые цель и условие завершения; `gun_ids` — из сезона.
    - `[season]`: `episodes_min = 6`, `episodes_max = 10`, `respite_every = 4`, `guns_max = 5`, `wrap_up_scenes = 2`.
    - Миграции нет. Готово: тесты на каждую проверку и на каждую функцию правил.
+   - Критерии и тестовые сценарии Р3.3:
+     1. `[season]` в `defaults.toml` и `SeasonConfig` (extra=forbid); без раздела конфиг не грузится, как `[scene]`.
+     2. `season_plan` (lead_npc_id, desire, obstacles, endings, guns[{id,text}]) открывает сезон: `number =
+        season_seq + 1`, `season_seq` растёт, `started_at_s` = текущее время, `progress = episodes = 0`.
+        Отказы: сезон открыт и не разрешён; НПС нет или мёртв/ушёл; пустое желание; финалов не 2–4;
+        ружей больше `guns_max`; повтор id ружья.
+     3. `episode_review` (progress_delta 0..2, fired_gun_ids, dropped_gun_ids, outcome|None): `episodes += 1`,
+        `progress += delta`, ружья меняют состояние; `outcome` разрешает сезон. Отказы: нет открытого сезона;
+        id ружья не из сезона или не заряжено; `outcome` раньше `episodes_min` серий (кроме смерти/ухода
+        главного НПС); после `episodes_max` без `outcome` — отказ «разреши сезон».
+     4. `episode_brief` (поля `EpisodeBrief`): непустые `goal` и `done_when`; `npc_ids` существуют, ≤ 3;
+        `gun_ids` — из сезона и заряжены; `kind=respite` без `b_thread` допустим, `story` требует `b_thread`.
+     5. `respite_due(season, cfg)`: истина, если номер следующей серии (`episodes + 1`) кратен
+        `respite_every`; без сезона — ложь.
+     6. Режим `direct_episode` в `MODE_TOOLS`: ровно три инструмента; результат — в полях контекста, сейв
+        не меняется до применения (шаг 5).
+     7. Повтор запроса в одном ответе перезаписывает (как `chapter_summary`); порядок в ответе — review → plan
+        → brief: review с `outcome` разрешает сезон, и plan в том же ответе открывает новый; review после plan —
+        отказ; brief проверяется против сезона после review/plan (`ctx.season_after`).
+     8. Ворота: тесты rules/protocol/config, ruff, smells ≤ 200, `make dead` (новые функции без вызова — до Р3.5
+        в allowlist блоком «Р3»), mutmut по новым функциям.
+     - Ход Р3.3 (2026-12-07): код — `rules/season.py`, `protocol/handlers/season.py`, запросы режиссёра и
+       режим `direct_episode` (requests/schema/apply/context), `[season]` + `SeasonConfig`. Тесты — kaban-doeba,
+       185 (rules/test_season.py, protocol/test_apply_season.py, config/test_season_config.py). 11746 passed
+       (rules/protocol/config/master), ruff чист, smells 200 (`parse_request`, `own_models` — через словари),
+       `make dead` чист: блок «Р3» allowlist — минус 11 полей v24 (появились читатели), плюс `progress`,
+       `respite_due`, `wrap_up_scenes` (читатели Р3.4–Р3.6). mutmut 24 функции: выжили 13 — 11 текстов отказов
+       (тесты проверяют код и ключевое слово — шум), 2 эквивалентных (`mode` по умолчанию в `parse_request`).
+       Расход kaban-doeba: 88 тыс. токенов, 3,6 мин + разбор мутантов.
+     - Коммит: Р3.3 — по «коммить» Влада.
+     - решено без вопроса: прогресс — счётчик шагов B-нити (0..2 за серию), не проценты; счёт передышек —
+       по полю брифа прошлых серий не хранится, `respite_due` считает от `episodes` (каждая `respite_every`-я).
 
 4. Роль режиссёра: сборщик запроса, правила, сессия — файлы: новый `src/ai_dm/master/director.py`
    (образец — `master/summarizer.py`: `SummarizerPromptBuilder`, `SummarizerSession.run_chapter`, 220),

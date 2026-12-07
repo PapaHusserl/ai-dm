@@ -1,6 +1,8 @@
 import copy
 
 from ai_dm.protocol.requests import (
+    DIRECTOR_MODE,
+    DIRECTOR_MODELS,
     HERO_MODELS,
     HERO_MODES,
     IMPORT_MODE,
@@ -42,6 +44,8 @@ MODE_TOOLS = {
     "hero_sheet": ("hero_sheet",),
     # пак кампании по текстовой выжимке: один инструмент pack (Б3)
     IMPORT_MODE: ("pack",),
+    # режиссёр на границе главы (Р3): разбор серии, план сезона, бриф следующей серии
+    DIRECTOR_MODE: ("episode_review", "season_plan", "episode_brief"),
 }
 
 # редкие инструменты в режиме без strict: форму всё равно проверяет Pydantic
@@ -60,7 +64,7 @@ NON_STRICT = {
 }
 
 # группа кэша схем режимов со своими версиями запросов (кроме героя и summarizer)
-TOOL_GROUPS = {"world": "world", IMPORT_MODE: "import"}
+TOOL_GROUPS = {"world": "world", IMPORT_MODE: "import", DIRECTOR_MODE: "director"}
 
 _cache = {}
 
@@ -91,17 +95,19 @@ def strictify(node, defs):
     return result
 
 
+OWN_MODELS = {
+    "world": WORLD_MODELS,
+    IMPORT_MODE: IMPORT_MODELS,
+    DIRECTOR_MODE: DIRECTOR_MODELS,
+    **HERO_MODELS,
+}
+
+
 def own_models(mode) -> dict:
-    # своя версия запроса у режима: закадровые (world) и служебные (summarize_*)
-    if mode == "world":
-        return WORLD_MODELS
+    # своя версия запроса у режима: закадровые (world) и служебные (summarize_*, режиссёр, герой)
     if mode.startswith("summarize_"):
         return SUMMARY_MODELS
-    if mode in HERO_MODES:
-        return HERO_MODELS[mode]
-    if mode == IMPORT_MODE:
-        return IMPORT_MODELS
-    return {}
+    return OWN_MODELS.get(mode, {})
 
 
 def model_for(name, mode):

@@ -80,6 +80,11 @@ class TurnContext:
         self.summary_trim_after = 0
         # последняя отклонённая как слишком длинная выжимка сцены (для обрезки при пустом финале)
         self.summary_pending = None
+        # режиссёр (direct_episode, Р3): принятые запросы и сезон после них -- сейв не меняют
+        self.episode_review = None
+        self.season_plan = None
+        self.season_after = None
+        self.episode_brief = None
 
     @property
     def turn_seq(self):
