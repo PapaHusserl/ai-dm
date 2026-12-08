@@ -7,15 +7,15 @@
   режим direct_episode, `[season]`) — 7287f71, Р3.4 (роль режиссёра, `master/director.py`) — 95aa047,
   Р3.5 (режиссёр на границе, `game/episode.py`, флаг `director`) — 88f37c2, Р3.6 (сезон и бриф
   рассказчику, `master/season_view.py`, `wrap_up`) — 6e94ec6, Р3.7 (строка финала сезона,
-  `/debug` сезон и бриф, `game/season_debug.py`) — 7e259bb.
-  Следующий — Р3.8 (`delay_days`, ввод извне), критерии не написаны.
-- Сейв v24, STATIC_MAX = 30190. Пороги: smells ≤ 200 (сейчас 200), ruff. В vulture_allowlist блок «Р3» —
-  delay_days; строку убирает шаг, давший читателя (решение 6).
+  `/debug` сезон и бриф, `game/season_debug.py`) — 7e259bb, Р3.8 (`campaign/delays.py`, `delay_days`,
+  пак `dusk_academy`, 174 закрыт) — 15a77cc.
+  Следующий — Р3.9 (закрытие: `make cov`, ARCHITECTURE, glossary, «Итог», done/ 222 и 423).
+- Сейв v24, STATIC_MAX = 30190. Пороги: smells ≤ 200 (сейчас 200), ruff. Блок «Р3» allowlist снят.
 - Новая сессия: Read ~/.claude/kaban-kb/ family.md, okna.md, testy.md, sessiya.md; агенты — новыми Agent.
 - Встройка 423 (Р3, арки) без перебора — 2026-12-05, решение Влада в NOTES.md; в ROADMAP закоммичена с ПК.
 
 ## Следующие 3 шага (из ROADMAP)
-1. Р3.8–Р3.9 — по «Простым шагам» docs/plan-r3.md.
+1. Р3.9 — по «Простым шагам» docs/plan-r3.md.
 2. К4 Варвар и монах 1–5 (BACKLOG 31).
 3. К5 — по строке ROADMAP.
 
@@ -43,6 +43,6 @@
 - `favicon.svg` в корне не отслеживается — чей и нужен ли, вопрос Владу.
 
 ## Ссылки
-- docs/plan-r3.md («Простые шаги», «Решения»); последний коммит — 7e259bb (Р3.7).
+- docs/plan-r3.md («Простые шаги», «Решения»); последний коммит — 15a77cc (Р3.8).
 - Очередь — docs/ROADMAP.md; беклог — docs/BACKLOG.md; NOTES.md. AGENTS.md, docs/RULES.md.
 - Отклик — ~/projects/semia-kabanov/otkliki/orkestrator/ai-dm/2026-12-07-pk.md.
