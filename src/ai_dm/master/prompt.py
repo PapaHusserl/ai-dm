@@ -25,6 +25,7 @@ from ai_dm.master.relevance import (
     previous_narration,
     rank_npcs,
 )
+from ai_dm.master.season_view import episode_data, season_data, wrap_up_data
 from ai_dm.protocol.schema import tool_set
 from ai_dm.rules import divine, tension
 from ai_dm.rules.aims import aims_data
@@ -515,6 +516,9 @@ class PromptBuilder:
                 {"title": s.title, "summary": s.summary} for s in context_plan.scene_summaries
             ],
         }
+        # сезон и бриф меняются только на границе главы -- в памяти, кэш входа цел (Р3.6)
+        data.update(season_data(ctx.bundle.world))
+        data.update(episode_data(ctx.bundle.world, ctx.bundle.session.current_chapter))
         return dump(data)
 
     def divine_data(self, world, hero):
@@ -816,6 +820,7 @@ class PromptBuilder:
         }
         if known_locations:
             data["known_locations"] = known_locations
+        data.update(wrap_up_data(session.current_chapter, ctx.cfg))
         traps = self.traps_data(ctx, hero.location_id)
         if traps:
             data["traps"] = traps

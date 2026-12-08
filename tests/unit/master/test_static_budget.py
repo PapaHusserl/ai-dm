@@ -99,7 +99,7 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # (замер 29635: rules 15317, tools 14318; 29540 -> 29670).
 # Му2: метки scene_mood sea/sorrow/feast -- значения enum и строка правила
 # (замер 29716; 29670 -> 29750).
-STATIC_MAX = 30050
+STATIC_MAX = 30190
 
 MODES = sorted(MODE_TOOLS)
 

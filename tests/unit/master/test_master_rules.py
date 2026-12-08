@@ -76,7 +76,7 @@ def test_rules_mention_only_known_tools():
         "goal_kind", "goal_target", "goal_text", "goal_status", "aim_text", "aim_status",
         "hit_dice", "known_locations", "travel_to", "until_hour", "long_rest",
         "until_s", "heroic_inspiration", "scene_recap", "absent_npcs",
-        "absent_location", "left_s", "open_hour", "close_hour", "owner_dead",
+        "absent_location", "left_s", "open_hour", "close_hour", "owner_dead", "done_when",
     )
     unknown = [n for n in tools if n not in REQUEST_MODELS and n not in fields]
     assert unknown == []

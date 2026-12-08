@@ -125,7 +125,4 @@ temp_form  # unused variable (state/creature.py)
 # ДН (решение Влада, плана п. 6): сдвиг на одну категорию, покрыт тестами rules/test_time_ops.py
 advance_by_category  # unused function (rules/time_ops.py)
 # Р3 (решение Влада 2026-12-07): поля сейва v24, читатели — Р3.3–Р3.8; убрать по мере появления
-brief  # unused variable (state/session.py: ChapterState)
 delay_days  # unused variable (state/triggers.py: Trigger)
-progress  # unused variable (state/season.py) — читатель Р3.4
-wrap_up_scenes  # unused variable (config/settings.py: SeasonConfig) — читатель Р3.6
