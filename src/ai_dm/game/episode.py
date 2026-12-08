@@ -5,6 +5,20 @@ from ai_dm.master.session import TurnFailed
 from ai_dm.state.memory import add_entry
 
 OUTCOME_WORDS = {"achieved": "достиг", "abandoned": "отказался", "changed": "желание изменилось"}
+# исход для игрока (решение 9 Р3.7): (мужской род, женский род)
+FINALE_WORDS = {
+    "achieved": ("достиг желаемого", "достигла желаемого"),
+    "abandoned": ("отказался от желания", "отказалась от желания"),
+    "changed": ("желание изменилось", "желание изменилось"),
+}
+
+
+def finale_line(season, npc) -> str:
+    # строка ленты о финале сезона: «Сезон N: <имя> — <исход>»; род -- по полу главного НПС
+    name = season.lead_npc_id if npc is None else npc.name
+    female = npc is not None and npc.gender == "female"
+    word = FINALE_WORDS[season.outcome][female]
+    return f"Сезон {season.number}: {name} — {word}"
 
 
 def apply_episode(bundle, ctx) -> None:
@@ -50,7 +64,12 @@ def director_step(cfg, registry, director, run_id, result):
         if fell:
             result.report_tags.append("director_skipped")
             return None
+        old = work.world.season
         apply_episode(work, ctx)
+        review = ctx.episode_review
+        if review is not None and review.outcome != "none":
+            closed = old.model_copy(update={"outcome": review.outcome})
+            result.season_closed = finale_line(closed, work.world.npcs.get(old.lead_npc_id))
         return ctx.episode_brief
 
     return direct

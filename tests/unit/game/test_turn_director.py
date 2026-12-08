@@ -272,13 +272,108 @@ def test_resume_boundary_gets_director_session_from_runner(registry, cfg, tmp_pa
         return SimpleNamespace(
             error=None, report_tags=[], summary_run_id=None, world_run_id=None,
             director_run_id=None, lines=[], bundle=rig.runner.bundle, failed_role=None,
-            chapter_closed=None, notices=[],
+            chapter_closed=None, season_closed=None, notices=[],
         )
 
     monkeypatch.setattr(boundary, "finish_boundary", fake_finish)
     assert rig.runner.resume_boundary(SimpleNamespace(run_ids=[], lines=[])) is True
     assert len(seen) == 1
     assert isinstance(seen[0], DirectorSession)
+
+
+# Р3.7: строка финала сезона от границы к TurnResult и к загрузке (resume_boundary в GameApp.load)
+
+FINAL = "Сезон 1: Олдрик — достиг желаемого"
+
+
+def fake_done(rig, **fields):
+    base = dict(
+        error=None, report_tags=[], summary_run_id=None, world_run_id=None,
+        director_run_id=None, lines=[], bundle=rig.runner.bundle, failed_role=None,
+        chapter_closed=(1, "Пролог"), season_closed=FINAL, notices=[],
+    )
+    return SimpleNamespace(**{**base, **fields})
+
+
+def test_take_boundary_carries_season_closed_to_result(registry, cfg, tmp_path):
+    from ai_dm.game.turn import TurnResult
+
+    rig = make_rig(registry, cfg, tmp_path, scripted([]))
+    result = TurnResult("t-1")
+    rig.runner.take_boundary(fake_done(rig), result)
+    assert result.season_closed == FINAL
+
+
+def test_take_boundary_failure_leaves_season_closed_empty(registry, cfg, tmp_path):
+    from ai_dm.game.turn import TurnResult
+
+    rig = make_rig(registry, cfg, tmp_path, scripted([]))
+    result = TurnResult("t-1")
+    rig.runner.take_boundary(fake_done(rig, error="TurnFailed: сбой"), result)
+    assert result.boundary_failed is True
+    assert result.season_closed is None
+
+
+def test_turn_result_has_no_season_closed_by_default():
+    from ai_dm.game.turn import TurnResult
+
+    assert TurnResult("t-1").season_closed is None
+
+
+def test_load_with_pending_boundary_prints_final_line_after_chapter_line(
+    registry, cfg, tmp_path, monkeypatch
+):
+    from ai_dm.persistence.store import save_slot
+
+    app = make_app(registry, tmp_path, scripted([]))
+    app.bundle.session.boundary_pending = True
+    save_slot(tmp_path, app.bundle, "auto", saved_at="2026-01-01T12:00:00Z")
+
+    def fake_resume(result):
+        result.chapter_closed = (1, "Пролог")
+        result.season_closed = FINAL
+        result.offscreen = ["упал камень"]
+        return True
+
+    monkeypatch.setattr(app.runner, "resume_boundary", fake_resume)
+    lines = app.load("auto")
+    start = lines.index("Глава 1: Пролог")
+    assert lines[start:start + 4] == ["Глава 1: Пролог", FINAL, "За кадром:", "— упал камень"]
+
+
+def test_load_with_pending_boundary_without_final_has_no_season_line(
+    registry, cfg, tmp_path, monkeypatch
+):
+    from ai_dm.persistence.store import save_slot
+
+    app = make_app(registry, tmp_path, scripted([]))
+    app.bundle.session.boundary_pending = True
+    save_slot(tmp_path, app.bundle, "auto", saved_at="2026-01-01T12:00:00Z")
+
+    def fake_resume(result):
+        result.chapter_closed = (1, "Пролог")
+        return True
+
+    monkeypatch.setattr(app.runner, "resume_boundary", fake_resume)
+    assert not [line for line in app.load("auto") if line.startswith("Сезон")]
+
+
+def test_load_with_failed_boundary_prints_no_final_line(registry, cfg, tmp_path, monkeypatch):
+    from ai_dm.persistence.store import save_slot
+
+    app = make_app(registry, tmp_path, scripted([]))
+    app.bundle.session.boundary_pending = True
+    save_slot(tmp_path, app.bundle, "auto", saved_at="2026-01-01T12:00:00Z")
+
+    def fake_resume(result):
+        result.boundary_failed = True
+        result.hint = "сбой границы"
+        return False
+
+    monkeypatch.setattr(app.runner, "resume_boundary", fake_resume)
+    lines = app.load("auto")
+    assert "сбой границы" in lines
+    assert not [line for line in lines if line.startswith("Сезон")]
 
 
 # GameApp

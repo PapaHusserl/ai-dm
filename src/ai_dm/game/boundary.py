@@ -35,6 +35,8 @@ class BoundaryResult:
         self.report_tags = []
         # run_id вызова director на границе (None -- вызова не было)
         self.director_run_id = None
+        # строка ленты о финале сезона (None -- сезон на границе не разрешён)
+        self.season_closed = None
 
 
 def close_boundary(bundle, cfg, reason) -> list[str]:
@@ -46,12 +48,15 @@ def close_boundary(bundle, cfg, reason) -> list[str]:
     return lines
 
 
-def boundary_lines(chapter_closed, offscreen) -> list[str]:
-    # строки для игрока: закрытая глава и закадровый блок (пусто, если доставлять нечего)
+def boundary_lines(chapter_closed, offscreen, season_closed=None) -> list[str]:
+    # строки для игрока: закрытая глава, финал сезона и закадровый блок
+    # (пусто, если доставлять нечего)
     lines = []
     if chapter_closed is not None:
         number, title = chapter_closed
         lines.append(f"Глава {number}: {title}" if title else f"Глава {number} закончена.")
+    if season_closed is not None:
+        lines.append(season_closed)
     if offscreen:
         lines.append("За кадром:")
         lines += [f"— {text}" for text in offscreen]
@@ -273,6 +278,7 @@ def finish_boundary(
         result.notices = deliver_notices(work)
     except (TurnFailed, LlmError) as error:
         result.chapter_closed = None
+        result.season_closed = None
         result.notices = []
         result.lines = []
         result.error = f"{type(error).__name__}: {error}"

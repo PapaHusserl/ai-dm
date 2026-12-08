@@ -98,6 +98,8 @@ class TurnResult:
         self.chapter_title = None
         # граница сцены: (номер, название) закрытой главы, закадровые заметки, текст сбоя
         self.chapter_closed = None
+        # строка ленты о финале сезона (Р3.7)
+        self.season_closed = None
         self.offscreen = []
         self.boundary_failed = False
 
@@ -453,6 +455,7 @@ class TurnRunner:
             result.hint = f"Не удалось завершить границу сцены: {done.error}"
             return
         result.chapter_closed = done.chapter_closed
+        result.season_closed = done.season_closed
         result.offscreen = done.notices
         # герой мог умереть за кадром при тике дней
         result.hero_dead = hero_of(self.bundle).status == "dead"

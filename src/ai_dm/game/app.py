@@ -546,7 +546,7 @@ class GameApp:
                 self.pending = "error_menu"
                 lines.append(result.hint)
                 return lines
-            lines += boundary_lines(result.chapter_closed, result.offscreen)
+            lines += boundary_lines(result.chapter_closed, result.offscreen, result.season_closed)
             bundle = self.bundle
         lines += merge_pack(bundle, self.base_registry, self.campaigns_dir)
         if hero_of(bundle).status == "dead":

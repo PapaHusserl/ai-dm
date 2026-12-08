@@ -305,7 +305,7 @@ def reply_blocks(app, reply, xp_before, before=None):
     if reply.narration:
         blocks.append(Block("narration", text=reply.narration))
     if turn is not None:
-        for line in boundary_lines(turn.chapter_closed, turn.offscreen):
+        for line in boundary_lines(turn.chapter_closed, turn.offscreen, turn.season_closed):
             blocks.append(Block("boundary", text=line))
     for line in reply.lines:
         blocks.append(note_block(line))

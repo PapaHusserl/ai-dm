@@ -1,3 +1,4 @@
+from ai_dm.game import season_debug
 from ai_dm.game.scene import hero_of
 from ai_dm.rules import reprisal, tension
 from ai_dm.rules.hidden import hidden_lines
@@ -21,4 +22,5 @@ def cmd_debug(app, arg):
     if zone is not None and zone.tension is not None:
         lines += tension.debug_lines(zone, app.settings.rules)
     lines += reprisal.debug_lines(world)
+    lines += season_debug.debug_lines(app.bundle, app.settings.rules.season)
     return app.reply(lines)

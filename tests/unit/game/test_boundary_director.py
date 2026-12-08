@@ -479,3 +479,178 @@ def test_director_run_id_is_set_even_when_hard_failure(registry, cfg):
         closing_bundle(registry), cfg, registry, run_id="bnd-2", director=director
     )
     assert done.director_run_id == "bnd-2"
+
+
+# Р3.7, критерии 1 и 3: строка финала сезона для ленты (BoundaryResult.season_closed)
+
+def resolving_director(outcome, old=None, new=None, plan=None):
+    old = season(number=2, desire="отомстить") if old is None else old
+    after = old.model_copy(update={"outcome": outcome}) if new is None else new
+    return old, FakeDirector(episode_ctx(
+        season_after=after, season_plan=plan, review=SimpleNamespace(outcome=outcome),
+    ))
+
+
+def resolve(registry, cfg, outcome, mutate=None, **kwargs):
+    old, director = resolving_director(outcome, **kwargs)
+    bundle = closing_bundle(registry)
+    bundle.world.season = old
+    bundle.world.season_seq = old.number
+    if mutate is not None:
+        mutate(bundle)
+    return finish_boundary(bundle, cfg, registry, director=director)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "line"),
+    [
+        ("achieved", "Сезон 2: Олдрик — достиг желаемого"),
+        ("abandoned", "Сезон 2: Олдрик — отказался от желания"),
+        ("changed", "Сезон 2: Олдрик — желание изменилось"),
+    ],
+)
+def test_resolved_season_gives_final_line_with_male_verb(registry, cfg, outcome, line):
+    assert resolve(registry, cfg, outcome).season_closed == line
+
+
+@pytest.mark.parametrize(
+    ("outcome", "line"),
+    [
+        ("achieved", "Сезон 2: Олдрик — достигла желаемого"),
+        ("abandoned", "Сезон 2: Олдрик — отказалась от желания"),
+        ("changed", "Сезон 2: Олдрик — желание изменилось"),
+    ],
+)
+def test_resolved_season_with_female_lead_gives_female_verb(registry, cfg, outcome, line):
+    def make_female(bundle):
+        bundle.world.npcs["aldric"].gender = "female"
+
+    assert resolve(registry, cfg, outcome, make_female).season_closed == line
+
+
+@pytest.mark.parametrize("gender", [None, "male", "other"])
+def test_resolved_season_with_non_female_lead_gives_male_verb(registry, cfg, gender):
+    def set_gender(bundle):
+        bundle.world.npcs["aldric"].gender = gender
+
+    done = resolve(registry, cfg, "achieved", set_gender)
+    assert done.season_closed == "Сезон 2: Олдрик — достиг желаемого"
+
+
+def test_final_line_keeps_name_of_dead_lead(registry, cfg):
+    def kill(bundle):
+        bundle.world.npcs["aldric"].status = "dead"
+
+    done = resolve(registry, cfg, "abandoned", kill)
+    assert done.season_closed == "Сезон 2: Олдрик — отказался от желания"
+
+
+def test_final_line_uses_npc_id_when_lead_is_not_in_world(registry, cfg):
+    def drop(bundle):
+        del bundle.world.npcs["aldric"]
+
+    done = resolve(registry, cfg, "achieved", drop)
+    assert done.season_closed == "Сезон 2: aldric — достиг желаемого"
+
+
+def test_final_line_is_about_the_resolved_season_not_the_opened_one(registry, cfg):
+    new = season(number=3, desire="новое", lead="grakh")
+    done = resolve(registry, cfg, "achieved", new=new, plan=object())
+    assert done.season_closed == "Сезон 2: Олдрик — достиг желаемого"
+    assert done.bundle.world.season == new
+
+
+def test_final_line_goes_to_result_for_open_chapter_too(registry, cfg):
+    old, director = resolving_director("achieved")
+    bundle = chapter_bundle(registry)
+    bundle.world.season = old
+    done = finish_boundary(bundle, cfg, registry, director=director)
+    assert done.season_closed == "Сезон 2: Олдрик — достиг желаемого"
+
+
+def test_season_continues_gives_no_final_line(registry, cfg):
+    old = season()
+    bundle = closing_bundle(registry)
+    bundle.world.season = old
+    director = FakeDirector(episode_ctx(season_after=old, review=SimpleNamespace(outcome="none")))
+    assert finish_boundary(bundle, cfg, registry, director=director).season_closed is None
+
+
+def test_new_season_without_final_gives_no_final_line(registry, cfg):
+    director = FakeDirector(episode_ctx(season_after=season(), season_plan=object()))
+    done = finish_boundary(closing_bundle(registry), cfg, registry, director=director)
+    assert done.season_closed is None
+
+
+def test_brief_without_review_gives_no_final_line(registry, cfg):
+    done = finish_boundary(closing_bundle(registry), cfg, registry, director=FakeDirector())
+    assert done.season_closed is None
+
+
+def test_no_director_gives_no_final_line(registry, cfg):
+    assert finish_boundary(closing_bundle(registry), cfg, registry).season_closed is None
+
+
+def test_soft_failure_gives_no_final_line(registry, cfg):
+    bundle = closing_bundle(registry)
+    bundle.world.season = season()
+    done = finish_boundary(bundle, cfg, registry, director=FakeDirector(fell=True))
+    assert done.season_closed is None
+
+
+def test_hard_failure_of_director_gives_no_final_line(registry, cfg):
+    bundle = closing_bundle(registry)
+    bundle.world.season = season()
+    director = FakeDirector(error=TurnFailed("fatal", "сбой"))
+    assert finish_boundary(bundle, cfg, registry, director=director).season_closed is None
+
+
+def test_hard_failure_after_final_resets_final_line(registry, cfg, monkeypatch):
+    from ai_dm.game import boundary
+
+    def broken(work):
+        raise TurnFailed("fatal", "сбой")
+
+    monkeypatch.setattr(boundary, "deliver_notices", broken)
+    done = resolve(registry, cfg, "achieved")
+    assert done.error is not None
+    assert done.season_closed is None
+
+
+def test_final_line_is_in_run_result(registry, cfg, tmp_path):
+    old, director = resolving_director("achieved")
+    bundle = closing_bundle(registry)
+    bundle.world.season = old
+    done = run(
+        bundle, cfg, registry, "end_chapter", saves_root=tmp_path,
+        saved_at="2026-01-01T12:00:00+00:00", director=director,
+    )
+    assert done.season_closed == "Сезон 2: Олдрик — достиг желаемого"
+
+
+def test_boundary_lines_put_final_line_after_chapter_before_offscreen():
+    from ai_dm.game.boundary import boundary_lines
+
+    lines = boundary_lines((1, "Пролог"), ["упал камень"], "Сезон 1: Олдрик — достиг желаемого")
+    assert lines == [
+        "Глава 1: Пролог", "Сезон 1: Олдрик — достиг желаемого", "За кадром:", "— упал камень",
+    ]
+
+
+def test_boundary_lines_without_final_are_as_before():
+    from ai_dm.game.boundary import boundary_lines
+
+    assert boundary_lines((1, "Пролог"), ["упал камень"]) == [
+        "Глава 1: Пролог", "За кадром:", "— упал камень",
+    ]
+    assert boundary_lines(None, [], None) == []
+
+
+def test_finale_line_unit():
+    from ai_dm.game.episode import finale_line
+    from ai_dm.state.world import NPC
+
+    resolved = season(number=4).model_copy(update={"outcome": "achieved"})
+    woman = NPC(id="x", name="Ания", means=["связи"], gender="female")
+    assert finale_line(resolved, woman) == "Сезон 4: Ания — достигла желаемого"
+    assert finale_line(resolved, None) == "Сезон 4: aldric — достиг желаемого"

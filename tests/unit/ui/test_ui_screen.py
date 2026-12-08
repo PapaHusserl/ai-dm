@@ -171,6 +171,30 @@ def test_boundary_block_for_closed_chapter(registry, tmp_path):
     assert texts(blocks, "boundary") == boundary_lines(turn.chapter_closed, turn.offscreen)
 
 
+def test_season_final_line_comes_after_chapter_line_before_offscreen(registry, tmp_path):
+    from ai_dm.ui.screen import reply_blocks
+
+    app = text_app(registry, tmp_path, [text_step()])
+    final = "Сезон 1: Олдрик — достиг желаемого"
+    turn = turn_with(
+        chapter_closed=(2, "Подвал"), season_closed=final, offscreen=["упал камень"]
+    )
+    blocks = reply_blocks(app, Reply(turn=turn), 0)
+    assert kinds(blocks) == ["boundary"] * 4
+    assert texts(blocks, "boundary") == [
+        "Глава 2: Подвал", final, "За кадром:", "— упал камень",
+    ]
+
+
+def test_no_season_line_without_final(registry, tmp_path):
+    from ai_dm.ui.screen import reply_blocks
+
+    app = text_app(registry, tmp_path, [text_step()])
+    turn = turn_with(chapter_closed=(2, "Подвал"))
+    blocks = reply_blocks(app, Reply(turn=turn), 0)
+    assert texts(blocks, "boundary") == ["Глава 2: Подвал"]
+
+
 def test_no_boundary_without_turn(registry, tmp_path):
     from ai_dm.ui.screen import reply_blocks
 
