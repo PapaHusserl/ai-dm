@@ -225,6 +225,50 @@
    - Миграции нет: живые миры получают сезон на первой же границе.
    - Хвосты при касании: мутанты старых строк `finish_boundary` — BACKLOG 176 и 428.
    - Готово: `finish_boundary(..., director=None)` работает как раньше (`devtools/world_run.py:57` не меняется).
+   - Решение 7 (2026-12-07, Влад): при сбое режиссёра он вызывается снова на каждой следующей границе сцены,
+     пока у главы нет брифа, а не раз в главу.
+   - Критерии и тестовые сценарии Р3.5:
+     1. `finish_boundary(..., director=None)` и `run(..., director=None)` работают как до шага:
+        сейв, лента и метки совпадают, а бриф и сезон не меняются.
+     2. Глава закрывается и режиссёр задан: он видит закрытую главу (её номер, выжимку и прошлый бриф),
+        а его бриф ложится на новую главу (`current_chapter.brief`).
+     3. Глава не закрыта, у текущей брифа нет (новый мир, старый сейв): режиссёр видит текущую главу
+        (`closed_reason=None`), а бриф ложится на неё же. Если бриф у главы есть, режиссёр не вызывается.
+     4. Применение: `season_after` → `world.season`; при `season_plan` → `season_seq = number`,
+        пустая `dream` главного НПС заполняется желанием сезона (непустая не трогается), а в хронику
+        пишется запись `season` «открыт сезон N: <желание>» с id НПС в refs.
+     5. `episode_review` с `outcome`: в хронику пишется запись `season` о финале и исходе;
+        если в том же ответе пришёл `season_plan`, в хронике обе записи, сначала финал.
+     6. Мягкий сбой (`try_episode` → `(None, True)`): в `report_tags` метка `director_skipped`,
+        сезон и бриф не меняются, граница закоммичена, следующая граница вызывает режиссёра снова
+        (решение 7). Жёсткий сбой — граница откатывается, как при сбое summarizer:
+        `failed_role="director"`, бандл прежний, `boundary_pending=True`.
+     7. `BoundaryResult.director_run_id` — id вызова; `take_boundary` помечает запись журнала роли
+        `director` (`aborted` при мягком сбое, как world).
+     8. `GameRunner.new_director_session()` — `DirectorSession` на адаптере и модели рассказчика с
+        журналом, ledger и `call_numbers`; она передаётся в оба вызова границы (`run` и
+        `resume_boundary`). Флаг `director` у `TurnRunner`/`GameApp` (по умолчанию выкл — тесты и
+        инструменты без режиссёра, сценарии рассказчика не тратятся): живая игра — вкл, `--mock` — выкл,
+        `--replay` — вкл, только если роль `director` есть в журнале (её записи — `director_adapter`).
+     9. `--replay-report`: если в журнале есть роль `director`, она повторяется (`role_replay`).
+     10. Ворота: тесты game/world_sim/ui/master, ruff, smells ≤ 200, `make dead` (`DirectorSession`,
+         `try_episode` уходят из блока «Р3» allowlist), mutmut по изменённым функциям; старые выжившие
+         `finish_boundary` — BACKLOG 176, 428.
+     - решено без вопроса: тексты записей хроники пока служебные. Игрок их не видит: строка финала
+       в ленте появится в Р3.7.
+     - решено без вопроса: флаг `director` (критерий 8) — иначе режиссёр на адаптере рассказчика тратил бы
+       шаги сценариев старых тестов; вызов и применение — новый `game/episode.py` (`director_step`,
+       `apply_episode`): в `boundary.py` и `rules/season.py` smells выходили за 200.
+     - Ход Р3.5 (2026-12-08): код — `game/episode.py`, ступень режиссёра в `close_chapter`/`brief_open_chapter`
+       (`boundary.py`), `new_director_session` и журнал роли в `take_boundary` (`turn.py`), флаг в `app.py`,
+       `replay_director`/`director_options` (`cli.py`). Тесты — kaban-doeba, 85 (test_boundary_director.py,
+       test_turn_director.py, ui/test_cli_director.py); багов не найдено. 12014 passed (game/ui/world_sim/
+       master/rules), ruff чист, smells 200, `make dead` чист — `DirectorSession`, `try_episode` убраны из
+       блока «Р3». mutmut 10 функций: в диффе выжили 5 — все убиты тестами (registry до режиссёра и
+       summarizer, роль `director` в метке журнала); старых строк 14 (`finish_boundary`, `close_chapter`,
+       `take_boundary`) — к BACKLOG 176, 428. Не покрыто: полный `prepare` живой игры и `--replay`.
+       Расход kaban-doeba: 105 тыс. токенов, 5,9 мин (тесты) + 61 тыс., 2,3 мин (мутанты).
+     - Коммит: Р3.5 — по «коммить» Влада.
 
 6. Рассказчик видит сезон и бриф, правило закрытия главы — файлы: `src/ai_dm/master/prompt.py`
    (`memory_block`, 499 — блоки `season` и `episode`; `state_data`, 704 — сигнал `wrap_up`),

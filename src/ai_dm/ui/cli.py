@@ -742,6 +742,19 @@ def role_replay(records, role):
     return ReplayAdapter(records, role=role)
 
 
+def replay_director(records) -> dict:
+    # повтор: режиссёр -- только если он есть в журнале, на своих записях
+    adapter = role_replay(records, "director")
+    return {"director": adapter is not None, "director_adapter": adapter}
+
+
+def director_options(args, records) -> dict:
+    # живая игра -- режиссёр на адаптере рассказчика; мок -- без режиссёра; повтор -- по журналу
+    if args.replay:
+        return replay_director(records)
+    return {"director": not args.mock}
+
+
 def report_verdict(report, app, reply) -> list[str]:
     # расхождения хода из репорта с повтором; пустой список -- совпало
     turn = reply.turn
@@ -803,6 +816,7 @@ def play_report(report, registry, saves_root, stdout, setup):
         secrets=setup.secrets, world_adapter=world_adapter, world_model=world,
         summarizer_adapter=summarizer_adapter, summarizer_model=summarizer,
         summarizer_backup=summarizer_adapter,
+        **replay_director(records),
         adapter_factory=functools.partial(
             make_adapter, app_cfg=settings.app, env=setup.env, dotenv_path=setup.dotenv_path
         ),
@@ -1099,6 +1113,7 @@ def prepare(args, stdin, stdout, notes, setup):
         summarizer_adapter=summarizer_adapter,
         summarizer_model=None if summarizer_adapter is None else summarizer_model,
         summarizer_backup=summarizer_adapter if args.replay else None,
+        **director_options(args, records),
     )
     if created is not None:
         # траты создания входят в сессию (лимиты, /cost)

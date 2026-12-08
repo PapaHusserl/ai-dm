@@ -1,5 +1,6 @@
 from ai_dm.core.clock import DAY
 from ai_dm.core.rng import Rng
+from ai_dm.game.episode import director_step
 from ai_dm.game.mood_fold import fold_mood
 from ai_dm.game.scene import close_scene, ensure_chapter, scene_npc_ids, start_scene
 from ai_dm.llm.errors import LlmError
@@ -32,6 +33,8 @@ class BoundaryResult:
         self.failed_role = None
         # метки репорта от запросов world на границе (limit-exceeded, invalid-death)
         self.report_tags = []
+        # run_id вызова director на границе (None -- вызова не было)
+        self.director_run_id = None
 
 
 def close_boundary(bundle, cfg, reason) -> list[str]:
@@ -169,9 +172,12 @@ def concat_chapter(work, chapter) -> tuple[str, str]:
     return chapter.title, " ".join(texts)
 
 
-def close_chapter(work, cfg, registry, summarizer, run_id, result) -> tuple[int, str] | None:
+def close_chapter(
+    work, cfg, registry, summarizer, run_id, result, direct=None
+) -> tuple[int, str] | None:
     # шаг 3: глава закрыта -- свёртка summarizer (выжимка главы и новый game_summary);
-    # без summarizer (тесты, инструменты) -- склейка выжимок сцен, game_summary не меняется
+    # без summarizer (тесты, инструменты) -- склейка выжимок сцен, game_summary не меняется;
+    # режиссёр разбирает закрытую главу, его бриф -- новой главе
     chapter = ensure_chapter(work)
     if chapter.closed_reason is None and chapter.scene_count >= cfg.scene.max_per_chapter:
         chapter.closed_reason = "scene_limit"
@@ -207,11 +213,19 @@ def close_chapter(work, cfg, registry, summarizer, run_id, result) -> tuple[int,
     for hero in work.heroes:
         hero.divine.intervention_chapter = None
     closed = (chapter.number, title)
+    brief = None if direct is None else direct(work)
     work.session.current_chapter = ChapterState(
         id=f"ch_{chapter.number + 1}", number=chapter.number + 1,
-        started_at_s=work.world.clock.now_s,
+        started_at_s=work.world.clock.now_s, brief=brief,
     )
     return closed
+
+
+def brief_open_chapter(work, direct) -> None:
+    # глава не закрыта и без брифа (новый мир, старый сейв, прошлый сбой) -- бриф ей же
+    chapter = work.session.current_chapter
+    if chapter.brief is None:
+        chapter.brief = direct(work)
 
 
 def deliver_notices(work) -> list[str]:
@@ -228,11 +242,12 @@ def deliver_notices(work) -> list[str]:
 
 
 def finish_boundary(
-    bundle, cfg, registry, world=None, run_id=None, summarizer=None
+    bundle, cfg, registry, world=None, run_id=None, summarizer=None, director=None
 ) -> BoundaryResult:
     # шаги 2-4: на копии; сбой -- бандл остаётся как был, boundary_pending=True;
     # world -- WorldSession (None: вызова роли world нет), summarizer -- SummarizerSession
-    # (None: запасная выжимка), run_id -- id границы, общий для вызовов ролей
+    # (None: запасная выжимка), director -- DirectorSession (None: без брифа и сезона),
+    # run_id -- id границы, общий для вызовов ролей
     work = bundle.model_copy(deep=True)
     result = BoundaryResult(bundle)
     try:
@@ -245,7 +260,12 @@ def finish_boundary(
         # до вызова world: кандидат ступени 3 отдаётся ему в этом же вызове
         update_nudge(work, cfg, check)
         call_world(work, cfg, registry, check, world, run_id, result)
-        result.chapter_closed = close_chapter(work, cfg, registry, summarizer, run_id, result)
+        direct = director_step(cfg, registry, director, run_id, result)
+        result.chapter_closed = close_chapter(
+            work, cfg, registry, summarizer, run_id, result, direct
+        )
+        if result.chapter_closed is None:
+            brief_open_chapter(work, direct)
         work.session.boundary_pending = False
         start_scene(work, npcs_before=present)
         # scene_count считает сцены главы, включая текущую
@@ -263,10 +283,10 @@ def finish_boundary(
 
 def run(
     bundle, cfg, registry, reason, *, saves_root, saved_at, world=None, run_id=None,
-    summarizer=None,
+    summarizer=None, director=None,
 ) -> BoundaryResult:
     lines = close_boundary(bundle, cfg, reason)
     save_auto(saves_root, bundle, saved_at=saved_at, cfg=cfg)
-    done = finish_boundary(bundle, cfg, registry, world, run_id, summarizer)
+    done = finish_boundary(bundle, cfg, registry, world, run_id, summarizer, director)
     done.lines = lines + done.lines
     return done

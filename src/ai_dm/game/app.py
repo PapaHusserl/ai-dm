@@ -114,7 +114,8 @@ class GameApp:
         world_text="", sleeper=time.sleep, now=None, model=None,
         use_stored_model=True, run_tag=None, campaigns_dir=CAMPAIGNS_DIR, world_adapter=None,
         world_model=None, summarizer_adapter=None, summarizer_model=None, auto_reports=True,
-        secrets=(), summarizer_backup=None, refusal_chain=True,
+        secrets=(), summarizer_backup=None, refusal_chain=True, director=False,
+        director_adapter=None,
     ):
         self.settings = settings
         self.auto_reports = auto_reports
@@ -150,6 +151,7 @@ class GameApp:
             now=self.now, model=model, run_tag=run_tag, world_adapter=world_adapter,
             world_model=world_model, summarizer_adapter=summarizer_adapter,
             summarizer_model=summarizer_model, summarizer_backup=summarizer_backup,
+            director=director, director_adapter=director_adapter,
         )
         self.pending = self.start_pending()
         if self.pending == "expertise":

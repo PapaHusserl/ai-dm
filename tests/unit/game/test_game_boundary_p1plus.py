@@ -93,7 +93,8 @@ def test_take_boundary_appends_its_lines_after_the_lines_of_the_turn(registry, c
 
     rig = make_summ_rig(registry, cfg, tmp_path, [], [])
     done = SimpleNamespace(
-        error=None, report_tags=[], summary_run_id=None, world_run_id=None, lines=["граница"],
+        error=None, report_tags=[], summary_run_id=None, world_run_id=None, director_run_id=None,
+        lines=["граница"],
         bundle=rig.runner.bundle, failed_role=None, chapter_closed=None, notices=[],
     )
     result = TurnResult("t-1")

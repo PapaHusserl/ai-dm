@@ -10,6 +10,7 @@ from ai_dm.game import boundary, combat_flow, combat_fold, fatality
 from ai_dm.game.controllers import PlayerController
 from ai_dm.game.mood_fold import mood_watch
 from ai_dm.game.scene import check_close, hero_of
+from ai_dm.master.director import DirectorSession
 from ai_dm.master.prompt import PromptBuilder
 from ai_dm.master.relevance import (
     absent_location_mention,
@@ -106,9 +107,12 @@ class TurnRunner:
         self, bundle, registry, cfg, app_cfg, adapter, *, saves_root, journal=None, ledger=None,
         world_text="", sleeper=time.sleep, now=None, model=None, run_tag=None,
         world_adapter=None, world_model=None, summarizer_adapter=None, summarizer_model=None,
-        summarizer_backup=None,
+        summarizer_backup=None, director=False, director_adapter=None,
     ):
         self.bundle = bundle
+        # режиссёр серий (Р3): включён -- вызов на границе; адаптер None -- адаптер рассказчика
+        self.director = director
+        self.director_adapter = director_adapter
         self.base_registry = registry
         self.cfg = cfg
         self.app_cfg = app_cfg
@@ -350,6 +354,7 @@ class TurnRunner:
             bundle, self.cfg, self.registry, reason, saves_root=self.saves_root,
             saved_at=self.now().isoformat(), world=self.new_world_session(),
             run_id=self.next_boundary_id(), summarizer=self.new_summarizer_session(),
+            director=self.new_director_session(),
         )
         self.take_boundary(done, result)
 
@@ -357,7 +362,7 @@ class TurnRunner:
         # достройка границы после сбоя или загрузки; True -- граница завершена
         done = boundary.finish_boundary(
             self.bundle, self.cfg, self.registry, self.new_world_session(),
-            self.next_boundary_id(), self.new_summarizer_session(),
+            self.next_boundary_id(), self.new_summarizer_session(), self.new_director_session(),
         )
         self.take_boundary(done, result)
         return done.error is None
@@ -411,13 +416,29 @@ class TurnRunner:
             backup=backup, policy=policy,
         )
 
+    def new_director_session(self):
+        # режиссёр -- на адаптере и модели рассказчика (решение 4 Р3); выключен -- None
+        if not self.director:
+            return None
+        return DirectorSession(
+            self.director_adapter or self.adapter, self.app_cfg, journal=self.journal,
+            ledger=self.ledger, sleeper=self.sleeper, now=self.now, model=self.builder.model,
+            call_numbers=self.call_numbers,
+        )
+
     def take_boundary(self, done, result):
         status = "aborted" if done.error else "committed"
-        world_skipped = done.error is None and "world_skipped" in done.report_tags
-        for run_id in sorted({done.summary_run_id, done.world_run_id} - {None}):
-            if world_skipped and run_id == done.world_run_id:
+        skipped = {
+            role for role in ("world", "director")
+            if done.error is None and f"{role}_skipped" in done.report_tags
+        }
+        run_ids = {done.summary_run_id, done.world_run_id, done.director_run_id} - {None}
+        for run_id in sorted(run_ids):
+            if "world" in skipped and run_id == done.world_run_id:
                 # мягкий сбой world: его записи не вошли в итог границы, остальное закоммичено
                 self.mark_journal(run_id, "aborted", role="world")
+            if "director" in skipped and run_id == done.director_run_id:
+                self.mark_journal(run_id, "aborted", role="director")
             self.mark_journal(run_id, status)
             self.call_numbers.pop(run_id, None)
             if run_id not in result.run_ids:
