@@ -331,12 +331,13 @@ def test_pack_has_ferry_faction_with_members(registry):
     assert faction.members == NPC_IDS
 
 
-def test_pack_ferry_trigger_is_sleeping(registry):
+def test_pack_ferry_trigger_has_delay_of_one_day(registry):
     faction = next(f for f in dusk_pack(registry).factions if f.id == "mainland_ferry")
     assert len(faction.opportunity) == 1
     trigger = faction.opportunity[0]
     assert trigger.id == "arrival"
-    assert trigger.state == "disabled"
+    assert trigger.delay_days == 1
+    assert trigger.state != "disabled"
     assert trigger.once is True
 
 
@@ -394,10 +395,41 @@ def test_merge_new_adds_ferry_faction_and_homeless_npcs(registry, tmp_path):
     assert bundle.world.npcs["knox"].location_id is None
 
 
-def test_merge_new_keeps_trigger_disabled(registry, tmp_path):
+def as_old_save(bundle):
+    # живой сейв до Р3.8: триггер спит (disabled, time_after 0), delay_days нет, слуха движка нет
+    from ai_dm.state.triggers import TimeAfter
+
+    trigger = bundle.world.factions["mainland_ferry"].opportunity[0]
+    trigger.state = "disabled"
+    trigger.if_ = TimeAfter(seconds=0)
+    trigger.delay_days = None
+    bundle.world.notices = [n for n in bundle.world.notices if not n.id.startswith("delay_")]
+
+
+def test_merge_new_arms_trigger_by_engine(registry, tmp_path):
     bundle, _ = ferry_bundle(registry, tmp_path)
     trigger = bundle.world.factions["mainland_ferry"].opportunity[0]
-    assert trigger.state == "disabled"
+    assert trigger.state == "active"
+    assert trigger.delay_days is None
+    assert trigger.if_.seconds == bundle.world.clock.now_s + DAY
+
+
+def test_merge_new_puts_engine_rumor(registry, tmp_path):
+    bundle, _ = ferry_bundle(registry, tmp_path)
+    texts = [n.text for n in bundle.world.notices]
+    assert "Ходят слухи: скоро даст о себе знать — Паром с материка." in texts
+
+
+def test_script_after_merge_new_says_already_applied(registry, tmp_path):
+    from ai_dm.persistence.store import save_slot
+
+    bundle, _ = ferry_bundle(registry, tmp_path)
+    save_slot(tmp_path / "saves", bundle, "auto", saved_at="2026-10-15T15:38:18+00:00")
+    before = snapshot(tmp_path)
+    result = run(tmp_path / "saves" / WORLD_ID)
+    assert result.returncode == 0
+    assert "Уже применено" in result.stdout
+    assert snapshot(tmp_path) == before
 
 
 def test_second_merge_new_adds_nothing(registry, tmp_path):
@@ -432,6 +464,7 @@ def migrated_bundle(registry, cfg, tmp_path):
     from ai_dm.persistence.store import load_slot, save_slot
 
     bundle, _ = ferry_bundle(registry, tmp_path)
+    as_old_save(bundle)
     bundle.world.clock.now_s = NOW_S
     save_slot(tmp_path / "saves", bundle, "auto", saved_at="2026-10-15T15:38:18+00:00")
     result = run(tmp_path / "saves" / WORLD_ID)

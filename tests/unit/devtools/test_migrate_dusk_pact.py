@@ -475,13 +475,19 @@ def test_pack_faction_has_three_triggers(registry):
 
 @pytest.mark.parametrize(
     ("trigger_id", "state"),
-    [("fortune_visit", "disabled"), ("blight_sign", "active"), ("calm_sign", "disabled")],
+    [("fortune_visit", "active"), ("blight_sign", "active"), ("calm_sign", "disabled")],
 )
 def test_pack_trigger_state(registry, trigger_id, state):
     assert pack_trigger(registry, trigger_id).state == state
 
 
-def test_pack_fortune_visit_is_once_and_sleeping_on_time(registry):
+def test_pack_fortune_visit_has_delay_of_one_day(registry):
+    trigger = pack_trigger(registry, "fortune_visit")
+    assert trigger.delay_days == 1
+    assert trigger.state != "disabled"
+
+
+def test_pack_fortune_visit_is_once_on_time(registry):
     trigger = pack_trigger(registry, "fortune_visit")
     assert trigger.once is True
     assert trigger.if_.type == "time_after"
@@ -556,10 +562,48 @@ def test_merge_into_v3_adds_only_faction(registry):
     assert [a for a in again.added if a.startswith("npc:")] == []
 
 
-def test_merge_keeps_visit_and_calm_disabled(registry):
+def as_old_save(bundle):
+    # живой сейв до Р3.8: визит спит (disabled, time_after 0), delay_days нет, слуха движка нет
+    from ai_dm.state.triggers import TimeAfter
+
+    visit = bundle.world.factions["pact_keepers"].opportunity[0]
+    assert visit.id == "fortune_visit"
+    visit.state = "disabled"
+    visit.if_ = TimeAfter(seconds=0)
+    visit.delay_days = None
+    bundle.world.notices = [n for n in bundle.world.notices if not n.id.startswith("delay_")]
+
+
+def test_merge_arms_visit_by_engine_and_keeps_calm_disabled(registry):
     bundle, _ = pact_bundle(registry)
     states = {t.id: t.state for t in bundle.world.factions["pact_keepers"].opportunity}
-    assert states == {"fortune_visit": "disabled", "blight_sign": "active", "calm_sign": "disabled"}
+    assert states == {"fortune_visit": "active", "blight_sign": "active", "calm_sign": "disabled"}
+
+
+def test_merge_arms_visit_term_one_day_ahead(registry):
+    bundle, _ = pact_bundle(registry)
+    visit = bundle.world.factions["pact_keepers"].opportunity[0]
+    assert visit.delay_days is None
+    assert visit.if_.seconds == bundle.world.clock.now_s + DAY
+
+
+def test_merge_puts_engine_rumor_for_visit(registry):
+    bundle, _ = pact_bundle(registry)
+    name = bundle.world.factions["pact_keepers"].name
+    texts = [n.text for n in bundle.world.notices]
+    assert f"Ходят слухи: скоро даст о себе знать — {name}." in texts
+
+
+def test_script_after_merge_says_already_applied(registry, tmp_path):
+    from ai_dm.persistence.store import save_slot
+
+    bundle, _ = pact_bundle(registry)
+    save_slot(tmp_path / "saves", bundle, "auto", saved_at="2026-10-15T15:38:18+00:00")
+    before = snapshot(tmp_path)
+    result = run(tmp_path / "saves" / WORLD_ID)
+    assert result.returncode == 0
+    assert "Уже применено" in result.stdout
+    assert snapshot(tmp_path) == before
 
 
 def test_second_merge_adds_nothing(registry):
@@ -647,6 +691,7 @@ def migrated_bundle(registry, tmp_path):
     from ai_dm.persistence.store import load_slot, save_slot
 
     bundle, _ = pact_bundle(registry)
+    as_old_save(bundle)
     bundle.world.clock.now_s = NOW_S
     save_slot(tmp_path / "saves", bundle, "auto", saved_at="2026-10-15T15:38:18+00:00")
     result = run(tmp_path / "saves" / WORLD_ID)

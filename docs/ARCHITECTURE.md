@@ -1345,3 +1345,23 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
   бросает Скрытность заново (`hidden.rearm`).
 - **Слух** (`reprisal.hint` после `tension.tick` в `explore_turn`): блок `reprisal` в `state_data`
   (`PromptBuilder.reprisal_data`) на один ход; подмога после слуха снимается, засада ждёт с `hinted`.
+
+## Сейв v24: сезон, серия и режиссёр (шаг Р3, docs/plan-r3.md)
+
+- **Поля** (миграция `m0024_v23_to_v24` пустая): `NPC.dream`, `NPC.aims: list[NpcAim{text, since_s, status}]`
+  (`state/relations.py`); `state/season.py` — `Season{number, lead_npc_id, desire, obstacles, endings, guns: list[Gun],
+  progress, episodes, started_at_s, outcome}`, `EpisodeBrief{kind: story|respite, hook, goal, done_when, tone, npc_ids,
+  a_thread, b_thread, gun_ids}`; `WorldState.season`, `season_seq`; `ChapterState.brief`; `ChronicleEntry.kind = season`;
+  `Trigger.delay_days`.
+- **Правила** (`rules/season.py`, `rules/aims.py`): открыть сезон, применить разбор серии (прогресс, выстрелившие ружья,
+  исход), принять бриф, пора ли передышка — чистые функции; запросы `season_plan`, `episode_review`, `episode_brief`
+  (`protocol/handlers/season.py`, режим `direct_episode`); пределы — `[season]` конфига.
+- **Режиссёр** (`master/director.py`, `DirectorSession`): вызов модели рассказчика на границе, где у текущей главы нет
+  брифа (`game/episode.py`, `director_step`; флаг `director` в `game/turn.py`). Вход — `game_summary`, выжимка закрытой
+  главы, сезон, прошлый бриф, события главы из хроники. Сбой мягкий: глава без брифа, повтор на следующей границе.
+- **Рассказчик** (`master/season_view.py`): сезон (без финалов и снятых ружей) и бриф — в блоке памяти; `wrap_up` за
+  `wrap_up_scenes` до лимита сцен; по условию брифа глава закрывается обычным `end_chapter`, лимит 15 сцен — страховка.
+- **Игрок**: в ленте названия глав и строка финала сезона (`game/episode.py`, `finale_line`); план сезона и бриф —
+  только `/debug` (`game/season_debug.py`).
+- **Срок триггера** (`campaign/delays.py`, `arm_delays`): `delay_days` пака взводится при старте мира и догрузке пака,
+  слух — за день до срабатывания.
