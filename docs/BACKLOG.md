@@ -805,14 +805,6 @@ updated: 2026-10-23
 (токен с правом только на issues / прокси), что из журнала прикладывать (размер, ключи и личное не утекают), офлайн —
 очередь отправки.
 
-## 174. Мутант merge_new 27 — запись added при догрузке пака
-status: idea
-priority: low
-updated: 2026-10-23
-
-(mutmut У1 П4, docs/plan-u1.md) `ai_dm.campaign.merge.x_merge_new__mutmut_27` выжил: `report.added.append(f"{kind}:{entity.id}")`
-→ `append(None)` в цикле `adds` не ловится тестами. Строка старая, не из П4.
-
 ## 175. Мутанты location_create / change_attitude на старых строках
 status: idea
 priority: low

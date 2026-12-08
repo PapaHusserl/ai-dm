@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 
+from ai_dm.campaign.delays import arm_delays
 from ai_dm.campaign.uniqueness import Conflict, collect_conflicts
 from ai_dm.state.memory import ChronicleEntry
 
@@ -109,9 +110,12 @@ def merge_new(bundle, pack) -> MergeReport:
         ("faction", accepted.factions, world.factions),
         ("npc", accepted.npcs, world.npcs),
     ]
+    owners = []
     for kind, entities, target in adds:
         for entity in entities:
             target[entity.id] = entity.model_copy(deep=True)
+            if kind != "location":
+                owners.append(target[entity.id])
             report.added.append(f"{kind}:{entity.id}")
             text = f"Пак {pack.manifest.version}: добавлено ({KIND_NAMES[kind]}) {entity.name}"
             bundle.chronicle.entries.append(
@@ -119,6 +123,7 @@ def merge_new(bundle, pack) -> MergeReport:
                     at_s=world.clock.now_s, kind="pack_update", text=text, refs=[entity.id]
                 )
             )
+    arm_delays(world, owners)
     for event in accepted.events:
         world.events.append(event.model_copy(deep=True))
         report.added.append(f"event:{event.id}")

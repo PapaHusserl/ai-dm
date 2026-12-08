@@ -1,3 +1,4 @@
+from ai_dm.campaign.delays import arm_delays
 from ai_dm.campaign.models import HeroPreset
 from ai_dm.campaign.presets import PACK_TONE, apply_preset, load_presets
 from ai_dm.campaign.uniqueness import collect_conflicts
@@ -184,6 +185,7 @@ def build_world(pack, cfg, registry, *, hero_id, seed, world_id, saved_at, prese
     for npc in accepted.npcs:
         world.npcs[npc.id] = npc.model_copy(deep=True)
     world.events = [event.model_copy(deep=True) for event in accepted.events]
+    arm_delays(world, [*world.npcs.values(), *world.factions.values(), *world.pantheon.values()])
     world.sim.last_day = clock.now_s // DAY
     world.sim.last_season = clock.season()
     world.sim.last_year = clock.now_s // clock.calendar.seconds_in_year
