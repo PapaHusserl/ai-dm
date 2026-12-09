@@ -1,5 +1,6 @@
 from ai_dm.content.models.common import SKILLS
 from ai_dm.core.clock import DAY
+from ai_dm.rules import rage
 from ai_dm.rules.creatures import live_effects
 from ai_dm.rules.names import ABILITY_SHORT
 
@@ -33,6 +34,13 @@ def add_amount(hero, registry, add, class_id) -> int:
     raise ValueError(f"неизвестный вычисляемый бонус: {add!r}")
 
 
+def martial_arts_die(hero, registry) -> int:
+    # грани кости боевых искусств по уровню монаха (к6, к8 с 5, к10 с 11, к12 с 17)
+    rows = registry.get("table", "martial_arts").rows
+    table = {int(level): faces for level, faces in rows.items()}
+    return by_level(table, hero.sheet.class_level("monk"))
+
+
 def effect_amount(effect, hero, registry) -> int:
     # число эффекта: value + вычисляемая добавка add (КД, инициатива, лечение и пр.)
     return (effect.value or 0) + add_amount(hero, registry, effect.add, effect.class_id)
@@ -64,13 +72,18 @@ def saving_throw_bonus(hero, registry, ability: str) -> int:
 def skill_parts(hero, registry, skill: str) -> list[tuple[str, int]]:
     if skill not in SKILLS:
         raise ValueError(f"неизвестный навык: {skill!r}")
-    parts = [ability_part(hero, SKILLS[skill])]
+    parts = [ability_part(hero, skill_ability(hero, registry, skill))]
     if skill in hero.sheet.skill_proficiencies:
         parts.append(("мастерство", proficiency(hero, registry)))
         if skill in hero.sheet.skill_expertise:
             parts.append(("компетентность", proficiency(hero, registry)))
     parts += feature_skill_parts(hero, registry, skill)
     return parts
+
+
+def skill_ability(hero, registry, skill: str) -> str:
+    # характеристика проверки навыка; в ярости с Первобытным знанием -- Сила
+    return rage.skill_ability(hero, registry, skill, SKILLS[skill])
 
 
 def feature_skill_parts(hero, registry, skill: str) -> list[tuple[str, int]]:
@@ -181,6 +194,29 @@ def base_armor_parts(hero, registry, dex) -> list[tuple[str, int, str]]:
     if hero.equipped.shield is not None:
         shield = registry.get("armor", hero.equipped.shield)
         parts.append((shield.name, shield.ac, ""))
+    return parts + unarmored_parts(hero, registry)
+
+
+def gear_fits(hero, when) -> bool:
+    # условие эффекта по снаряжению: no_armor -- без доспеха, unarmored -- без доспеха и щита
+    if when == "no_armor":
+        return hero.equipped.armor is None
+    if when == "unarmored":
+        return hero.equipped.armor is None and hero.equipped.shield is None
+    return True
+
+
+def unarmored_parts(hero, registry) -> list[tuple[str, int, str]]:
+    # Защита без доспехов (варвар: + Тел, монах: + Мдр) -- слагаемое к 10 + Лов
+    parts = []
+    for feature_id in hero_feature_ids(hero, registry):
+        feature = registry.get("feature", feature_id)
+        for effect in feature.effects:
+            if effect.type != "modifier" or effect.target != "ac" or effect.ability is None:
+                continue
+            if effect.when in ("no_armor", "unarmored") and gear_fits(hero, effect.when):
+                value = ability_mod(hero, effect.ability)
+                parts.append((ABILITY_SHORT[effect.ability], value, feature.name))
     return parts
 
 
@@ -405,14 +441,26 @@ def hero_feature_ids(hero, registry) -> list[str]:
 
 def hero_speed(hero, registry) -> int:
     # скорость вида + эффекты modifier/speed (Странствие); прибавка не действует в тяжёлом доспехе
+    # (Быстрое движение); Движение без доспехов монаха -- только без доспеха и щита
     speed = registry.get("species", hero.sheet.species_id).speed_ft
+    for _, value in speed_bonuses(hero, registry):
+        speed += value
+    return speed
+
+
+def speed_bonuses(hero, registry) -> list[tuple[str, int]]:
+    # прибавки скорости от умений и черт: [(название, фт)]; в тяжёлом доспехе -- нет
     armor_id = hero.equipped.armor
     if armor_id is not None and registry.get("armor", armor_id).category == "heavy":
-        return speed
-    for effect in hero_effects(hero, registry):
-        if effect.type == "modifier" and effect.target == "speed":
-            speed += effect.value or 0
-    return speed
+        return []
+    result = []
+    for source in hero_sources(hero, registry):
+        for effect in source.effects:
+            if effect.type != "modifier" or effect.target != "speed":
+                continue
+            if gear_fits(hero, effect.when):
+                result.append((source.name, effect.value or 0))
+    return result
 
 
 def proficiency_extras(hero, registry) -> set[str]:
@@ -434,14 +482,17 @@ def armor_allowed(hero, registry, armor) -> bool:
 
 def hero_effects(hero, registry) -> list:
     # эффекты умений класса/подкласса/вида и черт героя
-    feature_ids = hero_feature_ids(hero, registry)
     effects = []
-    for feature_id in feature_ids:
-        effects += registry.get("feature", feature_id).effects
-    for feat_id in hero.sheet.feats:
-        if registry.has("feat", feat_id):
-            effects += registry.get("feat", feat_id).effects
+    for source in hero_sources(hero, registry):
+        effects += source.effects
     return effects
+
+
+def hero_sources(hero, registry) -> list:
+    # умения класса/подкласса/вида и черты героя (модели с effects и name)
+    sources = [registry.get("feature", f) for f in hero_feature_ids(hero, registry)]
+    sources += [registry.get("feat", f) for f in hero.sheet.feats if registry.has("feat", f)]
+    return sources
 
 
 def by_level(table: dict[int, int], level: int) -> int:

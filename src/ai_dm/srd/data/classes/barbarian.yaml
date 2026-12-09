@@ -1,0 +1,72 @@
+id: barbarian
+name: Варвар
+description: Свирепый воин, черпающий силу в первобытной ярости.
+source: srd-5.2
+license: CC-BY-4.0
+hit_die: 12
+saving_throws:
+- str
+- con
+skill_choices:
+  count: 2
+  options:
+  - animal_handling
+  - athletics
+  - intimidation
+  - nature
+  - perception
+  - survival
+armor_training:
+- light
+- medium
+- shield
+weapon_training:
+- simple
+- martial
+weapon_mastery_count: 2
+weapon_mastery_by_level:
+  1: 2
+  4: 3
+  10: 4
+features:
+- level: 1
+  feature: rage
+- level: 1
+  feature: unarmored_defense
+- level: 1
+  feature: weapon_mastery
+- level: 2
+  feature: danger_sense
+- level: 2
+  feature: reckless_attack
+- level: 3
+  feature: primal_knowledge
+- level: 4
+  feature: ability_score_improvement
+- level: 5
+  feature: extra_attack
+- level: 5
+  feature: fast_movement
+- level: 8
+  feature: ability_score_improvement
+- level: 12
+  feature: ability_score_improvement
+- level: 16
+  feature: ability_score_improvement
+- level: 19
+  feature: ability_score_improvement
+starting_kits:
+- id: a
+  items:
+  - greataxe
+  - handaxe
+  - handaxe
+  - handaxe
+  - handaxe
+  - explorers_pack
+  equip:
+  - greataxe
+  gold_cp: 1500
+- id: b
+  items: []
+  gold_cp: 7500

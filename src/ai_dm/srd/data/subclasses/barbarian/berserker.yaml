@@ -1,0 +1,9 @@
+id: berserker
+name: Путь берсерка
+description: "Варвар, для которого ярость — самоцель: в бою он отдаётся буйству без остатка."
+source: srd-5.2
+license: CC-BY-4.0
+class_id: barbarian
+features:
+- level: 3
+  feature: frenzy

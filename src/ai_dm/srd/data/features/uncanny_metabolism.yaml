@@ -1,0 +1,12 @@
+id: uncanny_metabolism
+name: Необычный метаболизм
+description: Бросая инициативу, вы можете восстановить все потраченные очки фокуса и хиты в размере кости боевых искусств + уровень монаха. Один раз до продолжительного отдыха.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: uncanny_metabolism
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all

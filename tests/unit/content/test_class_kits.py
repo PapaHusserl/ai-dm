@@ -13,7 +13,31 @@ from ai_dm.rules.builder import CharacterChoices, ValidationErrors, build_charac
 from ai_dm.rules.inventory import find_item  # noqa: E402
 from ai_dm.state.hero import HeroState  # noqa: E402
 
-CLASSES = ["fighter", "rogue", "cleric", "wizard", "ranger"]
+CLASSES = ["fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk"]
+
+
+def barbarian_choices(**changes):
+    return CharacterChoices(
+        name="Торг", species_id="human", class_id="barbarian", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 15, "dex": 13, "con": 14, "int": 8, "wis": 12, "cha": 10},
+        background_bonus={"str": 2, "con": 1}, class_skills=["animal_handling", "survival"],
+        weapon_masteries=["greataxe", "handaxe"],
+        species_choices={"skill": "persuasion", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+    ).model_copy(update=changes)
+
+
+def monk_choices(**changes):
+    return CharacterChoices(
+        name="Лин", species_id="human", class_id="monk", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 10, "dex": 15, "con": 13, "int": 8, "wis": 14, "cha": 12},
+        background_bonus={"dex": 2, "con": 1}, class_skills=["acrobatics", "insight"],
+        weapon_masteries=[],
+        species_choices={"skill": "persuasion", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+    ).model_copy(update=changes)
 
 
 def rogue_choices(**changes):
@@ -52,6 +76,10 @@ def minimal_choices(class_id, kit):
         )
     if class_id == "rogue":
         return rogue_choices(class_kit=kit)
+    if class_id == "barbarian":
+        return barbarian_choices(class_kit=kit)
+    if class_id == "monk":
+        return monk_choices(class_kit=kit)
     return cleric_choices(class_kit=kit)
 
 
@@ -106,7 +134,9 @@ def test_kit_with_no_items_has_gold(registry):
 
 def test_plan_table_kit_counts(registry):
     counts = {c: len(registry.get("class", c).starting_kits) for c in CLASSES}
-    assert counts == {"fighter": 3, "rogue": 2, "cleric": 2, "wizard": 2, "ranger": 2}
+    assert counts == {
+        "fighter": 3, "rogue": 2, "cleric": 2, "wizard": 2, "ranger": 2, "barbarian": 2, "monk": 2,
+    }
 
 
 def test_plan_table_gold(registry):
@@ -212,9 +242,30 @@ def test_wizard_kit_a_has_the_spellbook_and_scholars_pack(registry):
     assert "explorers_pack" not in items
 
 
-def test_explorers_pack_is_only_in_the_ranger_kit(registry):
+def test_explorers_pack_is_in_ranger_barbarian_and_monk_kits(registry):
     owners = {c for c, kit in all_kits(registry) if "explorers_pack" in kit.items}
-    assert owners == {"ranger"}
+    assert owners == {"ranger", "barbarian", "monk"}
+
+
+# К4 П1 (В1, М1): стартовые наборы варвара и монаха по SRD 5.2.1
+
+
+def test_barbarian_kit_a_is_greataxe_four_handaxes_explorers_pack_15_gp(registry):
+    kit = registry.get("class", "barbarian").starting_kits[0]
+    assert sorted(kit.items) == sorted(["greataxe"] + ["handaxe"] * 4 + ["explorers_pack"])
+    assert (kit.equip, kit.gold_cp) == (["greataxe"], 1500)
+
+
+def test_monk_kit_a_is_spear_five_daggers_explorers_pack_11_gp(registry):
+    kit = registry.get("class", "monk").starting_kits[0]
+    assert sorted(kit.items) == sorted(["spear"] + ["dagger"] * 5 + ["explorers_pack"])
+    assert (kit.equip, kit.gold_cp) == (["spear"], 1100)
+
+
+@pytest.mark.parametrize("class_id, gold", [("barbarian", 7500), ("monk", 5000)])
+def test_barbarian_and_monk_kit_b_is_gold_only(registry, class_id, gold):
+    kit = registry.get("class", class_id).starting_kits[1]
+    assert (kit.id, kit.items, kit.gold_cp) == ("b", [], gold)
 
 
 @pytest.mark.parametrize("pack_id, cost_cp", [

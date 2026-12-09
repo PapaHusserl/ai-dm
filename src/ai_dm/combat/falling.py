@@ -1,5 +1,5 @@
 from ai_dm.combat import aura, downed, flight
-from ai_dm.combat.actions import feather_fall
+from ai_dm.combat.actions import feather_fall, monk_auto
 from ai_dm.combat.actions.attack import roll_damage
 from ai_dm.combat.zones import drop_steps
 from ai_dm.core.events import DomainEvent
@@ -43,7 +43,8 @@ def fall(engine, target, from_zone_id, by_ref) -> list[DomainEvent]:
     feet = steps * engine.cfg.combat.fall_step_ft
     engine.log(f"  {engine.name(target)} падает с высоты {feet} фт")
     rolled = roll_damage(engine, target, dice, 0, False, label="Падение", damage_type="bludgeoning")
-    dealt = engine.damage(target, rolled.total, "bludgeoning")
+    total = max(0, rolled.total - monk_auto.slow_fall(engine, target))
+    dealt = engine.damage(target, total, "bludgeoning")
     engine.log_notes(dealt)
     engine.log(f"  {engine.name(target)}: {engine.hp_text(target)}")
     if dealt.final > 0 and engine.impose(target, AppliedCondition(id="prone", source="fall")):

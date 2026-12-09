@@ -9,7 +9,33 @@ from ai_dm.rules.progression import (
 from ai_dm.rules.spellbook import PICK_KEYS
 from ai_dm.state.hero import LevelChoices
 
-CLASSES = ("fighter", "rogue", "cleric", "wizard", "ranger")
+CLASSES = ("fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk")
+
+
+def barbarian_choices() -> CharacterChoices:
+    return CharacterChoices(
+        name="Торг", species_id="human", class_id="barbarian", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 15, "dex": 13, "con": 14, "int": 8, "wis": 12, "cha": 10},
+        background_bonus={"str": 2, "con": 1}, class_skills=["animal_handling", "survival"],
+        weapon_masteries=["greataxe", "handaxe"],
+        species_choices={"skill": "persuasion", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+        class_kit="a", hero_id="hero",
+    )
+
+
+def monk_choices() -> CharacterChoices:
+    return CharacterChoices(
+        name="Лин", species_id="human", class_id="monk", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 10, "dex": 15, "con": 13, "int": 8, "wis": 14, "cha": 12},
+        background_bonus={"dex": 2, "con": 1}, class_skills=["acrobatics", "insight"],
+        weapon_masteries=[],
+        species_choices={"skill": "persuasion", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+        class_kit="a", hero_id="hero",
+    )
 
 
 def rogue_choices() -> CharacterChoices:
@@ -42,17 +68,18 @@ def cleric_choices() -> CharacterChoices:
 
 
 def level1_choices(class_id) -> CharacterChoices:
-    if class_id == "fighter":
-        return fighter_choices("hero")
-    if class_id == "wizard":
-        return wizard_choices("hero")
-    if class_id == "ranger":
-        return ranger_choices("hero")
-    if class_id == "rogue":
-        return rogue_choices()
-    if class_id == "cleric":
-        return cleric_choices()
-    raise ValueError(f"неизвестный класс: {class_id!r}")
+    makers = {
+        "fighter": lambda: fighter_choices("hero"),
+        "wizard": lambda: wizard_choices("hero"),
+        "ranger": lambda: ranger_choices("hero"),
+        "rogue": rogue_choices,
+        "cleric": cleric_choices,
+        "barbarian": barbarian_choices,
+        "monk": monk_choices,
+    }
+    if class_id not in makers:
+        raise ValueError(f"неизвестный класс: {class_id!r}")
+    return makers[class_id]()
 
 
 def pick(choices, key, options) -> None:

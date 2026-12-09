@@ -1,5 +1,5 @@
 from ai_dm.combat import sanctuary
-from ai_dm.combat.actions import attack
+from ai_dm.combat.actions import attack, barbarian, monk
 
 
 def melee_attack_of(engine, ref):
@@ -14,10 +14,17 @@ def melee_attack_of(engine, ref):
     return None
 
 
+def slips(engine, mover_ref, from_zone_id) -> bool:
+    # уход без провокации: Быстрое движение варвара, Движение без доспехов монаха (решение 1 К4)
+    return barbarian.slips(engine, mover_ref, from_zone_id) or monk.slips(
+        engine, mover_ref, from_zone_id
+    )
+
+
 def provoke(engine, mover_ref, from_zone_id) -> list:
     # каждый боеспособный враг в зоне с нетронутой реакцией бьёт уходящего ближней атакой
     mover = engine.part(mover_ref)
-    if mover.turn.disengaged:
+    if mover.turn.disengaged or slips(engine, mover_ref, from_zone_id):
         return []
     events = []
     for p in engine.state.participants:

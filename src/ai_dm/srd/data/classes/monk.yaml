@@ -1,0 +1,67 @@
+id: monk
+name: Монах
+description: Мастер боевых искусств, направляющий внутреннюю энергию — фокус — в удары и движение.
+source: srd-5.2
+license: CC-BY-4.0
+hit_die: 8
+saving_throws:
+- str
+- dex
+skill_choices:
+  count: 2
+  options:
+  - acrobatics
+  - athletics
+  - history
+  - insight
+  - religion
+  - stealth
+weapon_training:
+- simple
+weapon_training_properties:
+- light
+features:
+- level: 1
+  feature: martial_arts
+- level: 1
+  feature: monk_unarmored_defense
+- level: 2
+  feature: monks_focus
+- level: 2
+  feature: unarmored_movement
+- level: 2
+  feature: uncanny_metabolism
+- level: 3
+  feature: deflect_attacks
+- level: 4
+  feature: ability_score_improvement
+- level: 4
+  feature: slow_fall
+- level: 5
+  feature: extra_attack
+- level: 5
+  feature: stunning_strike
+- level: 8
+  feature: ability_score_improvement
+- level: 12
+  feature: ability_score_improvement
+- level: 16
+  feature: ability_score_improvement
+- level: 19
+  feature: ability_score_improvement
+starting_kits:
+- id: a
+  items:
+  - spear
+  - dagger
+  - dagger
+  - dagger
+  - dagger
+  - dagger
+  - explorers_pack
+  equip:
+  - spear
+  gold_cp: 1100
+- id: b
+  items: []
+  gold_cp: 5000

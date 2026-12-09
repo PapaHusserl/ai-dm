@@ -249,10 +249,33 @@ class AutoHeroController(EngineTactics):
         creature = self.engine.creature(ref)
         if creature.hp_current <= creature.hp_max // 2 and "second_wind" in ids:
             return "second_wind"
+        # Ярость -- сразу, пока есть враги (обычно в первом ходу); продлевается атаками
+        if "rage" in ids and self.enemies(ref, "active"):
+            return "rage"
+        monk_choice = self.pick_monk(options, ref)
+        if monk_choice is not None:
+            return monk_choice
         # Верный прицел перед атакой по врагу в своей зоне (ходить после него нельзя)
         if "steady_aim" in ids and self.enemy_here(ref):
             return "steady_aim"
         return self.pick_support(options, ref)
+
+    def pick_monk(self, options, ref):
+        # монах: первый эффект Открытой ладони и Ошеломляющий удар, пока враг рядом; после атак
+        # хода -- Шквал ударов (есть фокус), иначе безоружный удар Боевых искусств по слабейшему
+        if not self.enemy_here(ref):
+            return None
+        for kind in ("open_hand", "stunning_strike"):
+            chosen = [o.id for o in options if o.kind == kind]
+            if chosen:
+                return chosen[0]
+        if any(o.kind == "attack" for o in options):
+            return None
+        for kind in ("flurry", "martial_strike"):
+            strikes = {o.params["target"]: o.id for o in options if o.kind == kind}
+            if strikes:
+                return strikes[self.weakest(list(strikes))]
+        return None
 
     def pick_support(self, options, ref):
         # лечение союзника, стабилизация, Истребитель орд, подбор оружия

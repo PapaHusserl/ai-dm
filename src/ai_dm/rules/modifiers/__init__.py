@@ -1,3 +1,4 @@
+from ai_dm.rules.modifiers.barbarian import BarbarianSource
 from ai_dm.rules.modifiers.base import Modifier, ModifierRegistry
 from ai_dm.rules.modifiers.conditions import ConditionSource
 from ai_dm.rules.modifiers.divine_favor import DivineFavorSource
@@ -16,4 +17,5 @@ def default_modifier_registry() -> ModifierRegistry:
     result.register(EffectSource())
     result.register(DivineFavorSource())
     result.register(FeatureSource())
+    result.register(BarbarianSource())
     return result

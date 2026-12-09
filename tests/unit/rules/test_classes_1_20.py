@@ -51,8 +51,10 @@ from ai_dm.rules.rests import long_rest, short_rest  # noqa: E402
 from ai_dm.rules.spellcasting import roll_heal  # noqa: E402
 from ai_dm.state.hero import LevelChoices  # noqa: E402
 
-CLASSES = ["fighter", "rogue", "cleric", "wizard", "ranger"]
+CLASSES = ["fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk"]
 ASI_LEVELS = {
+    "barbarian": [4, 8, 12, 16, 19],
+    "monk": [4, 8, 12, 16, 19],
     "fighter": [4, 6, 8, 12, 14, 16, 19],
     "rogue": [4, 8, 10, 12, 16, 19],
     "cleric": [4, 8, 12, 16, 19],

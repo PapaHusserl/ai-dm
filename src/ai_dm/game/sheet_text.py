@@ -8,13 +8,16 @@ from ai_dm.rules.derived import (
     always_prepared,
     free_cast_pool,
     hero_effects,
+    hero_feature_ids,
     hero_speed,
+    martial_arts_die,
     passive_perception,
     prepared_limit,
     proficiency,
     resource_maxes,
     saving_throw_bonus,
     skill_bonus,
+    speed_bonuses,
     spell_slots,
     until_text,
 )
@@ -337,12 +340,39 @@ def sheet_stat_lines(hero, registry, width):
         lines.append("Боевой стиль: " + ", ".join(styles))
     speed = hero_speed(hero, registry)
     passive = passive_perception(hero, registry)
-    lines.append(f"Скорость {speed} фт. · Пассивная Внимательность {passive}")
+    note = speed_note(hero, registry)
+    lines.append(f"Скорость {speed} фт.{note} · Пассивная Внимательность {passive}")
+    pools = class_pool_texts(hero, registry)
+    if pools:
+        lines.append(" · ".join(pools))
     for companion in hero.companions:
         lines.append(f"Зверь-спутник: {companion.name} ({companion.kind})")
     if hero.attuned:
         lines.append("Настроено: " + ", ".join(hero.attuned))
     return lines
+
+
+# пулы классов в листе: (пул, подпись)
+CLASS_POOLS = (("rage", "Ярость"), ("focus", "Фокус"))
+
+
+def speed_note(hero, registry) -> str:
+    # « (+10 Быстрое движение)» -- прибавки скорости классовых умений (варвар, монах)
+    notes = [f"+{value} {name}" for name, value in speed_bonuses(hero, registry) if value]
+    return f" ({', '.join(notes)})" if notes else ""
+
+
+def class_pool_texts(hero, registry) -> list[str]:
+    # «Ярость 2/2», «Фокус 3/3», «Кость боевых искусств d6»
+    maxes = resource_maxes(hero, registry)
+    texts = []
+    for pool, label in CLASS_POOLS:
+        if pool in maxes:
+            current, maximum = pool_now(hero, registry, pool)
+            texts.append(f"{label} {current}/{maximum}")
+    if "martial_arts" in hero_feature_ids(hero, registry):
+        texts.append(f"Кость боевых искусств d{martial_arts_die(hero, registry)}")
+    return texts
 
 
 def condition_names(hero, registry):

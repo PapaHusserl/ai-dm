@@ -1,5 +1,5 @@
 # Партия К7к, п. 4.2: герои сетки sim_grid (docs/plan-k7k.md, В8а, Q5а).
-#   CLASSES = ("fighter", "rogue", "cleric", "wizard", "ranger");
+#   CLASSES = ("fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk") (К4 П3);
 #   level1_choices(class_id) -> CharacterChoices (hero_id "hero"): воин / волшебник / следопыт --
 #     из game.starter; жрец и плут -- свои наборы (человек, стандартный массив, class_kit "a");
 #     неизвестный класс -> ValueError; build_character на них проходит без ошибок;
@@ -23,11 +23,14 @@ LEVEL1 = {
     "cleric": (14, 10, "chain_shirt", "shield"),
     "wizard": (11, 8, None, None),
     "ranger": (15, 11, "studded_leather", None),
+    # К4 П3: Защита без доспехов -- 10 + Лов + Тел (варвар), 10 + Лов + Мдр (монах)
+    "barbarian": (13, 14, None, None),
+    "monk": (15, 10, None, None),
 }
 
 
-def test_classes_are_the_five_srd_classes():
-    assert CLASSES == ("fighter", "rogue", "cleric", "wizard", "ranger")
+def test_classes_are_the_seven_srd_classes():
+    assert CLASSES == ("fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk")
 
 
 @pytest.mark.parametrize("class_id", CLASSES)

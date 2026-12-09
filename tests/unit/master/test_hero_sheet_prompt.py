@@ -64,9 +64,9 @@ def test_tools_are_the_sheet_set(registry, cfg):
     assert [t.name for t in build(registry, cfg).tools] == ["hero_sheet"]
 
 
-def test_reference_has_all_five_classes(registry, cfg):
+def test_reference_has_all_seven_classes(registry, cfg):
     assert sorted(classes(build(registry, cfg))) == [
-        "cleric", "fighter", "ranger", "rogue", "wizard",
+        "barbarian", "cleric", "fighter", "monk", "ranger", "rogue", "wizard",
     ]
 
 
@@ -405,7 +405,7 @@ def test_every_builder_limit_constant_is_in_limits(registry, cfg):
 # (снимок снят с кода Б1 до правок Б2 на пак vale; К7к: в таблицу цен добавлен доспех chain_shirt;
 # К3 П1: списки заклинаний и заговоров жреца и волшебника; К3 П2: cantrip_count, divine_order_ids,
 # spellbook у классов, наборы воина/плута/жреца/волшебника, цены наборов и книги;
-# К3 П3а: в таблицу цен добавлены rations и goodberries)
+# К3 П3а: в таблицу цен добавлены rations и goodberries; К4 П1: классы barbarian и monk)
 
 def test_sheet_reference_block_is_byte_identical_to_the_b1_snapshot(registry, cfg):
     from hero_kit import sheet_task, vale_pack

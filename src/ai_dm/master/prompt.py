@@ -32,7 +32,15 @@ from ai_dm.rules.aims import aims_data
 from ai_dm.rules.attitude import tier_of
 from ai_dm.rules.boons import BOONS
 from ai_dm.rules.creatures import live_effects
-from ai_dm.rules.derived import always_prepared, clock_text, companion_due, hero_feature_ids
+from ai_dm.rules.derived import (
+    always_prepared,
+    clock_text,
+    companion_due,
+    hero_feature_ids,
+    hero_speed,
+    martial_arts_die,
+    speed_bonuses,
+)
 from ai_dm.rules.inventory import entry_name, find_item
 from ai_dm.rules.journey import journey_left_s, road_ends
 from ai_dm.rules.knowledge import prompt_entries
@@ -268,6 +276,26 @@ def language_data(hero, registry, now_s):
             languages.append("все")
     if languages:
         data["languages"] = languages
+    return data
+
+
+# умения скорости варвара и монаха: при них рассказчику -- speed_ft
+K4_SPEED = ("fast_movement", "unarmored_movement")
+
+
+def class_extras(hero, registry):
+    # пулы ярости и фокуса, кость боевых искусств, скорость с прибавкой умений (решение 1 К4)
+    data = {}
+    resources = hero.creature.resources
+    for pool_id in ("rage", "focus"):
+        if pool_id in resources:
+            pool = resources[pool_id]
+            data[pool_id] = {"current": pool.current, "max": pool.max}
+    if "martial_arts" in hero_feature_ids(hero, registry):
+        data["martial_arts_die"] = f"d{martial_arts_die(hero, registry)}"
+    names = {registry.get("feature", f).name for f in K4_SPEED if registry.has("feature", f)}
+    if any(name in names for name, _ in speed_bonuses(hero, registry)):
+        data["speed_ft"] = hero_speed(hero, registry)
     return data
 
 
@@ -583,6 +611,7 @@ class PromptBuilder:
         if "favored_enemy" in resources:
             pool = resources["favored_enemy"]
             data["favored_enemy"] = {"current": pool.current, "max": pool.max}
+        data.update(class_extras(hero, registry))
         pools = hit_dice_pools(hero.creature)
         if pools:
             data["hit_dice"] = {

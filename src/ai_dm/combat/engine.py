@@ -16,6 +16,7 @@ from ai_dm.combat import (
 )
 from ai_dm.combat.actions import (
     attack,
+    barbarian,
     breath,
     cast,
     cast_conditions,
@@ -24,6 +25,8 @@ from ai_dm.combat.actions import (
     fighter,
     improvise,
     item,
+    monk,
+    monk_auto,
     move,
     multiattack,
     parley,
@@ -84,6 +87,15 @@ PERFORM = {
     "action_surge": fighter.action_surge,
     "steady_aim": rogue.steady_aim,
     "cunning_strike": rogue.cunning_strike,
+    "rage": barbarian.start_rage,
+    "rage_extend": barbarian.extend_rage,
+    "reckless_attack": barbarian.reckless,
+    "martial_strike": monk.martial_strike,
+    "flurry": monk.flurry,
+    "patient_defense": monk.patient_defense,
+    "step_of_wind": monk.step_of_wind,
+    "open_hand": monk.open_hand,
+    "stunning_strike": monk.choose_stun,
     "offhand_attack": offhand.perform,
     "second_wind": features.second_wind,
     "tireless": features.tireless,
@@ -381,6 +393,7 @@ class CombatEngine:
         cast.convert_pending_marks(self)
         roles.assign_roles(self)
         initiative.roll_initiative(self)
+        monk_auto.metabolism(self)
         self.state.round = 1
         self.state.turn_index = 0
         self.log("Бой начался")
@@ -441,6 +454,7 @@ class CombatEngine:
         asleep = "incapacitated" in {c.id for c in with_implied(self.creature(ref))}
         if p.status == "active" and p.side == "enemies" and self.monster_of(ref) and not asleep:
             stealth.search(self, ref)
+        barbarian.check(self, ref)
         if p.status == "active":
             stand_up(self, ref)
             tempo.start_turn(self, ref)
@@ -464,6 +478,7 @@ class CombatEngine:
                 "immunities": monster.damage_immunities,
             }
         lists["immunities"] = lists["immunities"] + zone_effects.extra_immunities(self, ref)
+        lists["resistances"] = lists["resistances"] + barbarian.resistances(self, ref)
         return apply_damage(
             self.actor(ref), amount, damage_type, self.registry,
             now_s=self.world.clock.now_s, **lists,
@@ -573,6 +588,7 @@ class CombatEngine:
                     self.held = False
                     self.state.turn_started_for = ref
                 return events
+        barbarian.end_turn(self, ref)
         self.expire("end_of_turn", ref)
         # конец хода во вражеской ауре (Духовные стражи)
         events += self.finish(aura.tick(self, ref))

@@ -1,0 +1,9 @@
+id: fast_movement
+name: Быстрое движение
+description: Ваша скорость выше на 10 фт., пока вы не в тяжёлом доспехе.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: modifier
+  target: speed
+  value: 10

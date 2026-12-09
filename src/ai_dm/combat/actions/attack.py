@@ -9,7 +9,7 @@ from ai_dm.combat import (
     sneak,
     thrown,
 )
-from ai_dm.combat.actions import features, rogue, shield
+from ai_dm.combat.actions import barbarian, features, monk, monk_auto, rogue, shield
 from ai_dm.combat.ammo import spend as spend_ammo
 from ai_dm.combat.controllers import is_quarreling, quarrel_targets
 from ai_dm.combat.zone_effects import zone_notes
@@ -28,8 +28,10 @@ from ai_dm.rules.derived import (
     hero_feature_ids,
     improvised_attack,
     unarmed_attack,
+    weapon_ability,
 )
 from ai_dm.rules.inventory import equip
+from ai_dm.rules.rage import damage_bonus as rage_damage_bonus
 from ai_dm.rules.roll_pipeline import DAMAGE_TYPE_WORDS, RollRequest, roll
 from ai_dm.state.creature import ActiveEffect, AppliedCondition, Expiry
 
@@ -64,6 +66,10 @@ class AttackInfo:
         self.grip = grip
         # доп. урон этой атаки от заклинания (Верный удар): [(название, эффект extra_damage)]
         self.extra = []
+        # только у героя: атака Силой (ярость, Безрассудная атака, Неистовство)
+        self.strength = False
+        # только у героя: характеристика, выбранная Боевыми искусствами монаха (str | dex)
+        self.ability = None
 
 
 def split_dice(expr: str) -> tuple[str, int]:
@@ -141,6 +147,9 @@ def attacks_of(engine, ref) -> list[AttackInfo]:
                 bonus_parts=parts, damage_parts=parts,
             )
         )
+        for info in result:
+            monk.martial(engine, ref, info)
+            strength_mark(engine, ref, info)
         return result
     all_lost, lost = lost_weapons(engine, ref)
     result = []
@@ -163,6 +172,22 @@ def attacks_of(engine, ref) -> list[AttackInfo]:
     if (all_lost or lost) and not result:
         result += monster_unarmed(engine, ref)
     return result
+
+
+def strength_mark(engine, ref, info) -> None:
+    # атака Силой: оружие по своей характеристике, безоружный и подручное -- всегда; в ярости
+    # к урону такой атаки -- бонус ярости
+    hero = engine.heroes[ref]
+    if info.ability is not None:
+        info.strength = info.ability == "str"
+    else:
+        info.strength = info.weapon_id is None or weapon_ability(
+            hero, engine.registry.get("weapon", info.weapon_id)
+        ) == "str"
+    if info.strength and barbarian.raging(engine, ref):
+        bonus = rage_damage_bonus(hero)
+        info.damage_bonus += bonus
+        info.damage_parts = [*info.damage_parts, ("Ярость", bonus)]
 
 
 def lost_weapons(engine, ref) -> tuple[bool, list[str]]:
@@ -290,7 +315,7 @@ def spell_disadvantage(engine, ref, target_ref) -> list[str]:
 
 def roll_attack(
     engine, ref, target_ref, bonus, base_adv, label="", parts=None, dc=None, dc_note="",
-    base_note=""
+    base_note="", strength=False
 ):
     if dc is None:
         dc = engine.armor_class(target_ref)
@@ -298,9 +323,12 @@ def roll_attack(
     if notes:
         base_adv = {"normal": "disadvantage", "advantage": "normal"}.get(base_adv, base_adv)
         base_note = ", ".join([n for n in [base_note] + notes if n])
+    tags = attack_tags(engine, ref, target_ref)
+    if strength:
+        tags["strength"] = True
     request = RollRequest(
         kind="attack", actor=engine.actor(ref), actor_id=ref, target=engine.actor(target_ref),
-        target_id=target_ref, tags=attack_tags(engine, ref, target_ref), base_adv=base_adv,
+        target_id=target_ref, tags=tags, base_adv=base_adv,
         bonus=bonus, dc=dc, now_s=engine.world.clock.now_s,
         label=label, bonus_parts=parts or [], dc_note=dc_note, base_adv_label=base_note,
     )
@@ -370,6 +398,15 @@ def colossus_damage(engine, ref, target_ref, crit, damage_type) -> int:
                 engine, ref, effect.dice, 0, crit, label=label, damage_type=damage_type
             ).total
     return 0
+
+
+def frenzy_damage(engine, ref, info, crit) -> int:
+    # Неистовство берсерка: к6 по бонусу ярости, тип урона оружия
+    dice = barbarian.frenzy_dice(engine, ref, info)
+    if dice is None:
+        return 0
+    label = engine.registry.get("feature", "frenzy").name
+    return roll_damage(engine, ref, dice, 0, crit, label=label, damage_type=info.damage_type).total
 
 
 def mark_damage(engine, ref, target_ref, crit, dealt):
@@ -578,8 +615,9 @@ def attack(
     spend_ammo(engine, ref, info, ammo)
     result = roll_attack(
         engine, ref, target_ref, info.bonus, base_adv, info.name, info.bonus_parts, ac,
-        ", ".join(notes), base_label(engine, ref, target_ref, info),
+        ", ".join(notes), base_label(engine, ref, target_ref, info), strength=info.strength,
     )
+    barbarian.keep(engine, ref)
     if mirror.deflect(engine, target_ref, result):
         result.outcome = "miss"
     events = []
@@ -597,6 +635,7 @@ def attack(
             total = rolled.total
         total += colossus_damage(engine, ref, target_ref, crit, info.damage_type)
         total += sneak.damage(engine, ref, target_ref, info, result)
+        total += frenzy_damage(engine, ref, info, crit)
         if result.advantage == "advantage" and info.advantage_dice is not None:
             total += roll_damage(
                 engine, ref, info.advantage_dice, 0, crit, label=f"Урон ({info.name}, доп.)",
@@ -604,6 +643,8 @@ def attack(
             ).total
         total = max(0, total + weapon_damage_mods(engine, ref))
         total = rogue.uncanny_dodge(engine, target_ref, total)
+        total, deflected = monk_auto.deflect(engine, ref, target_ref, total, info)
+        events += deflected
         dealt = engine.damage(target_ref, total, info.damage_type)
         dealt = mark_damage(engine, ref, target_ref, crit, dealt)
         dealt = special_damage(engine, ref, target_ref, crit, dealt, effects)
@@ -616,6 +657,7 @@ def attack(
             attack_event(ref, target_ref, info.id, info.kind, result.outcome, dealt.final)
         )
         weapon_rider(engine, ref, target_ref, info)
+        events += monk.after_hit(engine, ref, target_ref, info)
         events += downed.after_damage(
             engine, target_ref, dealt, ref, crit=crit, nonlethal=nonlethal
         )

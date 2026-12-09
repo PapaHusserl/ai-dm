@@ -194,7 +194,8 @@ def test_run_grid_rows_in_order(registry, cfg):
     assert all(r.cell.total == 2 for r in rows)
 
 
-def test_run_grid_full_grid_has_25_rows(registry, cfg, monkeypatch):
+def test_run_grid_full_grid_has_35_rows(registry, cfg, monkeypatch):
+    # К4 П3: 7 классов × 5 уровней
     calls = []
 
     def fake(cell, context, seeds, difficulty=None):
@@ -204,7 +205,7 @@ def test_run_grid_full_grid_has_25_rows(registry, cfg, monkeypatch):
 
     monkeypatch.setattr(sim_grid, "run_cell", fake)
     rows = run_grid((registry, cfg), (CLASSES, LEVELS, ["goblins3"]), range(2))
-    assert len(rows) == 25
+    assert len(rows) == 35
     assert {(r.class_id, r.level) for r in rows} == {(c, n) for c in CLASSES for n in LEVELS}
     assert calls[0] == ("fighter", 1, "goblins3", [0, 1], None)
 
@@ -365,11 +366,12 @@ def test_main_runs_the_classes_and_levels_asked(tmp_path, capsys):
     assert len(cells) == 4
 
 
-def test_main_default_grid_is_two_scenes_of_25_cells(capsys, monkeypatch):
+def test_main_default_grid_is_two_scenes_of_35_cells(capsys, monkeypatch):
+    # К4 П3: 7 классов × 5 уровней на сцену
     monkeypatch.setattr(sim_grid, "run_cell", lambda *args, **kwargs: Cell(1, 0, 0, 1.0))
     code, out = run_main(["--seeds", "1"], capsys)
     assert code == 0
-    assert len([line for line in out.splitlines() if " ур.:" in line]) == 50
+    assert len([line for line in out.splitlines() if " ур.:" in line]) == 70
 
 
 def test_main_passes_seeds_and_difficulty(capsys, monkeypatch):

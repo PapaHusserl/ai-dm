@@ -1,6 +1,11 @@
-from ai_dm.content.models.common import SKILLS
 from ai_dm.rules import tactical_mind
-from ai_dm.rules.derived import saving_throw_bonus, saving_throw_parts, skill_bonus, skill_parts
+from ai_dm.rules.derived import (
+    saving_throw_bonus,
+    saving_throw_parts,
+    skill_ability,
+    skill_bonus,
+    skill_parts,
+)
 from ai_dm.rules.roll_pipeline import RollRequest, roll
 
 
@@ -29,7 +34,7 @@ def skill_check(
         kind="check",
         actor=hero,
         actor_id=hero.id,
-        ability=SKILLS[skill],
+        ability=skill_ability(hero, registry, skill),
         skill=skill,
         tags=tags or {},
         base_adv=base_adv,

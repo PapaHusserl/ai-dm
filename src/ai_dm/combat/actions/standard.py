@@ -33,7 +33,14 @@ def disengage(engine, ref, option) -> list[DomainEvent]:
 
 def dodge(engine, ref, option) -> list[DomainEvent]:
     engine.part(ref).turn.action = False
-    # помеха атакующим по уклоняющемуся и преимущество на его спасброски Ловкости
+    guard(engine, ref)
+    engine.log(f"{engine.name(ref)}: уклонение")
+    return []
+
+
+def guard(engine, ref) -> None:
+    # Уклонение: помеха атакующим по уклоняющемуся и преимущество на его спасброски Ловкости
+    # (действием или Терпеливой защитой монаха)
     effects = engine.creature(ref).active_effects
     effects.append(
         ActiveEffect(
@@ -49,8 +56,6 @@ def dodge(engine, ref, option) -> list[DomainEvent]:
             expires=Expiry(kind="start_of_turn", owner=ref),
         )
     )
-    engine.log(f"{engine.name(ref)}: уклонение")
-    return []
 
 
 def help_ally(engine, ref, option) -> list[DomainEvent]:

@@ -1,0 +1,11 @@
+id: unarmored_movement
+name: Движение без доспехов
+description: Пока на вас нет ни доспеха, ни щита, ваша скорость выше на 10 фт. (с 6 уровня монаха — на 15, с 10 — на 20,
+  с 14 — на 25, с 18 — на 30).
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: modifier
+  target: speed
+  value: 10
+  when: unarmored

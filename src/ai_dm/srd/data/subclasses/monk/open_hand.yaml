@@ -1,0 +1,9 @@
+id: open_hand
+name: Путь открытой ладони
+description: "Монах, достигший высшего мастерства безоружного боя: его удары сбивают с толку, отбрасывают и валят с ног."
+source: srd-5.2
+license: CC-BY-4.0
+class_id: monk
+features:
+- level: 3
+  feature: open_hand_technique

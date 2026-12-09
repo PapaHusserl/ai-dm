@@ -258,9 +258,9 @@ def test_species_options_are_the_four_species_with_russian_labels(registry):
     assert "Человек" in labels("species", current, registry)
 
 
-def test_class_options_are_the_five_classes_with_russian_labels(registry):
+def test_class_options_are_the_seven_classes_with_russian_labels(registry):
     current = draft()
-    assert len(values("class", current, registry)) == 5
+    assert len(values("class", current, registry)) == 7
     assert "Воин" in labels("class", current, registry)
 
 
@@ -360,6 +360,31 @@ def test_expertise_step_is_not_needed_for_other_classes(registry, class_id):
     assert "expertise" not in keys_for(
         registry, species_id="human", class_id=class_id, background="soldier"
     )
+
+
+# К4 П1 (В1, М1): варвар и монах в мастере создания героя
+
+
+def test_class_step_offers_barbarian_and_monk(registry):
+    options = values("class", draft(species_id="human"), registry)
+    assert {"barbarian", "monk"} <= set(options)
+
+
+def test_barbarian_chooses_two_masteries_from_martial_weapons(registry):
+    current = draft(species_id="human", class_id="barbarian", background="soldier")
+    assert step("masteries").count(current, registry) == 2
+    assert "greataxe" in values("masteries", current, registry)
+
+
+def test_monk_has_no_masteries_step(registry):
+    keys = keys_for(registry, species_id="human", class_id="monk", background="soldier")
+    assert "masteries" not in keys
+
+
+def test_monk_class_skills_are_srd_list(registry):
+    current = draft(species_id="human", class_id="monk", background="soldier")
+    assert step("class_skills").count(current, registry) == 2
+    assert "religion" in values("class_skills", current, registry)
 
 
 def rogue_draft(**kw):

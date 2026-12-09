@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
 from ai_dm.combat import ammo, disarm, flight, minions, offhand, shove, sneak, summons, tempo
-from ai_dm.combat.actions import breath, cast, cleric, parley, rogue
+from ai_dm.combat.actions import barbarian, breath, cast, cleric, monk, parley, rogue
 from ai_dm.combat.actions.attack import action_id, attack_targets, attacks_of, base_advantage
 from ai_dm.combat.stealth import HIDE_DC, can_hide
 from ai_dm.combat.zone_effects import barred, silenced
@@ -154,6 +154,9 @@ def multiattack_options(engine, ref) -> list[ActionOption]:
 def cast_options(engine, ref) -> list[ActionOption]:
     # в зоне Тишины и в Газообразной форме заклинаний нет
     if not engine.is_hero(ref) or silenced(engine, ref) or flight.has(engine, ref, "gaseous"):
+        return []
+    # в ярости колдовать нельзя
+    if barbarian.raging(engine, ref):
         return []
     result = []
     turn = engine.part(ref).turn
@@ -693,6 +696,111 @@ def strike_options(engine, ref) -> list[ActionOption]:
     ]
 
 
+def rage_options(engine, ref) -> list[ActionOption]:
+    # Ярость (бонусным, заряд пула) или её продление бонусным действием
+    if not engine.is_hero(ref):
+        return []
+    if barbarian.can_rage(engine, ref):
+        pool = engine.creature(ref).resources["rage"]
+        label = f"Ярость (осталось {pool.current})"
+        return [ActionOption(id="rage", kind="rage", label=label, cost="bonus")]
+    if barbarian.can_extend(engine, ref):
+        label = "Продлить ярость"
+        return [ActionOption(id="rage_extend", kind="rage_extend", label=label, cost="bonus")]
+    return []
+
+
+def reckless_options(engine, ref) -> list[ActionOption]:
+    # Безрассудная атака: до первой атаки хода, бесплатно
+    if not engine.is_hero(ref) or not barbarian.can_reckless(engine, ref):
+        return []
+    return [
+        ActionOption(
+            id="reckless_attack", kind="reckless_attack", label="Безрассудная атака", cost="free"
+        )
+    ]
+
+
+def monk_strike_options(engine, ref) -> list[ActionOption]:
+    # бонусный безоружный удар Боевых искусств (после Атаки) и Шквал ударов (1 очко) по цели
+    if not engine.is_hero(ref):
+        return []
+    martial, flurry = monk.can_martial_strike(engine, ref), monk.can_flurry(engine, ref)
+    if not martial and not flurry:
+        return []
+    targets = [t for t in monk.reachable(engine, ref, monk.unarmed_info(engine, ref))
+               if t in menu_targets(engine, ref)]
+    result = []
+    for target in targets if martial else []:
+        result.append(
+            ActionOption(
+                id=f"martial_strike:{target}", kind="martial_strike",
+                label=f"Боевые искусства: безоружный удар → {engine.name(target)}",
+                params={"target": target}, cost="bonus",
+            )
+        )
+    for target in targets if flurry else []:
+        result.append(
+            ActionOption(
+                id=f"flurry:{target}", kind="flurry",
+                label=f"Шквал ударов (1 фокус) → {engine.name(target)}",
+                params={"target": target}, cost="bonus",
+            )
+        )
+    return result
+
+
+def focus_options(engine, ref) -> list[ActionOption]:
+    # Терпеливая защита и Поступь ветра: даром или за 1 очко фокуса
+    if not rogue.has(engine, ref, "monks_focus"):
+        return []
+    result = [
+        ActionOption(
+            id="patient_defense", kind="patient_defense", label="Терпеливая защита: Отход",
+            params={"focus": False}, cost="bonus",
+        ),
+        ActionOption(
+            id="step_of_wind", kind="step_of_wind", label="Поступь ветра: Рывок",
+            params={"focus": False}, cost="bonus",
+        ),
+    ]
+    if monk.focus_left(engine, ref) > 0:
+        result += [
+            ActionOption(
+                id="patient_defense_focus", kind="patient_defense",
+                label="Терпеливая защита: Отход и Уклонение (1 фокус)",
+                params={"focus": True}, cost="bonus",
+            ),
+            ActionOption(
+                id="step_of_wind_focus", kind="step_of_wind",
+                label="Поступь ветра: Отход и Рывок (1 фокус)",
+                params={"focus": True}, cost="bonus",
+            ),
+        ]
+    return result
+
+
+def monk_choice_options(engine, ref) -> list[ActionOption]:
+    # выборы на ход (бесплатно): эффект Открытой ладони, Ошеломляющий удар
+    result = []
+    if monk.can_open_hand(engine, ref):
+        result += [
+            ActionOption(
+                id=f"open_hand:{effect}", kind="open_hand", label=name,
+                params={"effect": effect}, cost="free",
+            )
+            for effect, name in monk.EFFECTS.items()
+        ]
+    if monk.can_stun(engine, ref):
+        result.append(
+            ActionOption(
+                id="stunning_strike", kind="stunning_strike",
+                label="Ошеломляющий удар (1 фокус при попадании)", cost="free",
+            )
+        )
+    return result
+
+
 def tireless_options(engine, ref) -> list[ActionOption]:
     # Неутомимость (следопыт 10): временные HP действием, пока есть заряд пула
     if not engine.is_hero(ref):
@@ -738,6 +846,8 @@ def bonus_actions(engine, ref) -> list[ActionOption]:
                 id="second_wind", kind="second_wind", label="Второе дыхание", cost="bonus"
             )
         )
+    options += rage_options(engine, ref)
+    options += monk_strike_options(engine, ref) + focus_options(engine, ref)
     options += offhand_options(engine, ref)
     options += cunning_action_options(engine, ref) + steady_aim_options(engine, ref)
     options += retreat_options(engine, ref, options)
@@ -770,6 +880,7 @@ def list_options(engine, ref) -> list[ActionOption]:
     options += cast_options(engine, ref) + breath.breath_options(engine, ref)
     options += move_options(engine, ref)
     options += bonus_actions(engine, ref) + strike_options(engine, ref)
+    options += reckless_options(engine, ref) + monk_choice_options(engine, ref)
     options += summons.summon_options(engine, ref)
     options += standard_actions(engine, ref, conditions)
     options += pickup_options(engine, ref) + horde_options(engine, ref)

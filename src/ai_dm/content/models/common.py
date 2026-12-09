@@ -151,6 +151,8 @@ EffectTarget = Literal[
 EffectWhen = Literal[
     "natural_1", "once_per_turn", "wearing_armor", "long_rest", "ranged_weapon", "target_wounded",
     "on_weapon_hit", "two_handed", "off_hand",
+    # без доспеха (щит можно) и без доспеха и щита (Защита без доспехов варвара и монаха)
+    "no_armor", "unarmored",
 ]
 EffectMode = Literal[
     "advantage", "resistance", "half", "floor", "expertise", "attack_roll", "penalty",

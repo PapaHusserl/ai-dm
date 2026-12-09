@@ -1,0 +1,11 @@
+id: unarmored_defense
+name: Защита без доспехов
+description: Пока на вас нет доспеха, ваш КД равен 10 + модификатор Ловкости + модификатор Телосложения. Щит при этом можно
+  использовать.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: modifier
+  target: ac
+  ability: con
+  when: no_armor

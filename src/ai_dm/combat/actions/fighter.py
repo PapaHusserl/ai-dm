@@ -19,8 +19,10 @@ def cleave(engine, ref, option) -> list[DomainEvent]:
     if not infos:
         return []
     info = infos[0]
-    # неотрицательный модификатор обнуляется, отрицательный вычитается (SRD)
-    if info.damage_bonus >= 0:
-        info.damage_bonus = 0
-        info.damage_parts = []
+    # неотрицательный модификатор обнуляется, отрицательный вычитается (SRD); бонус ярости остаётся
+    rage = [part for part in info.damage_parts if part[0] == "Ярость"]
+    rage_bonus = sum(value for _, value in rage)
+    if info.damage_bonus - rage_bonus >= 0:
+        info.damage_bonus = rage_bonus
+        info.damage_parts = rage
     return attack.attack(engine, ref, option.params["target"], info)

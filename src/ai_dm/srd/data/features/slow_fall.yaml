@@ -1,0 +1,6 @@
+id: slow_fall
+name: Медленное падение
+description: Падая, вы можете реакцией уменьшить урон от падения на пять × уровень монаха.
+source: srd-5.2
+license: CC-BY-4.0
+activation: reaction

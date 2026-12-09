@@ -1,0 +1,10 @@
+id: monk_unarmored_defense
+name: Защита без доспехов
+description: Пока на вас нет ни доспеха, ни щита, ваш КД равен 10 + модификатор Ловкости + модификатор Мудрости.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: modifier
+  target: ac
+  ability: wis
+  when: unarmored

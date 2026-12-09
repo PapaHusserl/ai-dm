@@ -12,12 +12,16 @@ RANK_BY_KIND = {
     **dict.fromkeys(("summon_attack", "summon_move"), 0),
     "move": 1,
     **dict.fromkeys(("dodge", "second_wind", "action_surge", "steady_aim", "tireless"), 2),
+    **dict.fromkeys(("rage", "rage_extend", "reckless_attack"), 2),
+    **dict.fromkeys(("martial_strike", "flurry"), 0),
+    **dict.fromkeys(("patient_defense", "stunning_strike"), 2),
+    "step_of_wind": 3,
     **dict.fromkeys(("dash", "disengage", "hide_bonus", "cast", "transfer_mark"), 3),
     **dict.fromkeys(("parley", "disarm"), 5),
 }
 TARGET_PARAM_KINDS = (
     "attack", "cast", "transfer_mark", "parley", "disarm", "offhand_attack", "horde_breaker",
-    "cleave", "summon_attack",
+    "cleave", "summon_attack", "martial_strike", "flurry",
 )
 SUFFIX = re.compile(r" \(ещё (\d+) из 2\)$")
 NAME = re.compile(r" → [^()]*?(?= \(|$)")

@@ -17,6 +17,8 @@ SPELLS_FREE_LABEL = "Заклинания без цели ▸"
 AMMO_LABEL = "Стрелы ▸"
 STRIKE_LABEL = "Хитрый удар ▸"
 STRIKE_GROUP = "cunning_strike"
+PALM_LABEL = "Открытая ладонь ▸"
+PALM_GROUP = "open_hand"
 CHANNEL_LABEL = "Божественный канал ▸"
 CHANNEL_GROUP = "channel_divinity"
 SPARE_WEAPONS = ("unarmed", "improvised", "improvised_thrown")
@@ -35,6 +37,9 @@ CATEGORY_BY_KIND = {
     **dict.fromkeys(("dash", "disengage", "dodge", "second_wind", "stabilize"), "free"),
     "hide_bonus": "free",
     **dict.fromkeys(("action_surge", "steady_aim", "tireless"), "free"),
+    **dict.fromkeys(("rage", "rage_extend", "reckless_attack"), "free"),
+    **dict.fromkeys(("martial_strike", "flurry"), "target"),
+    **dict.fromkeys(("patient_defense", "step_of_wind", "stunning_strike"), "free"),
     **dict.fromkeys(("multiattack", "end_turn", "escape"), "free"),
 }
 SPECIAL_FREE = ("end_turn", "escape")
@@ -203,6 +208,12 @@ def free_block(options, enemies):
         MenuRow(STRIKE_LABEL, kind="expand", group=STRIKE_GROUP, rank=2, block="free")
         for _ in strikes[:1]
     ]
+    # одна строка группы «Открытая ладонь ▸», если есть хоть один её пункт
+    palms = [o for o in options if o.kind == PALM_GROUP]
+    rows += [
+        MenuRow(PALM_LABEL, kind="expand", group=PALM_GROUP, rank=2, block="free")
+        for _ in palms[:1]
+    ]
     # одна строка группы «Божественный канал ▸», если есть хоть один его пункт
     channels = [o for o in options if o.kind == CHANNEL_GROUP]
     rows += [
@@ -226,7 +237,7 @@ def group_rows(options, target, enemies, group, nonlethal=False):
         return [MenuRow(BACK_LABEL, kind="back")] + rows
     if group.startswith(VARIANTS_GROUP):
         return variant_rows(options, target, group)
-    if group in ("move", STRIKE_GROUP, CHANNEL_GROUP):
+    if group in ("move", STRIKE_GROUP, PALM_GROUP, CHANNEL_GROUP):
         # имя группы совпадает с видом её пунктов
         chosen = [option for option in options if option.kind == group]
     elif group == "spells_target":
