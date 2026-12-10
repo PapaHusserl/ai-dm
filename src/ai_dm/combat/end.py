@@ -1,5 +1,5 @@
 from ai_dm.combat import ammo, disarm, downed, minions, trophies
-from ai_dm.combat.actions import barbarian, monk
+from ai_dm.combat.actions import barbarian, druid, monk, sorcerer
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.creatures import end_concentration
@@ -162,6 +162,8 @@ def conclude(engine) -> list[DomainEvent]:
     minions.after_combat(engine)
     barbarian.after_combat(engine)
     monk.after_combat(engine)
+    sorcerer.after_combat(engine)
+    druid.after_combat(engine)
     # скрытность и Эфир Мерцания не переживают бой
     for hero in engine.heroes.values():
         hero.creature.conditions = [

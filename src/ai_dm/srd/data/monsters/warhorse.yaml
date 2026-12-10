@@ -1,0 +1,26 @@
+id: warhorse
+name: Боевой конь
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: beast
+speed_ft: 60
+ac: 11
+hp: 19
+hp_dice: 3d10+3
+cr: 1/2
+abilities:
+  str: 18
+  dex: 12
+  con: 13
+  int: 2
+  wis: 12
+  cha: 7
+actions:
+- name: Копыта
+  kind: melee
+  attack_bonus: 6
+  reach_ft: 5
+  damage_dice: 2d4+4
+  damage_type: bludgeoning
+# без движка: разбег 20+ фт. по прямой -- ещё 2к4 дробящего и цель Большая или меньше лежит

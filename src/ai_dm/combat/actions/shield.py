@@ -1,3 +1,4 @@
+from ai_dm.combat.zone_effects import silenced
 from ai_dm.rules.derived import always_prepared
 from ai_dm.rules.modifiers.conditions import with_implied
 from ai_dm.rules.spellcasting import usable_circles
@@ -12,9 +13,10 @@ def react(engine, target_ref, result, ac) -> None:
     hero = engine.heroes.get(target_ref)
     if hero is None or result.outcome != "hit" or not engine.part(target_ref).turn.reaction:
         return
-    # недееспособный (парализован, без сознания) заклинание не читает
+    # недееспособный (парализован, без сознания) и в зоне Тишины (BACKLOG 306) заклинание не читает
     conditions = {c.id for c in with_implied(engine.creature(target_ref))}
-    if not engine.is_capable(target_ref) or "incapacitated" in conditions:
+    capable = engine.is_capable(target_ref) and "incapacitated" not in conditions
+    if not capable or silenced(engine, target_ref):
         return
     if not ac <= result.total < ac + SHIELD_BONUS:
         return

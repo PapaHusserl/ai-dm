@@ -1,5 +1,5 @@
 from ai_dm.combat import aura, downed, falling
-from ai_dm.combat.actions import move
+from ai_dm.combat.actions import metamagic, move
 from ai_dm.combat.actions.attack import arrow_conditions, attack_event, roll_damage, split_dice
 from ai_dm.combat.actions.cast_conditions import impose_effects
 from ai_dm.combat.actions.cast_support import (
@@ -13,7 +13,7 @@ from ai_dm.combat.actions.cast_support import (
 )
 from ai_dm.core.dice import roll_dice
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules.derived import spell_save_dc
+from ai_dm.rules.derived import effect_amount, spell_save_dc
 from ai_dm.rules.healing import grant_max_hp, heal
 from ai_dm.rules.inventory import add_catalog_item
 from ai_dm.rules.spellcasting import (
@@ -21,6 +21,7 @@ from ai_dm.rules.spellcasting import (
     defense_effect,
     effect_line,
     effect_of,
+    modifier_params,
     upcast_dice,
     upcast_steps,
 )
@@ -35,10 +36,26 @@ def cast_save(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     rolled = roll_damage(
         engine, ref, dice, bonus, False, label=f"Урон ({spell.name})",
         parts=[(spell.name, bonus)], damage_type=effect.damage_type,
+        empowered=metamagic.active(engine, ref) == "empowered_spell",
     )
     dc = spell_save_dc(hero, engine.registry)
-    saved = engine.save(target_ref, save.ability, dc).outcome == "success"
+    saved =engine.save(target_ref, save.ability, dc).outcome == "success"
+    if not saved:
+        save_riders(engine, ref, spell, target_ref)
     return damage_on_save(engine, (ref, target_ref), spell, rolled.total, saved)
+
+
+def save_riders(engine, ref, spell, target_ref) -> None:
+    # провал спасброска: модификаторы заклинания на цели до конца её следующего хода
+    # (Злая насмешка -- помеха следующей атаке)
+    for effect in [e for e in spell.effects if e.type == "modifier"]:
+        engine.creature(target_ref).active_effects.append(
+            ActiveEffect(
+                id=spell.id, source=ref, kind="modifier", params=modifier_params(effect),
+                expires=Expiry(kind="end_of_turn", value=1, owner=target_ref),
+            )
+        )
+        engine.log(f"  {engine.name(target_ref)}: {spell.name}")
 
 
 def cast_rays(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
@@ -64,8 +81,12 @@ def cast_rays(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
 
 
 def cast_temp_hp(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
+    # кости (Ложная жизнь) и/или модификатор характеристики (Героизм -- один раз при сотворении)
     effect = effect_of(spell, "temp_hp")
-    amount = roll_dice(effect.dice, engine.rng).total
+    if spell.concentration:
+        hold_concentration(engine, ref, spell, circle)
+    amount = roll_dice(effect.dice, engine.rng).total if effect.dice else 0
+    amount += effect_amount(effect, engine.heroes[ref], engine.registry)
     steps = upcast_steps(spell, circle)
     if steps > 0:
         amount += steps * (spell.upcast.per_slot_level.value or 0)

@@ -8,6 +8,7 @@ school: transmutation
 range_kind: self
 duration: 1m
 classes:
+- sorcerer
 - wizard
 effects:
 - type: blink

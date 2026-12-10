@@ -291,7 +291,7 @@ def words_lines():
     tail = [line for key, line in script if key in keys]
     # эльф-воин: у эльфа нет выборов вида; предыстория из ИИ: dex, con, cha
     return [
-        "2", "3", "5", DESCRIPTION, "1", *scores, "1", "1", "1", "1", "1", "1", "1", "1", "1",
+        "2", "5", "5", DESCRIPTION, "1", *scores, "1", "1", "1", "1", "1", "1", "1", "1", "1",
         "1", "1", "1", *tail,
     ]
 

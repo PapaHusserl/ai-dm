@@ -8,6 +8,7 @@ school: abjuration
 range_kind: self
 casting_time: reaction
 classes:
+- sorcerer
 - wizard
 effects:
 - type: ac_bonus

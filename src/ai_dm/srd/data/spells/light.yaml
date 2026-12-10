@@ -8,7 +8,9 @@ school: evocation
 range_kind: touch
 duration: 1h
 classes:
+- bard
 - cleric
+- sorcerer
 - wizard
 effect_text: "Предмет светится час: ярко на 20 фт. и тускло ещё на 20; враг может сорвать свет спасброском."
 effects:

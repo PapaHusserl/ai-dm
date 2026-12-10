@@ -1,0 +1,87 @@
+id: sorcerer
+name: Чародей
+description: Заклинатель с врождённой магией в крови, гнущий заклинания силой воли.
+source: srd-5.2
+license: CC-BY-4.0
+hit_die: 6
+saving_throws:
+- con
+- cha
+skill_choices:
+  count: 2
+  options:
+  - arcana
+  - deception
+  - insight
+  - intimidation
+  - persuasion
+  - religion
+armor_training: []
+weapon_training:
+- simple
+spellcasting:
+  ability: cha
+  progression: full
+  cantrips: 4
+  cantrips_by_level:
+    1: 4
+    4: 5
+    10: 6
+  spells: 2
+  prepared: 2
+  prepared_by_level:
+    1: 2
+    2: 4
+    3: 6
+    4: 7
+    5: 9
+    6: 10
+    7: 11
+    8: 12
+    9: 14
+    10: 15
+    11: 16
+    12: 16
+    13: 17
+    14: 17
+    15: 18
+    16: 18
+    17: 19
+    18: 20
+    19: 21
+    20: 22
+features:
+- level: 1
+  feature: spellcasting
+- level: 1
+  feature: innate_sorcery
+- level: 2
+  feature: font_of_magic
+- level: 2
+  feature: metamagic
+- level: 4
+  feature: ability_score_improvement
+- level: 5
+  feature: sorcerous_restoration
+- level: 8
+  feature: ability_score_improvement
+- level: 12
+  feature: ability_score_improvement
+- level: 16
+  feature: ability_score_improvement
+- level: 19
+  feature: ability_score_improvement
+starting_kits:
+- id: a
+  items:
+  - spear
+  - dagger
+  - dagger
+  - arcane_focus
+  - dungeoneers_pack
+  equip:
+  - spear
+  gold_cp: 2800
+- id: b
+  items: []
+  gold_cp: 5000

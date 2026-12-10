@@ -370,6 +370,7 @@ def test_primal_skill_choice_at_level_3(registry):
     choices = LevelChoices(level=3, subclass_id="berserker")
     assert next_choice(hero, registry, choices) == "primal_skill"
     choices.feature_choices["primal_skill"] = ["nature"]
+    assert next_choice(hero, registry, choices) != "primal_skill"
     assert apply_level_choices(hero, registry, choices) is None
     assert "nature" in hero.sheet.skill_proficiencies
     assert "primal_skill" not in hero.sheet.feature_choices

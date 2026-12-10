@@ -1,11 +1,13 @@
 import textwrap
 
 from ai_dm.content.models.common import ABILITIES, SKILLS
+from ai_dm.rules import wild_shape
 from ai_dm.rules.boons import BOONS
 from ai_dm.rules.creatures import hp_label, live_effects
 from ai_dm.rules.derived import (
     ability_mod,
     always_prepared,
+    bardic_die,
     free_cast_pool,
     hero_effects,
     hero_feature_ids,
@@ -345,6 +347,8 @@ def sheet_stat_lines(hero, registry, width):
     pools = class_pool_texts(hero, registry)
     if pools:
         lines.append(" · ".join(pools))
+    for label, names in class_choice_texts(hero, registry):
+        lines += rows(f"{label}:", names, width)
     for companion in hero.companions:
         lines.append(f"Зверь-спутник: {companion.name} ({companion.kind})")
     if hero.attuned:
@@ -353,7 +357,28 @@ def sheet_stat_lines(hero, registry, width):
 
 
 # пулы классов в листе: (пул, подпись)
-CLASS_POOLS = (("rage", "Ярость"), ("focus", "Фокус"))
+CLASS_POOLS = (
+    ("rage", "Ярость"), ("focus", "Фокус"), ("bardic_inspiration", "Вдохновение"),
+    ("wild_shape", "Дикий облик"), ("sorcery_points", "Очки чародейства"),
+    ("innate_sorcery", "Врождённое чародейство"),
+)
+# выборы классов в листе: (ключ feature_choices, подпись); формы облика -- id зверей
+CLASS_CHOICES = (
+    ("primal_order", "Порядок"), ("circle_of_the_land_spells", "Местность"),
+    ("metamagic", "Метамагия"), ("wild_shape_forms", "Формы облика"),
+)
+
+
+def class_choice_texts(hero, registry) -> list[tuple[str, list[str]]]:
+    # [(«Метамагия», [«Ускоренное заклинание», …])] -- выбранные варианты по названиям
+    result = []
+    for key, label in CLASS_CHOICES:
+        picks = hero.sheet.feature_choices.get(key, [])
+        kind = "monster" if key == "wild_shape_forms" else "feature"
+        names = [registry.get(kind, p).name if registry.has(kind, p) else p for p in picks]
+        if names:
+            result.append((label, names))
+    return result
 
 
 def speed_note(hero, registry) -> str:
@@ -370,8 +395,14 @@ def class_pool_texts(hero, registry) -> list[str]:
         if pool in maxes:
             current, maximum = pool_now(hero, registry, pool)
             texts.append(f"{label} {current}/{maximum}")
-    if "martial_arts" in hero_feature_ids(hero, registry):
+    feature_ids = hero_feature_ids(hero, registry)
+    if "martial_arts" in feature_ids:
         texts.append(f"Кость боевых искусств d{martial_arts_die(hero, registry)}")
+    if "bardic_inspiration" in feature_ids:
+        texts.append(f"Кость вдохновения d{bardic_die(hero, registry)}")
+    form = wild_shape.form_effect(hero)
+    if form is not None:
+        texts.append(f"В облике: {form.params['name']}")
     return texts
 
 

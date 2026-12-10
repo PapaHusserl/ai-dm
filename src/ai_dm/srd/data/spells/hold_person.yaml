@@ -10,8 +10,13 @@ range_ft: 60
 duration: 1m
 concentration: true
 classes:
+- bard
 - cleric
+- druid
+- sorcerer
 - wizard
+target_types:
+- humanoid
 effects:
 - type: save_effect
   ability: wis

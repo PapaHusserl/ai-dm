@@ -1,0 +1,11 @@
+id: circle_of_the_land_spells
+name: Заклинания Круга земли
+description: Вы выбираете местность — пустыня, полярная, умеренная или тропическая; её заклинания всегда подготовлены и не
+  считаются в лимите. После продолжительного отдыха местность можно сменить.
+source: srd-5.2
+license: CC-BY-4.0
+options:
+- land_arid
+- land_polar
+- land_temperate
+- land_tropical

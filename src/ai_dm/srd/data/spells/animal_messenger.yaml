@@ -1,0 +1,17 @@
+id: animal_messenger
+name: Посыльный зверёк
+description: Крошечный зверь в пределах 30 фт. при провале спасброска Харизмы несёт ваше послание до 25 слов в знакомое вам место описанному адресату — 25 миль в сутки (50, если летает). На каждый уровень ячейки выше 2-го срок дольше на 48 часов.
+source: srd-5.2
+license: CC-BY-4.0
+level: 2
+school: enchantment
+range_kind: ranged
+range_ft: 30
+duration: 24h
+ritual: true
+classes:
+- bard
+- druid
+effect_text: Зверёк уносит послание до 25 слов к описанному адресату.
+effects:
+- type: utility

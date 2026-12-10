@@ -8,6 +8,8 @@ school: evocation
 range_kind: ranged
 range_ft: 60
 classes:
+- bard
+- sorcerer
 - wizard
 effects:
 - type: area

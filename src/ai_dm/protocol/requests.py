@@ -1119,7 +1119,8 @@ class HeroSheetRequest(Request):
     )
     fighting_style: str = Field("", description="id боевого стиля, если он есть у класса.")
     divine_order: str = Field(
-        "", description="id Божественного порядка жреца (protector или thaumaturge); иначе пусто."
+        "", description="id порядка 1 уровня из divine_order_ids класса (жрец: protector или "
+        "thaumaturge, друид: magician или warden); иначе пусто."
     )
     class_kit: str = Field(description="id стартового набора класса из kits класса.")
     spells: list[str] = Field(description="id заговоров и заклинаний 1 круга класса; пусто = нет.")

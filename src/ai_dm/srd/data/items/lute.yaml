@@ -1,0 +1,7 @@
+id: lute
+name: Лютня
+description: Музыкальный инструмент; фокусировка заклинаний барда.
+source: srd-5.2
+license: CC-BY-4.0
+cost_cp: 3500
+tool: true

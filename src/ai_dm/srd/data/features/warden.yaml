@@ -1,0 +1,10 @@
+id: warden
+name: Страж
+description: Вы владеете воинским оружием и средними доспехами.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: proficiency
+  target: martial_weapons
+- type: proficiency
+  target: medium_armor

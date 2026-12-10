@@ -1,0 +1,7 @@
+id: herbalism_kit
+name: Набор травника
+description: Ножи, ступка, мешочки и склянки для сбора и обработки трав.
+source: srd-5.2
+license: CC-BY-4.0
+cost_cp: 500
+tool: true

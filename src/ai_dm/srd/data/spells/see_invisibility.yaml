@@ -8,6 +8,8 @@ school: divination
 range_kind: self
 duration: 1h
 classes:
+- bard
+- sorcerer
 - wizard
 effects:
 - type: see_invisible

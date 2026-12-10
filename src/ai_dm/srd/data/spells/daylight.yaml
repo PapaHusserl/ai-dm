@@ -10,7 +10,9 @@ range_ft: 60
 duration: 1h
 classes:
 - cleric
+- druid
 - ranger
+- sorcerer
 effects:
 - type: zone
   mode: light

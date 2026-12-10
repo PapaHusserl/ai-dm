@@ -9,6 +9,7 @@ range_kind: self
 duration: 1h
 concentration: true
 classes:
+- druid
 - ranger
 effects:
 - type: modifier

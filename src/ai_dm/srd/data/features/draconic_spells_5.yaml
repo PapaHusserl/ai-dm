@@ -1,0 +1,10 @@
+id: draconic_spells_5
+name: Драконьи заклинания (5 уровень)
+description: Ужас и Полёт у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: fear
+- type: spell_access
+  spell: fly

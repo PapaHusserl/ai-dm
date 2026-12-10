@@ -40,6 +40,7 @@ from ai_dm.rules.level_up import (
     step_options,
 )
 from ai_dm.rules.names import ABILITY_NAMES, SKILL_NAMES  # noqa: F401
+from ai_dm.rules.picks import LIST_PICKS, LIST_TITLES
 from ai_dm.rules.progression import (
     can_level_up,
     choice_options,
@@ -64,6 +65,7 @@ CHOICE_TITLES = {
     "cantrip": "заговор",
     "spellbook": "заклинание в книгу",
     "savant_spell": "заклинание Воплощения",
+    **LIST_TITLES,
 }
 
 
@@ -352,7 +354,7 @@ class GameApp:
 
     def menu_label(self, key) -> str:
         # подпись пункта меню выбора уровня: название из контента, навыка или характеристики
-        for kind in ("feat", "subclass", "feature", "spell", "weapon"):
+        for kind in ("feat", "subclass", "feature", "spell", "weapon", "monster"):
             if self.registry.has(kind, key):
                 return self.registry.get(kind, key).name
         if key in SKILL_NAMES:
@@ -370,7 +372,7 @@ class GameApp:
             draft.fighting_style = key
         elif step == "expertise":
             draft.expertise.append(key)
-        elif step in ("weapon_mastery", *PICK_KEYS):
+        elif step in ("weapon_mastery", *PICK_KEYS, *LIST_PICKS):
             draft.feature_choices.setdefault(step, []).append(key)
         elif step == "subclass":
             draft.subclass_id = key

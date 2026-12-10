@@ -1,0 +1,30 @@
+id: giant_venomous_snake
+name: Гигантская ядовитая змея
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: beast
+speed_ft: 40
+skills:
+  perception: 2
+ac: 14
+hp: 11
+hp_dice: 2d8+2
+cr: 1/4
+abilities:
+  str: 10
+  dex: 18
+  con: 13
+  int: 2
+  wis: 10
+  cha: 3
+actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 6
+  reach_ft: 10
+  damage_dice: 1d4+4
+  damage_type: piercing
+  extra_damage_dice: 1d8
+  extra_damage_type: poison
+# плавание 40 фт. -- без движка

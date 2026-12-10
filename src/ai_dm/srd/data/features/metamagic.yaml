@@ -1,0 +1,22 @@
+id: metamagic
+name: Метамагия
+description: Вы знаете два варианта Метамагии (четыре с 10 уровня, шесть с 17) и, сотворяя заклинание, можете тратить
+  очки чародейства на один из них (два — только Усиленное заклинание с другим). После повышения уровня один известный
+  вариант можно заменить.
+source: srd-5.2
+license: CC-BY-4.0
+picks_by_level:
+  2: 2
+  10: 4
+  17: 6
+options:
+- careful_spell
+- distant_spell
+- empowered_spell
+- extended_spell
+- heightened_spell
+- quickened_spell
+- seeking_spell
+- subtle_spell
+- transmuted_spell
+- twinned_spell

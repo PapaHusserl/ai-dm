@@ -11,7 +11,9 @@ duration: 1h
 ritual: true
 classes:
 - cleric
+- druid
 - ranger
+- sorcerer
 effect_text: До десяти спутников идут по воде как по суше целый час.
 effects:
 - type: utility

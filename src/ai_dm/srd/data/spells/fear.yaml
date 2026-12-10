@@ -9,6 +9,8 @@ range_kind: self
 duration: 1m
 concentration: true
 classes:
+- bard
+- sorcerer
 - wizard
 effects:
 - type: area

@@ -1,0 +1,15 @@
+id: locate_animals_or_plants
+name: Поиск животных или растений
+description: 'Назовите вид зверя, растения-существа или обычного растения: вы узнаёте направление и расстояние до ближайшего такого в пределах 5 миль, если оно есть.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 2
+school: divination
+range_kind: self
+ritual: true
+classes:
+- bard
+- druid
+effect_text: Вы чувствуете направление и расстояние до ближайшего зверя или растения названного вида.
+effects:
+- type: utility

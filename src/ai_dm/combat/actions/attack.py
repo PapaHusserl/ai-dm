@@ -9,13 +9,23 @@ from ai_dm.combat import (
     sneak,
     thrown,
 )
-from ai_dm.combat.actions import barbarian, features, monk, monk_auto, rogue, shield
+from ai_dm.combat.actions import (
+    barbarian,
+    bard,
+    features,
+    monk,
+    monk_auto,
+    rogue,
+    shield,
+    shillelagh,
+)
 from ai_dm.combat.ammo import spend as spend_ammo
 from ai_dm.combat.controllers import is_quarreling, quarrel_targets
 from ai_dm.combat.zone_effects import zone_notes
 from ai_dm.combat.zones import cover_dc_bonus, distance, range_band_ft
 from ai_dm.core.dice import parse_dice, roll_dice
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import wild_shape
 from ai_dm.rules.creatures import end_concentration, live_effects
 from ai_dm.rules.damage import DamageResult
 from ai_dm.rules.derived import (
@@ -106,6 +116,10 @@ def weapon_info(engine, hero, weapon_id, grip=None) -> AttackInfo:
 
 
 def attacks_of(engine, ref) -> list[AttackInfo]:
+    form = wild_shape.form_id(engine.heroes[ref]) if engine.is_hero(ref) else None
+    if form is not None:
+        # Дикий облик: атаки зверя из статблока (К5 Д4)
+        return action_infos(engine.registry.get("monster", form).actions, False, [])
     if engine.is_hero(ref):
         hero = engine.heroes[ref]
         # любое своё оружие: оружие в руке первым, остальные из инвентаря
@@ -149,11 +163,29 @@ def attacks_of(engine, ref) -> list[AttackInfo]:
         )
         for info in result:
             monk.martial(engine, ref, info)
+            shillelagh.apply(engine, ref, info)
             strength_mark(engine, ref, info)
         return result
     all_lost, lost = lost_weapons(engine, ref)
+    result = action_infos(engine.monster(ref).actions, all_lost, lost)
+    # бить нечем (оружие отобрано, естественных атак нет): кулак
+    if (all_lost or lost) and not result:
+        result += monster_unarmed(engine, ref)
+    return result
+
+
+def stat_block(engine, ref):
+    # статблок участника: монстр, зверь Дикого облика героя; герой без облика -- None
+    if engine.is_hero(ref):
+        form = wild_shape.form_id(engine.heroes[ref])
+        return None if form is None else engine.registry.get("monster", form)
+    return engine.monster(ref)
+
+
+def action_infos(actions, all_lost, lost) -> list[AttackInfo]:
+    # атаки действий статблока; отобранное оружие (lost, all_lost) -- без них
     result = []
-    for action in engine.monster(ref).actions:
+    for action in actions:
         if action.attack_bonus is None or action.damage_dice is None:
             continue
         if action.weapon_id is not None and (all_lost or action.weapon_id in lost):
@@ -168,9 +200,6 @@ def attacks_of(engine, ref) -> list[AttackInfo]:
                 damage_parts=[("", bonus)], action=action,
             )
         )
-    # бить нечем (оружие отобрано, естественных атак нет): кулак
-    if (all_lost or lost) and not result:
-        result += monster_unarmed(engine, ref)
     return result
 
 
@@ -334,6 +363,7 @@ def roll_attack(
     )
     result = roll(request, engine.rng, engine.registry, modifiers=engine.modifiers)
     engine.log(f"{engine.name(ref)} -> {engine.name(target_ref)}: {result.log.text}")
+    bard.cut_attack(engine, ref, result, dc)
     shield.react(engine, target_ref, result, dc)
     reveal(engine, ref)
     return result
@@ -341,9 +371,11 @@ def roll_attack(
 
 def roll_damage(
     engine, ref, dice, bonus, crit, weapon=False, label="", parts=None, damage_type="",
-    two_handed=False,
+    two_handed=False, empowered=False,
 ):
     tags = {"crit": crit, "weapon": weapon, "two_handed": two_handed}
+    if empowered:
+        tags["empowered"] = True
     if ref in engine.state.savage_used:
         tags["savage_attacker_used"] = True
     request = RollRequest(
@@ -628,7 +660,9 @@ def attack(
             total = fixed_damage(engine, info)
         else:
             rolled = roll_damage(
-                engine, ref, info.dice, info.damage_bonus, crit, engine.is_hero(ref),
+                # атака зверя Дикого облика (action статблока) -- не оружие героя
+                engine, ref, info.dice, info.damage_bonus, crit,
+                engine.is_hero(ref) and info.action is None,
                 label=f"Урон ({info.name})", parts=info.damage_parts,
                 damage_type=info.damage_type, two_handed=info.grip == "two_handed",
             )
@@ -643,6 +677,7 @@ def attack(
             ).total
         total = max(0, total + weapon_damage_mods(engine, ref))
         total = rogue.uncanny_dodge(engine, target_ref, total)
+        total = bard.cut_damage(engine, ref, target_ref, total)
         total, deflected = monk_auto.deflect(engine, ref, target_ref, total, info)
         events += deflected
         dealt = engine.damage(target_ref, total, info.damage_type)

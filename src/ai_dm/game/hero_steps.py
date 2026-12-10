@@ -32,6 +32,7 @@ from ai_dm.rules.hero_options import (
     kit_options,
     level1_option_feature,
     mastery_weapons,
+    order_choices,
     origin_feats,
     point_buy_table,
     species_options,
@@ -298,7 +299,7 @@ def needs_style(draft, registry):
 
 
 def options_style(draft, registry):
-    return [Option(f.id, f.name) for f in fighting_styles(registry)]
+    return [Option(f.id, f.name) for f in fighting_styles(registry, draft.class_id)]
 
 
 def needs_divine_order(draft, registry):
@@ -308,6 +309,11 @@ def needs_divine_order(draft, registry):
 def options_divine_order(draft, registry):
     feature = level1_option_feature(registry, draft_class(draft, registry))
     return [Option(o, registry.get("feature", o).name) for o in feature.options]
+
+
+def label_divine_order(draft, registry):
+    # заголовок шага -- название умения класса (Божественный порядок, Первобытный порядок)
+    return level1_option_feature(registry, draft_class(draft, registry)).name
 
 
 def count_cantrips(draft, registry):
@@ -492,7 +498,7 @@ STEPS = (
     ),
     StepDef(
         "divine_order", "divine_order", "pick", "Божественный порядок",
-        needs=needs_divine_order, options=options_divine_order,
+        needs=needs_divine_order, options=options_divine_order, label=label_divine_order,
     ),
     StepDef(
         "cantrips", "cantrips", "multi", "Заговоры", needs=needs_cantrips,
@@ -636,7 +642,7 @@ def to_sheet(draft, registry) -> HeroSheet:
         spells=draft.cantrips + draft.spells, prepared=list(draft.prepared),
         feat_choices=feat_choices, background_gear=draft.gear or "equipment",
         class_kit=draft.kit,
-        feature_choices={"divine_order": [draft.divine_order]} if draft.divine_order else {},
+        feature_choices=order_choices(registry, draft.class_id, draft.divine_order),
     )
     return HeroSheet(choices=choices, motive=draft.motive, means=list(draft.means), opportunity=[])
 

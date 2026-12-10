@@ -120,6 +120,10 @@ def check_refs(items, paths):
             for ref in obj.features:
                 if not has("feature", ref.feature):
                     bad(kind, id, "features", f"неизвестное умение '{ref.feature}'")
+    for id, char_class in items["class"].items():
+        for tool in char_class.tool_training:
+            if not (has("item", tool) and items["item"][tool].tool):
+                bad("class", id, "tool_training", f"'{tool}' не инструмент")
     for id, feature in items["feature"].items():
         for option in feature.options:
             if not has("feature", option):

@@ -1,0 +1,13 @@
+id: draconic_sorcery
+name: Драконье чародейство
+description: "Чародей с кровью дракона: чешуя крепче доспеха, магия дышит драконьей силой."
+source: srd-5.2
+license: CC-BY-4.0
+class_id: sorcerer
+features:
+- level: 3
+  feature: draconic_resilience
+- level: 3
+  feature: draconic_spells
+- level: 5
+  feature: draconic_spells_5

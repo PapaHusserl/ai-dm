@@ -1,0 +1,22 @@
+id: heat_metal
+name: Раскалённый металл
+description: 'Металлический предмет в пределах 60 фт. — оружие, средний или тяжёлый доспех — раскаляется докрасна: касающееся его существо получает 2d8 урона огнём, и бонусным действием в следующие ходы вы повторяете урон. Получивший урон при провале спасброска Телосложения бросает предмет, если может; не бросил — помеха к атакам и проверкам до начала вашего хода. На каждый уровень ячейки выше 2-го — +1d8.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 2
+school: transmutation
+range_kind: ranged
+range_ft: 60
+duration: 1m
+concentration: true
+classes:
+- bard
+- druid
+effects:
+- type: summon
+  dice: 2d8
+  ability: con
+  damage_type: fire
+upcast:
+  per_slot_level:
+    dice: 1d8

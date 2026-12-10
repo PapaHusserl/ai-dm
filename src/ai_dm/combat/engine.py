@@ -17,20 +17,24 @@ from ai_dm.combat import (
 from ai_dm.combat.actions import (
     attack,
     barbarian,
+    bard,
     breath,
     cast,
     cast_conditions,
     cleric,
+    druid,
     features,
     fighter,
     improvise,
     item,
+    metamagic,
     monk,
     monk_auto,
     move,
     multiattack,
     parley,
     rogue,
+    sorcerer,
     standard,
 )
 from ai_dm.combat.actions.attack import roll_damage, split_dice
@@ -96,6 +100,15 @@ PERFORM = {
     "step_of_wind": monk.step_of_wind,
     "open_hand": monk.open_hand,
     "stunning_strike": monk.choose_stun,
+    "bardic_inspiration": bard.inspire,
+    "font_of_inspiration": bard.font,
+    "innate_sorcery": sorcerer.innate,
+    "font_of_magic": sorcerer.font,
+    "wild_shape": druid.shape,
+    "wild_shape_end": druid.revert,
+    "lands_aid": druid.lands_aid,
+    "wild_resurgence": druid.resurgence,
+    "metamagic": metamagic.choose,
     "offhand_attack": offhand.perform,
     "second_wind": features.second_wind,
     "tireless": features.tireless,
@@ -455,6 +468,7 @@ class CombatEngine:
         if p.status == "active" and p.side == "enemies" and self.monster_of(ref) and not asleep:
             stealth.search(self, ref)
         barbarian.check(self, ref)
+        druid.check(self, ref)
         if p.status == "active":
             stand_up(self, ref)
             tempo.start_turn(self, ref)
@@ -479,10 +493,13 @@ class CombatEngine:
             }
         lists["immunities"] = lists["immunities"] + zone_effects.extra_immunities(self, ref)
         lists["resistances"] = lists["resistances"] + barbarian.resistances(self, ref)
-        return apply_damage(
+        dealt = apply_damage(
             self.actor(ref), amount, damage_type, self.registry,
             now_s=self.world.clock.now_s, **lists,
         )
+        # 0 хитов обрывают Дикий облик
+        druid.check(self, ref)
+        return dealt
 
     def impose(self, ref, condition) -> bool:
         # состояние на существо; монстр с иммунитетом к нему его не получает
@@ -589,6 +606,7 @@ class CombatEngine:
                     self.state.turn_started_for = ref
                 return events
         barbarian.end_turn(self, ref)
+        druid.check(self, ref)
         self.expire("end_of_turn", ref)
         # конец хода во вражеской ауре (Духовные стражи)
         events += self.finish(aura.tick(self, ref))

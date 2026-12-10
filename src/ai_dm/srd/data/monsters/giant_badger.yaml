@@ -1,0 +1,28 @@
+id: giant_badger
+name: Гигантский барсук
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: beast
+speed_ft: 30
+skills:
+  perception: 3
+ac: 13
+hp: 15
+hp_dice: 2d8+6
+cr: 1/4
+abilities:
+  str: 13
+  dex: 10
+  con: 17
+  int: 2
+  wis: 12
+  cha: 5
+actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 3
+  reach_ft: 5
+  damage_dice: 2d4+1
+  damage_type: piercing
+# копание 10 фт. -- без движка

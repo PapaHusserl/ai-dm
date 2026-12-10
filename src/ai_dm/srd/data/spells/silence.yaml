@@ -11,6 +11,7 @@ duration: 10m
 concentration: true
 ritual: true
 classes:
+- bard
 - cleric
 - ranger
 effects:

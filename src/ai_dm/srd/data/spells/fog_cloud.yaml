@@ -10,7 +10,9 @@ range_ft: 120
 duration: 1h
 concentration: true
 classes:
+- druid
 - ranger
+- sorcerer
 - wizard
 effects:
 - type: fog

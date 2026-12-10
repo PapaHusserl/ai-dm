@@ -11,7 +11,9 @@ casting_time: 10m
 duration: 10m
 concentration: true
 classes:
+- bard
 - cleric
+- sorcerer
 - wizard
 effect_text: Невидимый сенсор в знакомом месте в миле от мага показывает увиденное и услышанное.
 effects:

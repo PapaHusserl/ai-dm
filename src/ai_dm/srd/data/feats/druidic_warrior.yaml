@@ -1,0 +1,14 @@
+id: druidic_warrior
+name: Воинственность друида
+description: Вы изучаете два заговора друида — Указание и Звёздную искру; они считаются для вас заклинаниями
+  следопыта, заклинательная характеристика — Мудрость. Только для следопыта.
+source: srd-5.2
+license: CC-BY-4.0
+category: fighting_style
+classes:
+- ranger
+effects:
+- type: spell_access
+  spell: guidance
+- type: spell_access
+  spell: starry_wisp

@@ -10,7 +10,10 @@ range_ft: 60
 duration: 1m
 concentration: true
 classes:
+- bard
 - cleric
+target_types:
+- humanoid
 effects:
 - type: calm
   ability: cha

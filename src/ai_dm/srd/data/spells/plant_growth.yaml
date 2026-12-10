@@ -8,6 +8,8 @@ school: transmutation
 range_kind: ranged
 range_ft: 150
 classes:
+- bard
+- druid
 - ranger
 effect_text: "Растения в выбранном месте буйно разрастаются: идти там вчетверо труднее."
 effects:

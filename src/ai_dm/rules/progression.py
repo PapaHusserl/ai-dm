@@ -6,6 +6,7 @@ from ai_dm.rules.derived import (
     always_prepared,
     by_level,
     hero_feature_ids,
+    hp_per_level,
     mastery_limit,
     prepared_limit,
     proficiency_extras,
@@ -13,6 +14,16 @@ from ai_dm.rules.derived import (
     spell_slots_for,
     table_value,
     weapon_proficient,
+)
+from ai_dm.rules.picks import (
+    LIST_PICKS,
+    LIST_WORDS,
+    apply_list_picks,
+    list_count,
+    list_errors,
+    list_missing,
+    list_next,
+    list_options,
 )
 from ai_dm.rules.spellbook import (
     PICK_KEYS,
@@ -101,6 +112,8 @@ def apply_level(hero, registry, gain: int) -> None:
     sheet = hero.sheet
     sheet.primary.level += 1
     sheet.level_history.append(sheet.primary.class_id)
+    # прибавка умений за уровень (Драконья устойчивость) -- к выпавшему приросту
+    gain += hp_per_level(hero, registry)
     hero.creature.hp_max += gain
     hero.creature.hp_current += gain
     sync_resources(hero, registry)
@@ -117,10 +130,11 @@ def level_up(
 
 
 def option_features_at(registry, feature_refs, level) -> set[str]:
-    # умения с вариантами среди умений данного уровня
+    # умения с одним вариантом среди умений данного уровня (списки picks_by_level -- в picks)
     result = set()
     for ref in feature_refs:
-        if ref.level == level and registry.get("feature", ref.feature).options:
+        feature = registry.get("feature", ref.feature)
+        if ref.level == level and feature.options and feature.picks_by_level is None:
             result.add(ref.feature)
     return result
 
@@ -198,6 +212,7 @@ def required_choices(hero, registry, level: int) -> set[str]:
     for key in PICK_KEYS:
         if picks_due(hero, registry, key, level) > 0:
             result.add(key)
+    result |= {key for key in LIST_PICKS if list_count(hero, registry, key) > 0}
     result |= option_features_at(registry, char_class.features, level)
     if hero.sheet.subclass_id is not None:
         subclass = registry.get("subclass", hero.sheet.subclass_id)
@@ -210,7 +225,7 @@ def required_choices(hero, registry, level: int) -> set[str]:
 # ключи required_choices, которые не являются умениями с вариантами
 FIXED_CHOICES = {
     "fighting_style", "expertise", "weapon_mastery", "asi_or_feat", "subclass", PRIMAL,
-    *PICK_KEYS,
+    *PICK_KEYS, *LIST_PICKS,
 }
 
 
@@ -223,6 +238,7 @@ def needed_choices(hero, registry, choices) -> set[str]:
         needed |= option_features_at(registry, found[0].features, hero.sheet.level)
         if picks_due(hero, registry, "savant_spell", hero.sheet.level, found[0].id) > 0:
             needed.add("savant_spell")
+        needed |= {key for key in LIST_PICKS if list_count(hero, registry, key, found[0].id) > 0}
     return needed
 
 
@@ -258,6 +274,9 @@ def missing_choices(hero, registry, choices) -> list[str]:
     for key in PICK_KEYS:
         if key in needed and picks_missing(hero, registry, choices, key):
             result.append(f"не выбрано: {PICK_WORDS[key]}")
+    for key, word in LIST_WORDS.items():
+        if key in needed and list_missing(hero, registry, choices, key):
+            result.append(f"не выбрано: {word}")
     if "asi_or_feat" in needed and choices.asi is None and choices.feat is None:
         result.append("нужно выбрать повышение характеристик или черту")
     for feature_id in sorted(needed - FIXED_CHOICES):
@@ -285,6 +304,9 @@ def next_choice(hero, registry, choices) -> str | None:
     for feature_id in sorted(needed - FIXED_CHOICES):
         if feature_id not in choices.feature_choices:
             return feature_id
+    listed = list_next(hero, registry, choices, needed)
+    if listed is not None:
+        return listed
     for key in ("savant_spell", "spellbook"):
         if key in needed and picks_missing(hero, registry, choices, key):
             return key
@@ -364,6 +386,8 @@ def choice_options(hero, registry, key, choices=None) -> list[str]:
     if key == PRIMAL:
         options = registry.get("class", sheet.class_id).skill_choices.options
         return [s for s in options if s not in sheet.skill_proficiencies]
+    if key in LIST_PICKS:
+        return list_options(hero, registry, key, choices)
     if key == "cantrip":
         return cantrip_candidates(hero, registry, choices)
     if key == "spellbook":
@@ -468,8 +492,9 @@ def choice_errors(hero, registry, choices) -> list[tuple[str, str]]:
     errors += mastery_errors(hero, registry, choices, needed)
     errors += primal_errors(hero, registry, choices, needed)
     errors += book_errors(hero, registry, choices, needed)
+    errors += list_errors(hero, registry, choices)
     for feature_id, picks in choices.feature_choices.items():
-        if feature_id in ("weapon_mastery", PRIMAL) or feature_id in PICK_KEYS:
+        if feature_id in ("weapon_mastery", PRIMAL, *LIST_PICKS) or feature_id in PICK_KEYS:
             continue
         if feature_id not in needed - FIXED_CHOICES:
             errors.append(("option_invalid", f"умение {feature_id} на этом уровне не выбирается"))
@@ -565,6 +590,7 @@ def apply_level_choices(hero, registry, choices):
     if errors:
         return ValidationErrors([e[0] for e in errors], [e[1] for e in errors])
     sheet = hero.sheet
+    hp_before = hp_per_level(hero, registry)
     if choices.subclass_id is not None:
         sheet.primary.subclass_id = choices.subclass_id
     if choices.fighting_style is not None:
@@ -574,9 +600,10 @@ def apply_level_choices(hero, registry, choices):
     sheet.skill_proficiencies += choices.feature_choices.get(PRIMAL, [])
     options = {
         k: v for k, v in choices.feature_choices.items()
-        if k not in ("weapon_mastery", PRIMAL) and k not in PICK_KEYS
+        if k not in ("weapon_mastery", PRIMAL, *LIST_PICKS) and k not in PICK_KEYS
     }
     sheet.feature_choices.update(copy.deepcopy(options))
+    apply_list_picks(hero, choices)
     if choices.asi is not None:
         for ability, value in choices.asi.items():
             sheet.abilities[ability] += value
@@ -587,6 +614,10 @@ def apply_level_choices(hero, registry, choices):
     for language in choices.languages:
         if language not in sheet.languages:
             sheet.languages.append(language)
+    # подкласс с прибавкой хитов за уровень (Драконья устойчивость: +3 на 3 уровне)
+    hp_more = (hp_per_level(hero, registry) - hp_before) * sheet.level
+    hero.creature.hp_max += hp_more
+    hero.creature.hp_current += hp_more
     sync_resources(hero, registry)
     return None
 

@@ -9,6 +9,7 @@ range_kind: ranged
 range_ft: 30
 classes:
 - cleric
+- druid
 effect_text: Жрец творит до десятка галлонов чистой воды или обращает такую же воду в ничто.
 effects:
 - type: utility

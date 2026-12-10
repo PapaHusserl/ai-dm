@@ -8,6 +8,7 @@ school: abjuration
 range_kind: touch
 casting_time: 1h
 classes:
+- bard
 - cleric
 - wizard
 effect_text: "Охранный символ записан и ждёт: сработает при касании взрывом или вложенным заклинанием."

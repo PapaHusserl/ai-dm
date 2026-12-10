@@ -8,6 +8,8 @@ school: illusion
 range_kind: self
 duration: 1h
 classes:
+- bard
+- sorcerer
 - wizard
 effect_text: Облик мага изменён иллюзией на час; пристальный осмотр с проверкой Расследования её раскроет.
 effects:

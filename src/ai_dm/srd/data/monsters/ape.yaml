@@ -1,0 +1,39 @@
+id: ape
+name: Обезьяна
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: beast
+speed_ft: 30
+skills:
+  athletics: 5
+  perception: 3
+ac: 12
+hp: 19
+hp_dice: 3d8+6
+cr: 1/2
+abilities:
+  str: 16
+  dex: 14
+  con: 14
+  int: 6
+  wis: 12
+  cha: 7
+actions:
+- name: Кулак
+  kind: melee
+  attack_bonus: 5
+  reach_ft: 5
+  damage_dice: 1d4+3
+  damage_type: bludgeoning
+- name: Камень
+  kind: ranged
+  attack_bonus: 5
+  range_normal_ft: 25
+  range_long_ft: 50
+  damage_dice: 2d6+3
+  damage_type: bludgeoning
+multiattack:
+- action: Кулак
+  count: 2
+# скорость лазания 30 фт. -- без движка

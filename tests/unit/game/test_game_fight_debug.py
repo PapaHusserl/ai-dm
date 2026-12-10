@@ -203,7 +203,8 @@ def test_unknown_monster_is_refused_with_known_ids(registry, tmp_path):
     before = core_dump(app.bundle)
     text = text_of(app.handle("/fight dragon_of_doom"))
     assert "нет монстра" in text
-    assert "goblin_warrior" in text
+    # К5 П4: первые 20 id по алфавиту, goblin_* за срезом
+    assert "допустимые id: air_elemental" in text
     assert app.bundle.session.active_combat is None
     assert core_dump(app.bundle) == before
 

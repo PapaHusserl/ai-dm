@@ -8,6 +8,7 @@ from ai_dm.rules.builder import (
     sheet_check,
 )
 from ai_dm.rules.derived import hero_feature_ids
+from ai_dm.rules.hero_options import order_choices, order_value
 from ai_dm.state.hero import BackgroundSpec, Companion
 from ai_dm.state.triggers import Trigger
 
@@ -41,7 +42,14 @@ def condition_from_spec(spec) -> dict:
     return {"favor": {"god": spec.ref, "gte": spec.gte}}
 
 
-def sheet_from_request(request) -> HeroSheet:
+def level1_choices(request, registry) -> dict[str, list[str]]:
+    # поле divine_order -> вариант умения 1 уровня класса (жрец, друид); без registry -- жрец
+    if registry is None:
+        return {"divine_order": [request.divine_order]} if request.divine_order else {}
+    return order_choices(registry, request.class_id, request.divine_order)
+
+
+def sheet_from_request(request, registry=None) -> HeroSheet:
     # плоские поля инструмента -> HeroSheet; ошибка разбора -- ValueError
     bonus = {ability: 1 for ability in request.bonus_plus1}
     if request.bonus_plus2 is not None:
@@ -73,7 +81,7 @@ def sheet_from_request(request) -> HeroSheet:
         spells=list(request.spells),
         prepared=list(request.prepared), feat_choices=feat_choices,
         background_gear=request.background_gear, class_kit=request.class_kit,
-        feature_choices={"divine_order": [request.divine_order]} if request.divine_order else {},
+        feature_choices=level1_choices(request, registry),
     )
     opportunity = [
         Trigger.model_validate(
@@ -115,7 +123,7 @@ def request_from_sheet(sheet) -> dict:
         "bonus_plus1": [a for a, n in c.background_bonus.items() if n == 1],
         "class_skills": list(c.class_skills), "weapon_masteries": list(c.weapon_masteries),
         "expertise": list(c.expertise), "fighting_style": c.fighting_style or "",
-        "divine_order": c.feature_choices.get("divine_order", [""])[0],
+        "divine_order": order_value(c.feature_choices),
         "class_kit": c.class_kit or "",
         "spells": list(c.spells), "prepared": list(c.prepared),
         "species_skill": c.species_choices.get("skill", "none"),
@@ -136,7 +144,7 @@ def hero_sheet(ctx, request):
     if ctx.sheet is not None:
         return Invalid(code="already_done", message="Лист героя уже принят.")
     try:
-        sheet = sheet_from_request(request)
+        sheet = sheet_from_request(request, ctx.registry)
     except ValueError as err:
         return Invalid(code="invalid_request", message=str(err))
     codes, messages = sheet_check(

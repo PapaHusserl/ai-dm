@@ -9,6 +9,7 @@ range_kind: touch
 casting_time: 1m
 ritual: true
 classes:
+- bard
 - wizard
 effect_text: "Маг узнаёт магические свойства предмета в руках: что он делает, как включается, сколько зарядов."
 effects:

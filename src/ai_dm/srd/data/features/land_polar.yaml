@@ -1,0 +1,15 @@
+id: land_polar
+name: Полярная земля
+description: "Всегда подготовлены: Туманное облако, Удержание личности, Луч холода; с 5 уровня — Град со снегом."
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: fog_cloud
+- type: spell_access
+  spell: hold_person
+- type: spell_access
+  spell: ray_of_frost
+- type: spell_access
+  spell: sleet_storm
+  level: 5

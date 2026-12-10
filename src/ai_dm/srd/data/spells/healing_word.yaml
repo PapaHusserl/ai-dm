@@ -9,7 +9,9 @@ range_kind: ranged
 range_ft: 60
 casting_time: bonus_action
 classes:
+- bard
 - cleric
+- druid
 effects:
 - type: heal
   dice: 2d4

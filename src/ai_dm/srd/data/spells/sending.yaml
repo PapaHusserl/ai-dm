@@ -7,6 +7,7 @@ level: 3
 school: divination
 range_kind: self
 classes:
+- bard
 - cleric
 - wizard
 effect_text: Адресат слышит короткое послание у себя в голове и может столь же кратко ответить.

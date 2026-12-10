@@ -8,7 +8,9 @@ school: abjuration
 range_kind: touch
 casting_time: bonus_action
 classes:
+- bard
 - cleric
+- druid
 - ranger
 effects:
 - type: remove_condition

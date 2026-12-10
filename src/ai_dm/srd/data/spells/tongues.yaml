@@ -8,7 +8,9 @@ school: divination
 range_kind: touch
 duration: 1h
 classes:
+- bard
 - cleric
+- sorcerer
 - wizard
 effect_text: Цель понимает любую речь и её понимают все, кто знает хоть какой-то язык.
 effects:

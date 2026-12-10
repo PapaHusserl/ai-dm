@@ -38,6 +38,10 @@ def modifier_params(effect) -> dict:
         params["ability"] = effect.ability
     if effect.skill:
         params["skill"] = effect.skill
+    if effect.side:
+        params["side"] = effect.side
+    if effect.consume:
+        params["consume"] = True
     return params
 
 
@@ -203,7 +207,8 @@ def cast_problem(hero, spell, circle, free, registry, cast_checks, ritual=False)
     if ritual:
         return ritual_problem(hero, spell, circle, registry, cast_checks)
     if spell.level == 0:
-        if spell.id not in hero.sheet.known_of():
+        # заговоры умений (Воинственность друида) -- всегда подготовлены
+        if spell.id not in list(hero.sheet.known_of()) + always_prepared(hero, registry):
             return ("not_known", f"заговор {spell.name} герой не знает")
     else:
         prepared = list(hero.sheet.prepared_of()) + always_prepared(hero, registry)

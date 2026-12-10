@@ -42,6 +42,8 @@ class CharacterClass(ContentObject):
     weapon_training: list[Literal["simple", "martial"]] = []
     # воинское оружие с любым из этих свойств (плут)
     weapon_training_properties: list[Literal["finesse", "light"]] = []
+    # владение инструментами класса (id предметов-инструментов): набор травника друида
+    tool_training: list[str] = []
     weapon_mastery_count: int = 0
     # видов оружия с мастерством на уровне героя (ключ -- уровень); None = weapon_mastery_count
     weapon_mastery_by_level: dict[int, int] | None = None

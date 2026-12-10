@@ -21,7 +21,16 @@ PALM_LABEL = "Открытая ладонь ▸"
 PALM_GROUP = "open_hand"
 CHANNEL_LABEL = "Божественный канал ▸"
 CHANNEL_GROUP = "channel_divinity"
-SPARE_WEAPONS = ("unarmed", "improvised", "improvised_thrown")
+METAMAGIC_LABEL = "Метамагия ▸"
+METAMAGIC_GROUP = "metamagic"
+WILD_SHAPE_LABEL = "Дикий облик ▸"
+WILD_SHAPE_GROUP = "wild_shape"
+# группы пунктов в «free»: (подпись, вид пунктов = имя группы)
+GROUPS = (
+    (STRIKE_LABEL, STRIKE_GROUP), (PALM_LABEL, PALM_GROUP), (CHANNEL_LABEL, CHANNEL_GROUP),
+    (METAMAGIC_LABEL, METAMAGIC_GROUP), (WILD_SHAPE_LABEL, WILD_SHAPE_GROUP),
+)
+SPARE_WEAPONS =("unarmed", "improvised", "improvised_thrown")
 SPARE_RANK = 5
 AMMO_INLINE = 1
 AMMO_GROUP = "ammo:"
@@ -40,6 +49,9 @@ CATEGORY_BY_KIND = {
     **dict.fromkeys(("rage", "rage_extend", "reckless_attack"), "free"),
     **dict.fromkeys(("martial_strike", "flurry"), "target"),
     **dict.fromkeys(("patient_defense", "step_of_wind", "stunning_strike"), "free"),
+    **dict.fromkeys(("bardic_inspiration", "font_of_inspiration"), "free"),
+    **dict.fromkeys(("innate_sorcery", "font_of_magic"), "free"),
+    **dict.fromkeys(("wild_shape_end", "lands_aid", "wild_resurgence"), "free"),
     **dict.fromkeys(("multiattack", "end_turn", "escape"), "free"),
 }
 SPECIAL_FREE = ("end_turn", "escape")
@@ -202,23 +214,12 @@ def free_block(options, enemies):
     for option in options:
         if CATEGORY_BY_KIND.get(option.kind) == "free" and option.kind not in SPECIAL_FREE:
             rows.append(option_row(option, "free"))
-    # одна строка группы «Хитрый удар ▸», если есть хоть один его пункт
-    strikes = [o for o in options if o.kind == STRIKE_GROUP]
+    # одна строка группы (Хитрый удар, Открытая ладонь, Божественный канал, Метамагия), если есть
+    # хоть один её пункт
+    present = {o.kind for o in options}
     rows += [
-        MenuRow(STRIKE_LABEL, kind="expand", group=STRIKE_GROUP, rank=2, block="free")
-        for _ in strikes[:1]
-    ]
-    # одна строка группы «Открытая ладонь ▸», если есть хоть один её пункт
-    palms = [o for o in options if o.kind == PALM_GROUP]
-    rows += [
-        MenuRow(PALM_LABEL, kind="expand", group=PALM_GROUP, rank=2, block="free")
-        for _ in palms[:1]
-    ]
-    # одна строка группы «Божественный канал ▸», если есть хоть один его пункт
-    channels = [o for o in options if o.kind == CHANNEL_GROUP]
-    rows += [
-        MenuRow(CHANNEL_LABEL, kind="expand", group=CHANNEL_GROUP, rank=2, block="free")
-        for _ in channels[:1]
+        MenuRow(label, kind="expand", group=group, rank=2, block="free")
+        for label, group in GROUPS if group in present
     ]
     if any(is_free_spell(option, enemies) for option in options):
         rows.append(
@@ -237,7 +238,7 @@ def group_rows(options, target, enemies, group, nonlethal=False):
         return [MenuRow(BACK_LABEL, kind="back")] + rows
     if group.startswith(VARIANTS_GROUP):
         return variant_rows(options, target, group)
-    if group in ("move", STRIKE_GROUP, PALM_GROUP, CHANNEL_GROUP):
+    if group == "move" or group in dict(GROUPS).values():
         # имя группы совпадает с видом её пунктов
         chosen = [option for option in options if option.kind == group]
     elif group == "spells_target":

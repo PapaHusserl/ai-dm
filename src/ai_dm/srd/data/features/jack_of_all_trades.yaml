@@ -1,0 +1,10 @@
+id: jack_of_all_trades
+name: Мастер на все руки
+description: К проверкам навыков, которыми вы не владеете, вы прибавляете половину бонуса мастерства (округляя вниз).
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: modifier
+  target: skill
+  mode: half
+  add: proficiency_bonus

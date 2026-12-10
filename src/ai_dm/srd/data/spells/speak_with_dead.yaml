@@ -9,6 +9,7 @@ range_kind: ranged
 range_ft: 10
 duration: 10m
 classes:
+- bard
 - cleric
 - wizard
 effect_text: Труп отвечает на пять вопросов в пределах того, что знал при жизни, и может лукавить.

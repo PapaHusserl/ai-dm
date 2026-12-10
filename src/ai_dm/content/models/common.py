@@ -147,6 +147,9 @@ EffectTarget = Literal[
     "cantrips",
     "ability_check",
     "speed",
+    # максимум хитов за уровень героя (Драконья устойчивость), владение средними доспехами (Страж)
+    "hit_points",
+    "medium_armor",
 ]
 EffectWhen = Literal[
     "natural_1", "once_per_turn", "wearing_armor", "long_rest", "ranged_weapon", "target_wounded",
@@ -227,6 +230,8 @@ class EffectSpec(ContentModel):
     max_by_level: dict[int, int] | None = None
     # id заклинания (spell_access: всегда подготовлено, бесплатные касты из pool)
     spell: str | None = None
+    # spell_access: с какого уровня героя действует (заклинания Круга земли 5 уровня); None = сразу
+    level: int | None = None
     recover: list[Recover] = []
     # доп. урон только по целям с одним из этих тегов (undead, mor)
     vs: list[str] = []
@@ -244,6 +249,10 @@ class EffectSpec(ContentModel):
     variants: list[str] = []
     # id предмета (create_item)
     item: str | None = None
+    # модификатор на цели: чей бросок (actor -- её атаки, target -- атаки по ней, Огонь фей)
+    side: Literal["actor", "target"] | None = None
+    # модификатор снимается после первого броска (Злая насмешка)
+    consume: bool = False
 
     @model_validator(mode="after")
     def check_variants(self):

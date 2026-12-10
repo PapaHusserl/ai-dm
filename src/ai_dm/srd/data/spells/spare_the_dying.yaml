@@ -9,5 +9,6 @@ range_kind: ranged
 range_ft: 15
 classes:
 - cleric
+- druid
 effects:
 - type: stabilize

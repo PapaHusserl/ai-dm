@@ -10,11 +10,13 @@
 #   temp_hp: Ложная жизнь -- 2d4+4 (без срока), второе применение не складывается (максимум).
 #   rays: Палящий луч -- 3 броска атаки заклинанием по 2d6; 3 круг -- 4 луча.
 #   Заклинатель -- волшебник 1 ур. из combat_kit (СЛ 13, атака заклинанием +5), ячейки 1-3 круга.
+import pytest
 from combat_kit import (
     ScriptedRng,
     creature,
     down_hero,
     hp,
+    humanoid_goblins,
     make_engine,
     make_fighter,
     make_wizard,
@@ -28,7 +30,14 @@ from ai_dm.combat.controllers import ScriptedController
 from ai_dm.rules.results import Rejected
 from ai_dm.state.creature import AppliedCondition, ResourcePool
 
-GOBLIN = [mon("goblin_1", "goblin_warrior", "hall")]
+
+@pytest.fixture
+def registry(registry):
+    # BACKLOG 308: Удержание личности -- только гуманоиды, гоблин тестов -- гуманоид
+    return humanoid_goblins(registry)
+
+
+GOBLIN =[mon("goblin_1", "goblin_warrior", "hall")]
 TWO_GOBLINS = [*GOBLIN, mon("goblin_2", "goblin_warrior", "hall")]
 
 

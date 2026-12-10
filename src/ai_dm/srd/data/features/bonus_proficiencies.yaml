@@ -1,0 +1,7 @@
+id: bonus_proficiencies
+name: Дополнительные владения
+description: Вы получаете владение тремя навыками на свой выбор.
+source: srd-5.2
+license: CC-BY-4.0
+picks_by_level:
+  3: 3

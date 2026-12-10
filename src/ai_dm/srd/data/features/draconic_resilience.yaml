@@ -1,0 +1,14 @@
+id: draconic_resilience
+name: Драконья устойчивость
+description: Ваш максимум хитов выше на 3 и растёт ещё на 1 с каждым уровнем чародея. Пока на вас нет доспеха, ваш КД равен
+  10 + модификатор Ловкости + модификатор Харизмы.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: modifier
+  target: ac
+  ability: cha
+  when: no_armor
+- type: modifier
+  target: hit_points
+  value: 1

@@ -1,0 +1,29 @@
+id: crocodile
+name: Крокодил
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: beast
+speed_ft: 20
+skills:
+  stealth: 2
+ac: 12
+hp: 13
+hp_dice: 2d10+2
+cr: 1/2
+abilities:
+  str: 15
+  dex: 10
+  con: 13
+  int: 2
+  wis: 10
+  cha: 5
+actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 4
+  reach_ft: 5
+  damage_dice: 1d8+2
+  damage_type: piercing
+# без движка: укус хватает цель Средней или меньше (освобождение СЛ 12, схваченная опутана); задержка дыхания на
+# час, плавание 30 фт.

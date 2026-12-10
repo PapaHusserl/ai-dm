@@ -8,6 +8,7 @@ school: conjuration
 range_kind: self
 duration: 1d
 classes:
+- druid
 - ranger
 effects:
 - type: create_item

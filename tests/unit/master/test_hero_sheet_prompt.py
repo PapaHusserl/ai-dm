@@ -64,10 +64,16 @@ def test_tools_are_the_sheet_set(registry, cfg):
     assert [t.name for t in build(registry, cfg).tools] == ["hero_sheet"]
 
 
-def test_reference_has_all_seven_classes(registry, cfg):
+def test_reference_has_all_ten_classes(registry, cfg):
     assert sorted(classes(build(registry, cfg))) == [
-        "barbarian", "cleric", "fighter", "monk", "ranger", "rogue", "wizard",
+        "barbarian", "bard", "cleric", "druid", "fighter", "monk", "ranger", "rogue", "sorcerer",
+        "wizard",
     ]
+
+
+def test_reference_druid_lists_primal_order(registry, cfg):
+    druid = classes(build(registry, cfg))["druid"]
+    assert druid["divine_order_ids"] == ["magician", "warden"]
 
 
 def test_every_class_has_kits_and_skill_options(registry, cfg):

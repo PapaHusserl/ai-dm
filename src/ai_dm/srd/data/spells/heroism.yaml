@@ -1,0 +1,15 @@
+id: heroism
+name: Героизм
+description: 'Согласное существо, которого вы касаетесь, наполняется храбростью: пока держится концентрация (до минуты), оно невосприимчиво к испугу и в начале каждого своего хода получает временные хиты, равные модификатору вашей заклинательной характеристики. На каждый уровень ячейки выше 1-го — ещё одна цель.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 1
+school: enchantment
+range_kind: touch
+duration: 1m
+concentration: true
+classes:
+- bard
+effects:
+- type: temp_hp
+  add: spellcasting_modifier

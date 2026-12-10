@@ -40,7 +40,7 @@ def spellcasting_data(char_class):
 def class_data(registry, char_class):
     # справочник класса для листа героя: навыки, мастерство, стиль, наборы, заклинания 1 круга
     weapons = mastery_weapons(registry, char_class)
-    styles = [f.id for f in fighting_styles(registry)]
+    styles = [f.id for f in fighting_styles(registry, char_class.id)]
     has_style = has_fighting_style(char_class)
     order = level1_option_feature(registry, char_class)
     return {

@@ -22,6 +22,7 @@ from ai_dm.protocol.apply import apply
 from ai_dm.protocol.context import CreationContext
 from ai_dm.rules.builder import HeroSheet, build_character, origin_feat_keys
 from ai_dm.rules.derived import armor_class
+from ai_dm.rules.hero_options import order_value
 from ai_dm.rules.money import format_cp
 
 
@@ -173,14 +174,16 @@ def get_style(data):
 
 
 def put_divine_order(data, value):
+    # порядок 1 уровня (жрец, друид): вариант под прежним ключом умения, без него -- divine_order
+    options = data["choices"]["feature_choices"]
+    key = next(iter(options), "divine_order")
+    options.clear()
     if value:
-        data["choices"]["feature_choices"]["divine_order"] = [value]
-    else:
-        data["choices"]["feature_choices"].pop("divine_order", None)
+        options[key] = [value]
 
 
 def get_divine_order(data):
-    return ", ".join(data["choices"]["feature_choices"].get("divine_order", []))
+    return order_value(data["choices"]["feature_choices"])
 
 
 def species_field(key):

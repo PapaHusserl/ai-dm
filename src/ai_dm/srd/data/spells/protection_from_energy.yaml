@@ -10,7 +10,9 @@ duration: 1h
 concentration: true
 classes:
 - cleric
+- druid
 - ranger
+- sorcerer
 - wizard
 effects:
 - type: resist

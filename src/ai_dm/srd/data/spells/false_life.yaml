@@ -7,6 +7,7 @@ level: 1
 school: necromancy
 range_kind: self
 classes:
+- sorcerer
 - wizard
 effects:
 - type: temp_hp

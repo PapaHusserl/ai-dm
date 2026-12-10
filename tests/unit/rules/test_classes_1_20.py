@@ -32,6 +32,7 @@ from ai_dm.rules.derived import (  # noqa: E402
     weapon_proficient,
 )
 from ai_dm.rules.inventory import InventoryError, add_item, equip  # noqa: E402
+from ai_dm.rules.picks import LIST_PICKS, list_count  # noqa: E402
 from ai_dm.rules.progression import (  # noqa: E402
     FIXED_CHOICES,
     apply_level_choices,
@@ -51,8 +52,14 @@ from ai_dm.rules.rests import long_rest, short_rest  # noqa: E402
 from ai_dm.rules.spellcasting import roll_heal  # noqa: E402
 from ai_dm.state.hero import LevelChoices  # noqa: E402
 
-CLASSES = ["fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk"]
+CLASSES = [
+    "fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk",
+    "bard", "druid", "sorcerer",
+]
 ASI_LEVELS = {
+    "bard": [4, 8, 12, 16, 19],
+    "druid": [4, 8, 12, 16, 19],
+    "sorcerer": [4, 8, 12, 16, 19],
     "barbarian": [4, 8, 12, 16, 19],
     "monk": [4, 8, 12, 16, 19],
     "fighter": [4, 6, 8, 12, 14, 16, 19],
@@ -65,6 +72,9 @@ PREPARED = {
     "cleric": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
     "wizard": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
     "ranger": [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
+    "bard": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
+    "druid": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
+    "sorcerer": [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
 }
 
 
@@ -86,8 +96,13 @@ def pick_choices(hero, registry, level):
         choices.feature_choices["weapon_mastery"] = options[:1]
     if "subclass" in needed:
         choices.subclass_id = choice_options(hero, registry, "subclass")[0]
-    for feature_id in sorted(needed_choices(hero, registry, choices) - FIXED_CHOICES):
+    needed_now = needed_choices(hero, registry, choices)
+    for feature_id in sorted(needed_now - FIXED_CHOICES):
         choices.feature_choices[feature_id] = choice_options(hero, registry, feature_id)[:1]
+    # выборы-списки К5 (метамагия, формы облика, навыки Коллегии знаний): первые count вариантов
+    for key in sorted(set(LIST_PICKS) & needed_now):
+        count = list_count(hero, registry, key, choices.subclass_id)
+        choices.feature_choices[key] = choice_options(hero, registry, key, choices)[:count]
     if "asi_or_feat" in needed:
         weakest = min(ABILITIES, key=lambda name: hero.sheet.abilities[name])
         choices.asi = {weakest: 2}

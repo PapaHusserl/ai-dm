@@ -10,6 +10,7 @@ range_ft: 30
 casting_time: 1m
 ritual: true
 classes:
+- bard
 - wizard
 effect_text: В предмет вложено сообщение до 25 слов; оно прозвучит один раз при заданном условии.
 effects:

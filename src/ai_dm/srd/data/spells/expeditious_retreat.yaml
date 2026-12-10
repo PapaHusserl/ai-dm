@@ -10,6 +10,7 @@ casting_time: bonus_action
 duration: 10m
 concentration: true
 classes:
+- sorcerer
 - wizard
 effects:
 - type: action

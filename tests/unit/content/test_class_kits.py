@@ -8,12 +8,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rules"))
 
 from test_builder import fighter_choices, wizard_choices  # noqa: E402
 
+from ai_dm.devtools.grid_heroes import bard_choices, druid_choices, sorcerer_choices  # noqa: E402
 from ai_dm.game.starter import ranger_choices  # noqa: E402
 from ai_dm.rules.builder import CharacterChoices, ValidationErrors, build_character  # noqa: E402
 from ai_dm.rules.inventory import find_item  # noqa: E402
 from ai_dm.state.hero import HeroState  # noqa: E402
 
-CLASSES = ["fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk"]
+CLASSES = [
+    "fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk",
+    "bard", "druid", "sorcerer",
+]
+# К5: выборы 1 уровня барда, друида, чародея -- те же, что у сетки
+K5_MAKERS = {"bard": bard_choices, "druid": druid_choices, "sorcerer": sorcerer_choices}
 
 
 def barbarian_choices(**changes):
@@ -80,6 +86,8 @@ def minimal_choices(class_id, kit):
         return barbarian_choices(class_kit=kit)
     if class_id == "monk":
         return monk_choices(class_kit=kit)
+    if class_id in K5_MAKERS:
+        return K5_MAKERS[class_id]().model_copy(update={"class_kit": kit, "hero_id": "h1"})
     return cleric_choices(class_kit=kit)
 
 
@@ -136,6 +144,7 @@ def test_plan_table_kit_counts(registry):
     counts = {c: len(registry.get("class", c).starting_kits) for c in CLASSES}
     assert counts == {
         "fighter": 3, "rogue": 2, "cleric": 2, "wizard": 2, "ranger": 2, "barbarian": 2, "monk": 2,
+        "bard": 2, "druid": 2, "sorcerer": 2,
     }
 
 
@@ -242,9 +251,9 @@ def test_wizard_kit_a_has_the_spellbook_and_scholars_pack(registry):
     assert "explorers_pack" not in items
 
 
-def test_explorers_pack_is_in_ranger_barbarian_and_monk_kits(registry):
+def test_explorers_pack_is_in_ranger_barbarian_monk_and_druid_kits(registry):
     owners = {c for c, kit in all_kits(registry) if "explorers_pack" in kit.items}
-    assert owners == {"ranger", "barbarian", "monk"}
+    assert owners == {"ranger", "barbarian", "monk", "druid"}
 
 
 # К4 П1 (В1, М1): стартовые наборы варвара и монаха по SRD 5.2.1

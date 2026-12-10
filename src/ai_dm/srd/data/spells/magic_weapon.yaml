@@ -10,6 +10,7 @@ casting_time: bonus_action
 duration: 1h
 classes:
 - ranger
+- sorcerer
 - wizard
 effects:
 - type: modifier

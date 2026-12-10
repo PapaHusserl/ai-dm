@@ -6,6 +6,8 @@ from ai_dm.state.combat import DecisionPoint
 
 # атакующие заклинания авто-героя по приоритету; цель -- слабейший враг
 ATTACK_SPELLS = ("magic_missile", "guiding_bolt", "scorching_ray", "sacred_flame", "fire_bolt")
+# метамагия авто-героя перед атакующим заклинанием (К5 О2): первый известный по порядку
+METAMAGIC_ORDER = ("empowered_spell", "seeking_spell", "heightened_spell", "distant_spell")
 
 
 class Controller(Protocol):
@@ -252,7 +254,10 @@ class AutoHeroController(EngineTactics):
         # Ярость -- сразу, пока есть враги (обычно в первом ходу); продлевается атаками
         if "rage" in ids and self.enemies(ref, "active"):
             return "rage"
-        monk_choice = self.pick_monk(options, ref)
+        monk_choice = (
+            self.pick_monk(options, ref) or self.pick_caster(options, ref)
+            or self.pick_druid(options, ref)
+        )
         if monk_choice is not None:
             return monk_choice
         # Верный прицел перед атакой по врагу в своей зоне (ходить после него нельзя)
@@ -276,6 +281,37 @@ class AutoHeroController(EngineTactics):
             if strikes:
                 return strikes[self.weakest(list(strikes))]
         return None
+
+    def pick_caster(self, options, ref):
+        # бард: Вдохновение первому союзнику, пока есть враги; чародей: метамагия перед
+        # атакующим заклинанием -- первый известный вариант из METAMAGIC_ORDER
+        if not self.enemies(ref, "active"):
+            return None
+        inspire = [o.id for o in options if o.kind == "bardic_inspiration"]
+        if inspire:
+            return inspire[0]
+        if self.pick_spell(options) is None:
+            return None
+        chosen = {o.params["option"]: o.id for o in options if o.kind == "metamagic"}
+        for option_id in METAMAGIC_ORDER:
+            if option_id in chosen:
+                return chosen[option_id]
+        return None
+
+    def pick_druid(self, options, ref):
+        # друид: Помощь земли в зону с двумя и больше врагами; иначе Дикий облик -- самый крепкий
+        # зверь из известных (больше хитов статблока)
+        zones = [self.zone(t) for t in self.enemies(ref, "active")]
+        crowded = [
+            o.id for o in options if o.kind == "lands_aid" and zones.count(o.params["zone"]) >= 2
+        ]
+        if crowded:
+            return crowded[0]
+        shapes = [o for o in options if o.kind == "wild_shape"]
+        if not shapes or not zones:
+            return None
+        registry = self.engine.registry
+        return max(shapes, key=lambda o: registry.get("monster", o.params["form"]).hp).id
 
     def pick_support(self, options, ref):
         # лечение союзника, стабилизация, Истребитель орд, подбор оружия

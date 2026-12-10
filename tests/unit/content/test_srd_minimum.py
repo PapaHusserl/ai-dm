@@ -68,7 +68,10 @@
 # цены всего, кроме longsword/chain_mail/shield, школа cure_wounds, размер видов.
 import pytest
 
-CLASSES = ["fighter", "wizard", "cleric", "rogue", "ranger", "barbarian", "monk"]
+CLASSES = [
+    "fighter", "wizard", "cleric", "rogue", "ranger", "barbarian", "monk",
+    "bard", "druid", "sorcerer",
+]
 SPECIES = ["human", "elf", "dwarf", "halfling"]
 BACKGROUNDS = ["acolyte", "criminal", "sage", "soldier"]
 ORIGIN_FEATS = ["alert", "savage_attacker", "skilled", "magic_initiate"]
@@ -678,6 +681,7 @@ TABLES = [
     "standard_array", "point_buy", "spell_slots_full", "spell_slots_half",
     "individual_treasure", "lifespan", "encounter_budget", "hoard",
     "pact_slots", "damage_severity", "sneak_attack", "martial_arts",
+    "bardic_inspiration", "sorcery_slots", "sorcery_slot_level", "metamagic_cost", "wild_shape_cr",
 ]
 
 
@@ -686,8 +690,8 @@ def test_table_exists(registry, table_id):
     assert registry.has("table", table_id)
 
 
-def test_there_are_sixteen_srd_tables(registry):
-    assert len(TABLES) == 16
+def test_there_are_twenty_one_srd_tables(registry):
+    assert len(TABLES) == 21
     assert registry.ids("table") == sorted(TABLES)
 
 

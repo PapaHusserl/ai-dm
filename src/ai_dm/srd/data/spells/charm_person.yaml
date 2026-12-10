@@ -9,7 +9,12 @@ range_kind: ranged
 range_ft: 30
 duration: 1h
 classes:
+- bard
+- druid
+- sorcerer
 - wizard
+target_types:
+- humanoid
 effects:
 - type: save_effect
   ability: wis

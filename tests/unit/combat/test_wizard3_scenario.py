@@ -7,10 +7,12 @@
 #     и реакция потрачены, лог «Щит — КД 16, промах», HP целы;
 #   Палящий луч (2 круг): три атаки +5 по гоблину 2 -- по 2d6, ячейка 2 круга;
 #   меню игрока: у цели есть «Цветной шар ▸» (шесть типов).
+import pytest
 from combat_kit import (
     ScriptedRng,
     creature,
     hp,
+    humanoid_goblins,
     make_engine,
     mon,
     part,
@@ -22,6 +24,13 @@ from ai_dm.combat.controllers import ScriptedController
 from ai_dm.rules.builder import build_character
 from ai_dm.rules.progression import level_up
 from ai_dm.ui.combat_menu import SPELLS_TARGET_LABEL, TargetChip, build_view
+
+
+@pytest.fixture
+def registry(registry):
+    # BACKLOG 308: Удержание личности -- только гуманоиды, гоблин тестов -- гуманоид
+    return humanoid_goblins(registry)
+
 
 SPELLS = ["hold_person", "scorching_ray", "shield", "chromatic_orb"]
 CHIPS = [TargetChip("goblin_2", "Воин-гоблин", "30/30")]

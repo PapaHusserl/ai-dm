@@ -8,6 +8,7 @@ school: abjuration
 range_kind: touch
 duration: 8h
 classes:
+- sorcerer
 - wizard
 effects:
 - type: ac_bonus

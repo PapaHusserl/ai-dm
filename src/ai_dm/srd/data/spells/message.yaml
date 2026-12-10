@@ -8,6 +8,9 @@ school: transmutation
 range_kind: ranged
 range_ft: 120
 classes:
+- bard
+- druid
+- sorcerer
 - wizard
 effect_text: Маг шепчет слово в сторону цели в 120 фт., и она может так же шёпотом ответить.
 effects:

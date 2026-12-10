@@ -1,0 +1,27 @@
+id: sorcerous_burst
+name: Чародейский взрыв
+description: 'Вы бросаете сгусток чародейской энергии в существо или предмет в пределах 120 фт.: дальнобойная атака заклинанием, 1d8 урона выбранного вида — кислотой, холодом, огнём, молнией, ядом, психической энергией или звуком. Выпавшая 8 даёт ещё d8 (не больше модификатора характеристики). Урон растёт на 1d8 на 5, 11 и 17 уровнях.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 0
+school: evocation
+range_kind: ranged
+range_ft: 120
+classes:
+- sorcerer
+effects:
+- type: damage
+  dice: 1d8
+  damage_type: fire
+  variants:
+  - acid
+  - cold
+  - fire
+  - lightning
+  - poison
+  - psychic
+  - thunder
+cantrip_scaling:
+  5: 2d8
+  11: 3d8
+  17: 4d8

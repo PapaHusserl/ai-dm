@@ -10,6 +10,7 @@ range_ft: 120
 duration: 1h
 concentration: true
 classes:
+- sorcerer
 - wizard
 effects:
 - type: save_effect

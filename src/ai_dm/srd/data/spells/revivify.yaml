@@ -8,6 +8,7 @@ school: necromancy
 range_kind: touch
 classes:
 - cleric
+- druid
 - ranger
 effects:
 - type: revive

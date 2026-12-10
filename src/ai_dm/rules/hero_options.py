@@ -37,14 +37,33 @@ def has_fighting_style(char_class) -> bool:
     return any(r.feature == "fighting_style" and r.level <= 1 for r in char_class.features)
 
 
-def fighting_styles(registry):
-    return [f for f in registry.all("feat") if f.category == "fighting_style"]
+def fighting_styles(registry, class_id=None):
+    # боевые стили; у черты с classes (Воинственность друида) -- только для этих классов
+    return [
+        f for f in registry.all("feat")
+        if f.category == "fighting_style" and (not f.classes or class_id in f.classes)
+    ]
 
 
 def level1_option_feature(registry, char_class):
-    # умение 1 уровня с вариантами (Божественный порядок жреца) или None
+    # умение 1 уровня с вариантами (Божественный порядок жреца, Первобытный порядок друида) или None
     found = sorted(option_features_at(registry, char_class.features, 1))
     return registry.get("feature", found[0]) if found else None
+
+
+def order_choices(registry, class_id, value) -> dict[str, list[str]]:
+    # feature_choices создания героя по одному полю «порядок»: {id умения 1 уровня: [вариант]}
+    if not value or not registry.has("class", class_id):
+        return {}
+    feature = level1_option_feature(registry, registry.get("class", class_id))
+    return {feature.id if feature is not None else "divine_order": [value]}
+
+
+def order_value(feature_choices) -> str:
+    # обратно: вариант порядка 1 уровня из feature_choices ("" -- нет)
+    for picks in feature_choices.values():
+        return picks[0] if picks else ""
+    return ""
 
 
 def class_spells(registry, class_id, level):

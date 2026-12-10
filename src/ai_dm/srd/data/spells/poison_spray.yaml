@@ -8,6 +8,8 @@ school: necromancy
 range_kind: ranged
 range_ft: 30
 classes:
+- druid
+- sorcerer
 - wizard
 effects:
 - type: save_effect

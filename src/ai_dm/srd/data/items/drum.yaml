@@ -1,0 +1,7 @@
+id: drum
+name: Барабан
+description: Музыкальный инструмент.
+source: srd-5.2
+license: CC-BY-4.0
+cost_cp: 600
+tool: true

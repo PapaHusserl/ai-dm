@@ -1,0 +1,7 @@
+id: entertainers_pack
+name: Набор артиста
+description: Рюкзак, спальник, колокольчик, фонарь, масло, рационы на девять дней, бурдюк, трутница, костюмы, зеркальце, духи.
+source: srd-5.2
+license: CC-BY-4.0
+cost_cp: 4000
+category: gear

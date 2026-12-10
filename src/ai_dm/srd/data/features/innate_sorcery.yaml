@@ -1,0 +1,14 @@
+id: innate_sorcery
+name: Врождённое чародейство
+description: Бонусным действием вы высвобождаете врождённую магию на 1 минуту — Сл спасбросков ваших заклинаний чародея
+  выше на 1, а броски атаки ими — с преимуществом. Два использования; все восстанавливаются после продолжительного отдыха.
+source: srd-5.2
+license: CC-BY-4.0
+activation: bonus_action
+effects:
+- type: resource
+  pool: innate_sorcery
+  max: 2
+  recover:
+  - "on": long_rest
+    amount: all

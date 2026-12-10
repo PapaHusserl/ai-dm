@@ -1,0 +1,99 @@
+id: druid
+name: Друид
+description: Жрец древней природы, повелевающий стихиями и принимающий облик зверей.
+source: srd-5.2
+license: CC-BY-4.0
+hit_die: 8
+saving_throws:
+- int
+- wis
+skill_choices:
+  count: 2
+  options:
+  - arcana
+  - animal_handling
+  - insight
+  - medicine
+  - nature
+  - perception
+  - religion
+  - survival
+armor_training:
+- light
+- shield
+weapon_training:
+- simple
+tool_training:
+- herbalism_kit
+spellcasting:
+  ability: wis
+  progression: full
+  cantrips: 2
+  cantrips_by_level:
+    1: 2
+    4: 3
+    10: 4
+  spells: 4
+  prepared: 4
+  prepared_swap: all
+  prepared_by_level:
+    1: 4
+    2: 5
+    3: 6
+    4: 7
+    5: 9
+    6: 10
+    7: 11
+    8: 12
+    9: 14
+    10: 15
+    11: 16
+    12: 16
+    13: 17
+    14: 17
+    15: 18
+    16: 18
+    17: 19
+    18: 20
+    19: 21
+    20: 22
+features:
+- level: 1
+  feature: spellcasting
+- level: 1
+  feature: druidic
+- level: 1
+  feature: primal_order
+- level: 2
+  feature: wild_shape
+- level: 2
+  feature: wild_companion
+- level: 4
+  feature: ability_score_improvement
+- level: 5
+  feature: wild_resurgence
+- level: 8
+  feature: ability_score_improvement
+- level: 12
+  feature: ability_score_improvement
+- level: 16
+  feature: ability_score_improvement
+- level: 19
+  feature: ability_score_improvement
+starting_kits:
+- id: a
+  items:
+  - leather_armor
+  - shield
+  - sickle
+  - druidic_focus
+  - explorers_pack
+  - herbalism_kit
+  equip:
+  - leather_armor
+  - shield
+  - sickle
+  gold_cp: 900
+- id: b
+  items: []
+  gold_cp: 5000

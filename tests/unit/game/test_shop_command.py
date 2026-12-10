@@ -256,9 +256,9 @@ def test_stock_goes_before_catalog_inside_a_group(registry, tmp_path):
     app = make_shop(registry, tmp_path, stock=stock)
     lines = shop(app)
     at = lines.index("  Снаряжение и инструменты:")
-    # Колчан из stock первым, хотя по алфавиту он после «Воровских инструментов»
+    # Колчан из stock первым, хотя по алфавиту он после «Барабана» (К5) и «Воровских инструментов»
     assert lines[at + 1].startswith("    Колчан")
-    assert lines[at + 2].startswith("    Воровские инструменты")
+    assert lines[at + 2].startswith("    Барабан")
 
 
 def test_each_group_header_appears_once_with_stock_in_two_groups(registry, tmp_path):

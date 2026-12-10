@@ -1,0 +1,107 @@
+id: bard
+name: Бард
+description: Мастер слова и музыки, вплетающий магию в песню и вдохновляющий союзников.
+source: srd-5.2
+license: CC-BY-4.0
+hit_die: 8
+saving_throws:
+- dex
+- cha
+skill_choices:
+  count: 3
+  options:
+  - acrobatics
+  - animal_handling
+  - arcana
+  - athletics
+  - deception
+  - history
+  - insight
+  - intimidation
+  - investigation
+  - medicine
+  - nature
+  - perception
+  - performance
+  - persuasion
+  - religion
+  - sleight_of_hand
+  - stealth
+  - survival
+armor_training:
+- light
+weapon_training:
+- simple
+tool_training:
+- lute
+- flute
+- drum
+spellcasting:
+  ability: cha
+  progression: full
+  cantrips: 2
+  cantrips_by_level:
+    1: 2
+    4: 3
+    10: 4
+  spells: 4
+  prepared: 4
+  prepared_by_level:
+    1: 4
+    2: 5
+    3: 6
+    4: 7
+    5: 9
+    6: 10
+    7: 11
+    8: 12
+    9: 14
+    10: 15
+    11: 16
+    12: 16
+    13: 17
+    14: 17
+    15: 18
+    16: 18
+    17: 19
+    18: 20
+    19: 21
+    20: 22
+features:
+- level: 1
+  feature: spellcasting
+- level: 1
+  feature: bardic_inspiration
+- level: 2
+  feature: expertise
+- level: 2
+  feature: jack_of_all_trades
+- level: 4
+  feature: ability_score_improvement
+- level: 5
+  feature: font_of_inspiration
+- level: 8
+  feature: ability_score_improvement
+- level: 9
+  feature: expertise
+- level: 12
+  feature: ability_score_improvement
+- level: 16
+  feature: ability_score_improvement
+- level: 19
+  feature: ability_score_improvement
+starting_kits:
+- id: a
+  items:
+  - leather_armor
+  - dagger
+  - dagger
+  - lute
+  - entertainers_pack
+  equip:
+  - leather_armor
+  - dagger
+  gold_cp: 1900
+- id: b
+  items: []
+  gold_cp: 9000

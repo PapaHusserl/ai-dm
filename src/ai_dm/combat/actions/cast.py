@@ -9,6 +9,7 @@ from ai_dm.combat.actions import (
     cast_motion,
     cast_zones,
     dispel,
+    metamagic,
     revive,
     true_strike,
 )
@@ -17,6 +18,7 @@ from ai_dm.combat.actions.cast_effects import push_zone
 from ai_dm.combat.actions.cast_support import (
     TARGETABLE,
     damage_on_save,
+    fits_type,
     hit_damage,
     hold_concentration,
     is_potent,
@@ -63,10 +65,11 @@ SILENCE_NOTE = "Тишина — заклинания недоступны"
 
 
 def castable_spells(engine, ref) -> list:
-    # заговоры из известных; заклинания 1+ круга из подготовленных, пока есть ячейка
+    # заговоры из известных и всегда подготовленных (Воинственность друида); заклинания 1+ круга
+    # из подготовленных, пока есть ячейка
     hero = engine.heroes[ref]
     result = []
-    for spell_id in hero.sheet.known_of():
+    for spell_id in list(hero.sheet.known_of()) + always_prepared(hero, engine.registry):
         spell = engine.registry.get("spell", spell_id)
         if spell.level == 0 and spell not in result:
             result.append(spell)
@@ -81,7 +84,8 @@ def castable_spells(engine, ref) -> list:
             checks = engine.cast_checks.check(hero, spell.id, engine.registry)
             if not any(c.kind == "forbidden" for c in checks):
                 result.append(spell)
-    return [s for s in result if spell_kind(s) is not None]
+    # выбранная метамагия меняет дальность, срок и тип урона (цели меню -- уже с ней)
+    return [metamagic.shape(engine, ref, s) for s in result if spell_kind(s) is not None]
 
 
 def inert_spells(engine, ref) -> list:
@@ -222,7 +226,8 @@ def condition_refs(engine, ref, spell, circle) -> list[str]:
     if has_effect(spell, "area"):
         return area_zones(engine, ref, spell)
     limit = targets_limit(spell, circle, "save_effect", "modifier")
-    return groups_of(enemy_refs(engine, ref, spell), limit)
+    refs = [one for one in enemy_refs(engine, ref, spell) if fits_type(engine, one, spell)]
+    return groups_of(refs, limit)
 
 
 def dispel_refs(engine, ref, spell) -> list[str]:
@@ -433,11 +438,18 @@ def cast_area(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
         rolled_total = roll_damage(
             engine, ref, dice, bonus, False, label=f"Урон ({spell.name})",
             parts=[(spell.name, bonus)], damage_type=effect.damage_type,
+            empowered=metamagic.active(engine, ref) == "empowered_spell",
         ).total
     dc = spell_save_dc(hero, engine.registry)
     events = []
-    for q in engine.state.participants:
-        if q.ref == ref or q.zone_id not in covered or q.status not in TARGETABLE:
+    caught = [
+        q for q in engine.state.participants
+        if q.ref != ref and q.zone_id in covered and q.status in TARGETABLE
+    ]
+    spared = metamagic.spared(engine, ref, [q.ref for q in caught])
+    for q in caught:
+        if q.ref in spared:
+            engine.log(f"  {engine.name(q.ref)}: Осторожное заклинание — не задет")
             continue
         cover = 0
         if q.zone_id != engine.part(ref).zone_id:
@@ -531,7 +543,7 @@ def cast_wasted(engine, hero, spell) -> bool:
 def perform(engine, ref, option) -> list[DomainEvent]:
     hero = engine.heroes[ref]
     spell = engine.registry.get("spell", option.params["spell"])
-    if uses_bonus_action(spell):
+    if uses_bonus_action(spell) or option.params.get("quickened"):
         engine.part(ref).turn.bonus = False
     else:
         engine.part(ref).turn.action = False
@@ -553,9 +565,15 @@ def perform(engine, ref, option) -> list[DomainEvent]:
     if option.params.get("variant"):
         # выбранный тип урона или характеристика подставляются в эффект заклинания
         spell = with_variant(spell, option.params["variant"])
+    spell = metamagic.shape(engine, ref, spell)
     # скрытность кончается с заклинанием; до него, чтобы Невидимость не сняла сама себя
     reveal(engine, ref)
     kind = spell_kind(spell)
     if kind in HOSTILE_KINDS:
         sanctuary.drop(engine, ref)
-    return CASTERS[kind](engine, ref, spell, option.params["target"], circle)
+    target = option.params["target"]
+    metamagic.begin(engine, ref, spell, target)
+    # Сдвоенное заклинание: действует как на круг выше (power), ячейка -- своего круга
+    events = CASTERS[kind](engine, ref, spell, target, option.params.get("power", circle))
+    metamagic.finish(engine, ref)
+    return events

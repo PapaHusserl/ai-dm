@@ -1,4 +1,5 @@
 from ai_dm.combat import downed
+from ai_dm.combat.actions import metamagic
 from ai_dm.combat.actions.attack import (
     attack_event,
     mark_damage,
@@ -46,6 +47,10 @@ def hold_concentration(engine, ref, spell, circle) -> None:
     # новая концентрация сбрасывает прежнюю; срок -- по часам мира
     caster = engine.creature(ref)
     if caster.concentration is not None:
+        # BACKLOG 304: прежнее заклинание кончается со строкой лога
+        old = caster.concentration.spell_id
+        if engine.registry.has("spell", old):
+            engine.log(f"  {engine.registry.get('spell', old).name} кончается")
         end_concentration(caster)
         engine.drop_concentration_effects(ref)
     until_s = None
@@ -53,6 +58,15 @@ def hold_concentration(engine, ref, spell, circle) -> None:
     if seconds is not None:
         until_s = engine.world.clock.now_s + seconds
     caster.concentration = Concentration(spell_id=spell.id, circle=circle, until_s=until_s)
+
+
+def fits_type(engine, ref, spell) -> bool:
+    # цель подходит по типу существа (BACKLOG 308): герой и спутник -- гуманоиды, монстр без
+    # типа -- любой
+    if not spell.target_types:
+        return True
+    kind = engine.monster(ref).creature_type if engine.monster_of(ref) else "humanoid"
+    return not kind or kind in spell.target_types
 
 
 def spell_expiry(engine, ref, spell) -> Expiry | None:
@@ -84,13 +98,27 @@ def roll_spell_attack(engine, ref, spell, target_ref):
     hero = engine.heroes[ref]
     base_adv = "normal"
     base_note = ""
-    if spell.range_kind == "ranged" and engine.enemy_nearby(ref):
+    near = spell.range_kind == "ranged" and engine.enemy_nearby(ref)
+    innate = any(e.id == "innate_sorcery" for e in hero.creature.active_effects)
+    if near and not innate:
         base_adv = "disadvantage"
         base_note = "враг рядом"
-    return roll_attack(
+    elif innate and not near:
+        # Врождённое чародейство (К5 Ч3): атаки заклинаниями с преимуществом
+        base_adv = "advantage"
+        base_note = "врождённое чародейство"
+    result = roll_attack(
         engine, ref, target_ref, spell_attack_bonus(hero, engine.registry), base_adv, spell.name,
         spell_attack_parts(hero, engine.registry), base_note=base_note,
     )
+    if result.outcome == "miss" and metamagic.active(engine, ref) == "seeking_spell":
+        # Ищущее заклинание: промах -- бросок атаки заново, берётся новый
+        engine.log("  Ищущее заклинание: бросок заново")
+        result = roll_attack(
+            engine, ref, target_ref, spell_attack_bonus(hero, engine.registry), base_adv,
+            spell.name, spell_attack_parts(hero, engine.registry), base_note=base_note,
+        )
+    return result
 
 
 def hit_damage(engine, pair, spell, damage, crit):
@@ -101,6 +129,7 @@ def hit_damage(engine, pair, spell, damage, crit):
     rolled = roll_damage(
         engine, ref, dice, bonus, crit, label=f"Урон ({spell.name})",
         parts=[(spell.name, bonus)], damage_type=damage[1],
+        empowered=metamagic.active(engine, ref) == "empowered_spell",
     )
     total = rolled.total
     if damage[2]:

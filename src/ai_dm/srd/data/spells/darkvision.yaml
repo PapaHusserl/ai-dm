@@ -8,7 +8,9 @@ school: transmutation
 range_kind: touch
 duration: 8h
 classes:
+- druid
 - ranger
+- sorcerer
 - wizard
 effect_text: Цель видит в темноте на 60 фт. восемь часов.
 effects:

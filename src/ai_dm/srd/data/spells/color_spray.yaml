@@ -7,6 +7,8 @@ level: 1
 school: illusion
 range_kind: self
 classes:
+- bard
+- sorcerer
 - wizard
 effects:
 - type: area

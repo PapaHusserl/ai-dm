@@ -1,0 +1,30 @@
+id: constrictor_snake
+name: Удав
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: beast
+speed_ft: 30
+skills:
+  perception: 2
+  stealth: 4
+ac: 13
+hp: 13
+hp_dice: 2d10+2
+cr: 1/4
+abilities:
+  str: 15
+  dex: 14
+  con: 12
+  int: 1
+  wis: 10
+  cha: 3
+actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 4
+  reach_ft: 5
+  damage_dice: 1d8+2
+  damage_type: piercing
+# действие без движка, только текст: Сжатие -- Сил СЛ 12, цель Средняя или меньше в 5 фт., провал -- 3к4 дробящего
+# и схвачена (освобождение СЛ 12). Плавание 30 фт.

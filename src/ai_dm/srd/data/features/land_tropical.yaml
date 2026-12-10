@@ -1,0 +1,15 @@
+id: land_tropical
+name: Тропики
+description: "Всегда подготовлены: Брызги кислоты, Луч болезни, Паутина; с 5 уровня — Зловонное облако."
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: acid_splash
+- type: spell_access
+  spell: ray_of_sickness
+- type: spell_access
+  spell: web
+- type: spell_access
+  spell: stinking_cloud
+  level: 5

@@ -8,6 +8,8 @@ school: illusion
 range_kind: self
 duration: 1m
 classes:
+- bard
+- sorcerer
 - wizard
 effects:
 - type: mirror_image

@@ -1,0 +1,9 @@
+id: bardic_inspiration
+name: Кость Вдохновения барда по уровням (грани)
+source: srd-5.2
+license: CC-BY-4.0
+rows:
+  '1': 6
+  '5': 8
+  '10': 10
+  '15': 12

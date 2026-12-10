@@ -9,7 +9,9 @@ range_kind: ranged
 range_ft: 120
 duration: 1m
 classes:
+- bard
 - cleric
+- sorcerer
 - wizard
 effects:
 - type: save_effect

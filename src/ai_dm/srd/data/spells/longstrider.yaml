@@ -8,6 +8,8 @@ school: transmutation
 range_kind: touch
 duration: 1h
 classes:
+- bard
+- druid
 - ranger
 - wizard
 effect_text: Цель час быстрее на 10 фт. к скорости.

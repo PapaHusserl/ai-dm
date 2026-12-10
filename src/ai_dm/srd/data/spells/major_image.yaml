@@ -10,6 +10,8 @@ range_ft: 120
 duration: 10m
 concentration: true
 classes:
+- bard
+- sorcerer
 - wizard
 effect_text: Маг держит убедительный образ до 20 фт. со звуком и запахом; пристальный взгляд его раскроет.
 effects:

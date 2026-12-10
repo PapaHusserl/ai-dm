@@ -1,0 +1,19 @@
+id: produce_flame
+name: Сотворение пламени
+description: 'В руке вспыхивает пламя: оно светит ярко на 20 фт. и тускло ещё на 20 и держится 10 минут. Пока оно есть, действием Магии вы бросаете огонь в существо в пределах 60 фт.: дальнобойная атака заклинанием, 1d8 урона огнём. Урон растёт на 1d8 на 5, 11 и 17 уровнях.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 0
+school: conjuration
+range_kind: ranged
+range_ft: 60
+classes:
+- druid
+effects:
+- type: damage
+  dice: 1d8
+  damage_type: fire
+cantrip_scaling:
+  5: 2d8
+  11: 3d8
+  17: 4d8

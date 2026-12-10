@@ -9,6 +9,8 @@ range_kind: self
 duration: 1h
 ritual: true
 classes:
+- bard
+- sorcerer
 - wizard
 effect_text: Маг час понимает любую речь и письмо, к которому прикасается.
 effects:

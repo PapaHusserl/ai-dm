@@ -1,8 +1,35 @@
 from pydantic import BaseModel, Field
 
-from ai_dm.combat import ammo, disarm, flight, minions, offhand, shove, sneak, summons, tempo
-from ai_dm.combat.actions import barbarian, breath, cast, cleric, monk, parley, rogue
-from ai_dm.combat.actions.attack import action_id, attack_targets, attacks_of, base_advantage
+from ai_dm.combat import (
+    ammo,
+    caster_options,
+    disarm,
+    flight,
+    minions,
+    offhand,
+    shove,
+    sneak,
+    summons,
+    tempo,
+)
+from ai_dm.combat.actions import (
+    barbarian,
+    breath,
+    cast,
+    cleric,
+    druid,
+    metamagic,
+    monk,
+    parley,
+    rogue,
+)
+from ai_dm.combat.actions.attack import (
+    action_id,
+    attack_targets,
+    attacks_of,
+    base_advantage,
+    stat_block,
+)
 from ai_dm.combat.stealth import HIDE_DC, can_hide
 from ai_dm.combat.zone_effects import barred, silenced
 from ai_dm.content.models.common import SKILLS
@@ -142,9 +169,10 @@ def ammo_options(engine, ref) -> list[ActionOption]:
 def multiattack_options(engine, ref) -> list[ActionOption]:
     # Мультиатака монстра: одно действие, предлагается, если хоть у одного шага есть цель;
     # замедленный её не делает
-    if engine.is_hero(ref) or tempo.active(engine, ref, "slow"):
+    block = stat_block(engine, ref)
+    if block is None or tempo.active(engine, ref, "slow"):
         return []
-    steps = engine.monster(ref).multiattack
+    steps = block.multiattack
     weapons = [o.params["weapon"] for o in attack_options(engine, ref)]
     if any(action_id(step.action) in weapons for step in steps):
         return [ActionOption(id="multiattack", kind="multiattack", label="Мультиатака")]
@@ -153,10 +181,12 @@ def multiattack_options(engine, ref) -> list[ActionOption]:
 
 def cast_options(engine, ref) -> list[ActionOption]:
     # в зоне Тишины и в Газообразной форме заклинаний нет
-    if not engine.is_hero(ref) or silenced(engine, ref) or flight.has(engine, ref, "gaseous"):
+    # Неощутимое заклинание (метамагия) творится и в Тишине
+    hushed = silenced(engine, ref) and not metamagic.subtle(engine, ref)
+    if not engine.is_hero(ref) or hushed or flight.has(engine, ref, "gaseous"):
         return []
-    # в ярости колдовать нельзя
-    if barbarian.raging(engine, ref):
+    # в ярости и в Диком облике колдовать нельзя
+    if barbarian.raging(engine, ref) or druid.in_form(engine, ref):
         return []
     result = []
     turn = engine.part(ref).turn
@@ -164,16 +194,21 @@ def cast_options(engine, ref) -> list[ActionOption]:
         # реакция и долгое сотворение (минуты, часы) в бою не предлагаются
         if spell.casting_time not in ("action", "bonus_action"):
             continue
-        # бонусное действие -- бонусные заклинания, действие -- остальные
-        cost = "action"
-        if cast.uses_bonus_action(spell):
-            cost = "bonus"
-            if not turn.bonus:
-                continue
-        elif not turn.action:
-            continue
-        result += spell_entries(engine, ref, spell, cost)
+        cost = spell_cost(engine, ref, spell, turn)
+        if cost is not None:
+            entries = spell_entries(engine, ref, spell, "bonus" if cost == "quick" else cost)
+            result += metamagic.mark(entries, "quickened", cost == "quick")
     return result
+
+
+def spell_cost(engine, ref, spell, turn) -> str | None:
+    # бонусное действие -- бонусные заклинания, действие -- остальные; Ускоренное (метамагия) --
+    # "quick": бонусным; None -- нечем платить
+    if metamagic.quick(engine, ref, spell):
+        return "quick" if turn.bonus else None
+    if cast.uses_bonus_action(spell):
+        return "bonus" if turn.bonus else None
+    return "action" if turn.action else None
 
 
 def lying(engine, target) -> bool:
@@ -196,10 +231,13 @@ def spell_entries(engine, ref, spell, cost) -> list[ActionOption]:
     # вредящие заклинания лежащих не берут (как атаки): их добивает рассказчик
     hits = cast.spell_kind(spell) in cast.HOSTILE_KINDS
     for circle in circles:
-        for target in cast.cast_targets(engine, ref, spell, circle):
+        # Сдвоенное заклинание: цели -- как на круг выше
+        power = metamagic.twin_circle(engine, ref, spell, circle)
+        for target in cast.cast_targets(engine, ref, spell, power):
             if hits and lying(engine, target):
                 continue
-            result += circle_options(engine, spell, (circle, target), (usable, free_pool), cost)
+            entries = circle_options(engine, spell, (circle, target), (usable, free_pool), cost)
+            result += metamagic.mark(entries, "power", power if power != circle else None)
     return result
 
 
@@ -828,6 +866,7 @@ def standard_actions(engine, ref, conditions) -> list[ActionOption]:
     options += stabilize_options(engine, ref)
     options += escape_options(engine, ref)
     options += cleric.channel_options(engine, ref)
+    options += caster_options.action_options(engine, ref)
     options += tireless_options(engine, ref)
     zone = [z for z in engine.state.zones if z.id == p.zone_id][0]
     if zone.exit and "restrained" not in conditions:
@@ -846,7 +885,7 @@ def bonus_actions(engine, ref) -> list[ActionOption]:
                 id="second_wind", kind="second_wind", label="Второе дыхание", cost="bonus"
             )
         )
-    options += rage_options(engine, ref)
+    options += rage_options(engine, ref) + caster_options.bonus_options(engine, ref)
     options += monk_strike_options(engine, ref) + focus_options(engine, ref)
     options += offhand_options(engine, ref)
     options += cunning_action_options(engine, ref) + steady_aim_options(engine, ref)
@@ -881,6 +920,7 @@ def list_options(engine, ref) -> list[ActionOption]:
     options += move_options(engine, ref)
     options += bonus_actions(engine, ref) + strike_options(engine, ref)
     options += reckless_options(engine, ref) + monk_choice_options(engine, ref)
+    options += caster_options.free_options(engine, ref)
     options += summons.summon_options(engine, ref)
     options += standard_actions(engine, ref, conditions)
     options += pickup_options(engine, ref) + horde_options(engine, ref)

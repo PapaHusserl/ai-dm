@@ -1,0 +1,16 @@
+id: font_of_inspiration
+name: Источник вдохновения
+description: Использования Вдохновения барда восстанавливаются и после короткого отдыха. Кроме того, вы можете потратить
+  ячейку заклинаний (действия не нужно), чтобы вернуть одно использование.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: bardic_inspiration
+  max: 0
+  max_add: spellcasting_modifier
+  recover:
+  - "on": short_rest
+    amount: all
+  - "on": long_rest
+    amount: all

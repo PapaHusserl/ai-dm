@@ -8,7 +8,9 @@ level: 1
 school: abjuration
 range_kind: touch
 classes:
+- bard
 - cleric
+- druid
 - ranger
 effects:
 - type: heal

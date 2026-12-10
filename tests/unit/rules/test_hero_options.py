@@ -19,11 +19,12 @@ def test_species_options_are_the_four_srd_species(registry):
     assert sorted(ids(species_options(registry))) == ["dwarf", "elf", "halfling", "human"]
 
 
-def test_class_options_are_the_seven_classes(registry):
+def test_class_options_are_the_ten_classes(registry):
     from ai_dm.rules.hero_options import class_options
 
     assert sorted(ids(class_options(registry))) == [
-        "barbarian", "cleric", "fighter", "monk", "ranger", "rogue", "wizard",
+        "barbarian", "bard", "cleric", "druid", "fighter", "monk", "ranger", "rogue", "sorcerer",
+        "wizard",
     ]
 
 

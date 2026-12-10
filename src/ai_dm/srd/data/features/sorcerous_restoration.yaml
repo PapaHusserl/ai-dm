@@ -1,0 +1,13 @@
+id: sorcerous_restoration
+name: Чародейское восстановление
+description: После короткого отдыха вы возвращаете потраченные очки чародейства — не больше половины уровня чародея
+  (округляя вниз). Раз за продолжительный отдых.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: sorcerous_restoration
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all

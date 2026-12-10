@@ -8,6 +8,7 @@ level: 1
 school: evocation
 range_kind: self
 classes:
+- sorcerer
 - wizard
 effects:
 - type: area

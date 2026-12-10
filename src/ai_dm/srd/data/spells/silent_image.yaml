@@ -10,6 +10,8 @@ range_ft: 60
 duration: 10m
 concentration: true
 classes:
+- bard
+- sorcerer
 - wizard
 effect_text: Маг держит иллюзорный образ до 15 фт., беззвучный и неосязаемый, пока длится концентрация.
 effects:

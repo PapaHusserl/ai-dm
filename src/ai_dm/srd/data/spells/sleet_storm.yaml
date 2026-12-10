@@ -10,6 +10,8 @@ range_ft: 150
 duration: 1m
 concentration: true
 classes:
+- druid
+- sorcerer
 - wizard
 effects:
 - type: zone

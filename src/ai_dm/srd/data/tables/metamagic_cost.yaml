@@ -1,0 +1,15 @@
+id: metamagic_cost
+name: Цена вариантов Метамагии в очках чародейства
+source: srd-5.2
+license: CC-BY-4.0
+rows:
+  careful_spell: 1
+  distant_spell: 1
+  empowered_spell: 1
+  extended_spell: 1
+  heightened_spell: 2
+  quickened_spell: 2
+  seeking_spell: 1
+  subtle_spell: 1
+  transmuted_spell: 1
+  twinned_spell: 1

@@ -1,5 +1,6 @@
 from ai_dm.game.starter import fighter_choices, ranger_choices, wizard_choices
 from ai_dm.rules.builder import CharacterChoices, build_character
+from ai_dm.rules.picks import LIST_PICKS
 from ai_dm.rules.progression import (
     apply_level_choices,
     choice_options,
@@ -9,7 +10,10 @@ from ai_dm.rules.progression import (
 from ai_dm.rules.spellbook import PICK_KEYS
 from ai_dm.state.hero import LevelChoices
 
-CLASSES = ("fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk")
+CLASSES = (
+    "fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk", "bard", "druid",
+    "sorcerer",
+)
 
 
 def barbarian_choices() -> CharacterChoices:
@@ -67,8 +71,55 @@ def cleric_choices() -> CharacterChoices:
     )
 
 
+def bard_choices() -> CharacterChoices:
+    return CharacterChoices(
+        name="Лира", species_id="human", class_id="bard", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 8, "dex": 14, "con": 13, "int": 10, "wis": 12, "cha": 15},
+        background_bonus={"dex": 2, "con": 1},
+        class_skills=["performance", "persuasion", "insight"],
+        weapon_masteries=[],
+        species_choices={"skill": "deception", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+        class_kit="a", hero_id="hero",
+    )
+
+
+def druid_choices() -> CharacterChoices:
+    return CharacterChoices(
+        name="Ольха", species_id="human", class_id="druid", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 8, "dex": 13, "con": 14, "int": 10, "wis": 15, "cha": 12},
+        background_bonus={"con": 2, "dex": 1}, class_skills=["nature", "survival"],
+        weapon_masteries=[],
+        species_choices={"skill": "perception", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+        class_kit="a", hero_id="hero", feature_choices={"primal_order": ["warden"]},
+    )
+
+
+def sorcerer_choices() -> CharacterChoices:
+    return CharacterChoices(
+        name="Искра", species_id="human", class_id="sorcerer", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 8, "dex": 14, "con": 13, "int": 10, "wis": 12, "cha": 15},
+        background_bonus={"dex": 2, "con": 1}, class_skills=["arcana", "deception"],
+        weapon_masteries=[],
+        species_choices={"skill": "insight", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+        # атакующий заговор: без него авто-чародей не берёт метамагию
+        spells=[
+            "fire_bolt", "ray_of_frost", "light", "prestidigitation", "magic_missile", "shield",
+        ],
+        prepared=["magic_missile", "shield"], class_kit="a", hero_id="hero",
+    )
+
+
 def level1_choices(class_id) -> CharacterChoices:
     makers = {
+        "bard": bard_choices,
+        "druid": druid_choices,
+        "sorcerer": sorcerer_choices,
         "fighter": lambda: fighter_choices("hero"),
         "wizard": lambda: wizard_choices("hero"),
         "ranger": lambda: ranger_choices("hero"),
@@ -89,7 +140,7 @@ def pick(choices, key, options) -> None:
         choices.fighting_style = first
     elif key == "expertise":
         choices.expertise.append(first)
-    elif key in ("weapon_mastery", *PICK_KEYS):
+    elif key in ("weapon_mastery", *PICK_KEYS, *LIST_PICKS):
         choices.feature_choices.setdefault(key, []).append(first)
     elif key == "subclass":
         choices.subclass_id = first

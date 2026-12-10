@@ -1,0 +1,15 @@
+id: land_arid
+name: Пустыня
+description: "Всегда подготовлены: Размытый образ, Огненные ладони, Огненный снаряд; с 5 уровня — Огненный шар."
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: blur
+- type: spell_access
+  spell: burning_hands
+- type: spell_access
+  spell: fire_bolt
+- type: spell_access
+  spell: fireball
+  level: 5

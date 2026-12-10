@@ -357,6 +357,12 @@ def custom_registry(registry, base_id="goblin_warrior", **monsters):
     return registry.with_items({"monster": items})
 
 
+def humanoid_goblins(registry):
+    # гоблин-воин как гуманоид: «личностные» заклинания (Удержание, Очарование личности, Усмирение
+    # чувств -- только гуманоиды, BACKLOG 308) в тестах К3 бьют по нему
+    return custom_registry(registry, goblin_warrior={"creature_type": "humanoid"})
+
+
 def bite(**fields):
     # действие-укус для custom_registry: +5 к атаке, 1d6 колющего
     action = {

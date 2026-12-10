@@ -1,0 +1,11 @@
+id: circle_of_the_land
+name: Круг земли
+description: "Друид-хранитель древних обрядов: черпает заклинания из земли, к которой привязан."
+source: srd-5.2
+license: CC-BY-4.0
+class_id: druid
+features:
+- level: 3
+  feature: circle_of_the_land_spells
+- level: 3
+  feature: lands_aid

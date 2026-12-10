@@ -9,7 +9,9 @@ range_kind: self
 duration: 1m
 concentration: true
 classes:
+- druid
 - ranger
+- sorcerer
 - wizard
 effects:
 - type: area

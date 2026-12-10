@@ -9,6 +9,7 @@ range_kind: self
 duration: 1h
 concentration: true
 classes:
+- sorcerer
 - wizard
 effect_text: "Маг меняет тело на час: жабры, другое лицо или природное оружие."
 effects:

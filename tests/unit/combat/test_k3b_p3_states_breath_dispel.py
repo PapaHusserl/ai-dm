@@ -21,6 +21,7 @@ from combat_kit import (
     feature,
     give_weapon,
     hp,
+    humanoid_goblins,
     make_fighter,
     make_line,
     make_zones,
@@ -49,6 +50,13 @@ from ai_dm.rules.inventory import count_item, remove_item
 from ai_dm.rules.modifiers.base import Modifier
 from ai_dm.rules.results import Rejected
 from ai_dm.state.creature import ActiveEffect, AppliedCondition, Concentration, Expiry
+
+
+@pytest.fixture
+def registry(registry):
+    # BACKLOG 308: Усмирение чувств -- только гуманоиды, гоблин тестов -- гуманоид
+    return humanoid_goblins(registry)
+
 
 STAFF = "attack:quarterstaff:goblin_1"
 BREATH_TYPES = ["acid", "cold", "fire", "lightning", "poison"]

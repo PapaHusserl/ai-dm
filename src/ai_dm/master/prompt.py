@@ -27,13 +27,14 @@ from ai_dm.master.relevance import (
 )
 from ai_dm.master.season_view import episode_data, season_data, wrap_up_data
 from ai_dm.protocol.schema import tool_set
-from ai_dm.rules import divine, tension
+from ai_dm.rules import divine, tension, wild_shape
 from ai_dm.rules.aims import aims_data
 from ai_dm.rules.attitude import tier_of
 from ai_dm.rules.boons import BOONS
 from ai_dm.rules.creatures import live_effects
 from ai_dm.rules.derived import (
     always_prepared,
+    bardic_die,
     clock_text,
     companion_due,
     hero_feature_ids,
@@ -296,6 +297,37 @@ def class_extras(hero, registry):
     names = {registry.get("feature", f).name for f in K4_SPEED if registry.has("feature", f)}
     if any(name in names for name, _ in speed_bonuses(hero, registry)):
         data["speed_ft"] = hero_speed(hero, registry)
+    data.update(caster_extras(hero, registry))
+    return data
+
+
+# пулы барда, друида, чародея для рассказчика
+K5_POOLS = ("bardic_inspiration", "wild_shape", "sorcery_points", "innate_sorcery")
+# выборы классов К5 (feature_choices): порядок, местность, метамагия -- названиями умений
+K5_CHOICES = ("primal_order", "circle_of_the_land_spells", "metamagic")
+
+
+def caster_extras(hero, registry):
+    # пулы вдохновения, облика, очков чародейства; кость вдохновения; порядок, местность,
+    # метамагия -- названиями; формы облика -- id зверей
+    data = {}
+    resources = hero.creature.resources
+    for pool_id in K5_POOLS:
+        if pool_id in resources:
+            pool = resources[pool_id]
+            data[pool_id] = {"current": pool.current, "max": pool.max}
+    if "bardic_inspiration" in hero_feature_ids(hero, registry):
+        data["bardic_die"] = f"d{bardic_die(hero, registry)}"
+    choices = hero.sheet.feature_choices
+    for key in K5_CHOICES:
+        if choices.get(key):
+            data[key] = [registry.get("feature", f).name for f in choices[key]]
+    if choices.get("wild_shape_forms"):
+        data["wild_shape_forms"] = list(choices["wild_shape_forms"])
+    # облик сейчас (только в бою: с концом боя облик кончается)
+    form = wild_shape.form_id(hero)
+    if form is not None:
+        data["wild_shape_form"] = form
     return data
 
 

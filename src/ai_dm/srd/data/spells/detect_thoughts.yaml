@@ -9,6 +9,8 @@ range_kind: self
 duration: 1m
 concentration: true
 classes:
+- bard
+- sorcerer
 - wizard
 effect_text: Маг слышит поверхностные мысли разумных существ в 30 фт.; спасбросок Мудрости защищает глубокие.
 effects:

@@ -1,0 +1,32 @@
+id: giant_wolf_spider
+name: Гигантский паук-волк
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: beast
+speed_ft: 40
+skills:
+  perception: 3
+  stealth: 7
+ac: 13
+hp: 11
+hp_dice: 2d8+2
+cr: 1/4
+abilities:
+  str: 12
+  dex: 16
+  con: 13
+  int: 3
+  wis: 12
+  cha: 4
+traits:
+- spider_climb
+actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 5
+  reach_ft: 5
+  damage_dice: 1d4+3
+  damage_type: piercing
+  extra_damage_dice: 2d4
+  extra_damage_type: poison

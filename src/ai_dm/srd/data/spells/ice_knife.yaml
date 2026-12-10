@@ -8,6 +8,8 @@ school: conjuration
 range_kind: ranged
 range_ft: 60
 classes:
+- druid
+- sorcerer
 - wizard
 effects:
 - type: damage

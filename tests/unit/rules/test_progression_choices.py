@@ -130,7 +130,7 @@ def test_style_options_skip_taken_style_and_non_style_feats(registry):
     hero = ranger_at(registry, 2)
     hero.sheet.feats.append("archery")
     assert choice_options(hero, registry, "fighting_style") == [
-        "defense", "great_weapon_fighting", "two_weapon_fighting",
+        "defense", "druidic_warrior", "great_weapon_fighting", "two_weapon_fighting",
     ]
 
 

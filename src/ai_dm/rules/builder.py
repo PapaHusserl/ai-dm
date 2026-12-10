@@ -296,6 +296,13 @@ def apply_class_kit(hero, choices, registry) -> None:
     hero.money_cp += kit.gold_cp
 
 
+def class_tools(tools, char_class) -> list[str]:
+    # инструменты предыстории и черт + инструменты класса (набор травника друида), без повторов
+    result = list(tools)
+    result += [t for t in char_class.tool_training if t not in result]
+    return result
+
+
 def build_character(choices: CharacterChoices, registry) -> HeroState | ValidationErrors:
     """Собирает героя 1 уровня или возвращает ValidationErrors (коды и сообщения по-русски).
 
@@ -394,6 +401,8 @@ def build_character(choices: CharacterChoices, registry) -> HeroState | Validati
             error("fighting_style_invalid", "у класса нет боевого стиля")
         elif feat is None or feat.category != "fighting_style":
             error("fighting_style_invalid", f"не боевой стиль: {style}")
+        elif feat.classes and char_class.id not in feat.classes:
+            error("fighting_style_invalid", f"стиль не для этого класса: {style}")
 
     if char_class is not None:
         problem = feature_choice_problem(choices, char_class, registry)
@@ -558,7 +567,7 @@ def build_character(choices: CharacterChoices, registry) -> HeroState | Validati
         abilities=abilities,
         skill_proficiencies=skill_proficiencies,
         skill_expertise=list(choices.expertise),
-        tool_proficiencies=[spec.tool] + feat_tools,
+        tool_proficiencies=class_tools([spec.tool] + feat_tools, char_class),
         feats=feats,
         weapon_masteries=list(choices.weapon_masteries),
         spells_known={choices.class_id: cantrips + level1_spells},

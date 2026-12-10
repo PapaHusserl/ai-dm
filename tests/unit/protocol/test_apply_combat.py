@@ -917,7 +917,9 @@ def test_start_combat_unknown_monster_message_lists_scope_only(registry, cfg):
 
 def test_start_combat_unknown_monster_message_without_scope_lists_all(registry, cfg):
     _, d = start(registry, cfg, unknown_monster_request())
-    assert "goblin_boss" in d.message
+    # К5 П4: без области -- весь бестиарий по алфавиту, срез 20 (goblin_* за срезом)
+    assert "допустимые id: air_elemental, animated_armor" in d.message
+    assert " и ещё " in d.message
 
 
 def test_start_combat_monster_outside_scope_is_accepted(registry, cfg):

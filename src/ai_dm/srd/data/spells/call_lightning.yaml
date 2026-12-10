@@ -1,0 +1,21 @@
+id: call_lightning
+name: Призыв молнии
+description: 'Над вами в пределах 120 фт. появляется грозовая туча — цилиндр высотой 10 фт. и радиусом 60 фт. Молния бьёт в выбранную точку под ней: существа в 5 фт. от точки совершают спасбросок Ловкости, 3d10 урона молнией при провале, половину при успехе. Пока держится концентрация (до 10 минут), действием Магии вы вызываете молнию снова. В грозу под открытым небом урон больше на 1d10. На каждый уровень ячейки выше 3-го — +1d10.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 3
+school: conjuration
+range_kind: ranged
+range_ft: 120
+duration: 10m
+concentration: true
+classes:
+- druid
+effects:
+- type: summon
+  dice: 3d10
+  ability: dex
+  damage_type: lightning
+upcast:
+  per_slot_level:
+    dice: 1d10

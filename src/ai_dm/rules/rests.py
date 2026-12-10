@@ -29,6 +29,20 @@ def recover_pools(hero, registry, rest: str) -> None:
             pool.current = min(pool.max, pool.current + amount)
 
 
+def sorcerous_restoration(hero) -> None:
+    # Чародейское восстановление (К5 Ч7): короткий отдых возвращает потраченные очки чародейства,
+    # не больше половины уровня чародея; раз за долгий отдых, если что-то потрачено
+    pools = hero.creature.resources
+    charge, points = pools.get("sorcerous_restoration"), pools.get("sorcery_points")
+    if charge is None or points is None:
+        return
+    if charge.current <= 0 or points.current >= points.max:
+        return
+    charge.current -= 1
+    back = hero.sheet.class_level("sorcerer") // 2
+    points.current = min(points.max, points.current + back)
+
+
 def hit_dice_pools(creature) -> list[tuple[str, ResourcePool, int]]:
     # пулы костей хитов (ключ, пул, грани) по убыванию граней
     result = []
@@ -52,6 +66,7 @@ def short_rest(hero, registry, rng, clock, cfg, *, hit_dice: int = 0) -> int:
         healed += heal(hero, amount)
         pool.current -= 1
     recover_pools(hero, registry, "short_rest")
+    sorcerous_restoration(hero)
     if "tireless" in hero_feature_ids(hero, registry):
         remove_exhaustion(hero.creature)
     clock.advance(short_rest_seconds(cfg))

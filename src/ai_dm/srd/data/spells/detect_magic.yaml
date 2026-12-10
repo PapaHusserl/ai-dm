@@ -10,8 +10,11 @@ duration: 10m
 concentration: true
 ritual: true
 classes:
+- bard
 - cleric
+- druid
 - ranger
+- sorcerer
 - wizard
 effect_text: Заклинатель чувствует магию в 30 фт.; видимую ауру он может разглядеть и узнать её школу.
 effects:

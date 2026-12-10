@@ -258,10 +258,28 @@ def test_species_options_are_the_four_species_with_russian_labels(registry):
     assert "Человек" in labels("species", current, registry)
 
 
-def test_class_options_are_the_seven_classes_with_russian_labels(registry):
+def test_class_options_are_the_ten_classes_with_russian_labels(registry):
     current = draft()
-    assert len(values("class", current, registry)) == 7
+    assert len(values("class", current, registry)) == 10
     assert "Воин" in labels("class", current, registry)
+    assert {"Бард", "Друид", "Чародей"} <= set(labels("class", current, registry))
+
+
+# К5 П1 (Д3): друид выбирает Первобытный порядок в шаге порядка, ключ -- primal_order
+
+
+def test_druid_order_step_offers_magician_and_warden(registry):
+    current = draft(species_id="human", class_id="druid", background="soldier")
+    assert values("divine_order", current, registry) == ["magician", "warden"]
+
+
+def test_druid_sheet_stores_primal_order(registry):
+    from ai_dm.game.hero_steps import to_sheet
+
+    current = draft(species_id="human", class_id="druid", background="soldier",
+                    ability_method="standard_array", divine_order="warden")
+    sheet = to_sheet(current, registry)
+    assert sheet.choices.feature_choices == {"primal_order": ["warden"]}
 
 
 def test_background_options_are_four_srd_backgrounds_and_describe_in_words(registry):

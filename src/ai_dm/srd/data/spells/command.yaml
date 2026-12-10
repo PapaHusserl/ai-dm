@@ -8,6 +8,7 @@ school: enchantment
 range_kind: ranged
 range_ft: 60
 classes:
+- bard
 - cleric
 effects:
 - type: save_effect

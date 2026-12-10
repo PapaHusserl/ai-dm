@@ -1,0 +1,14 @@
+id: draconic_spells
+name: Драконьи заклинания
+description: Изменение себя, Хроматический шар, Приказ и Драконье дыхание у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: alter_self
+- type: spell_access
+  spell: chromatic_orb
+- type: spell_access
+  spell: command
+- type: spell_access
+  spell: dragons_breath

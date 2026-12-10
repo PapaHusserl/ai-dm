@@ -9,6 +9,7 @@ range_kind: touch
 duration: 1m
 concentration: true
 classes:
+- sorcerer
 - wizard
 effects:
 - type: damage

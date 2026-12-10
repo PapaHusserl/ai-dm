@@ -1,0 +1,21 @@
+id: moonbeam
+name: Лунный луч
+description: 'Серебристый луч — цилиндр радиусом 5 фт. и высотой 40 фт. в пределах 120 фт. Существо в нём совершает спасбросок Телосложения: 2d10 урона излучением при провале (и возврат в истинный облик у изменивших форму), половину при успехе — при появлении луча, когда луч наползает на него, входе в луч и в конце хода в нём, не чаще раза в ход. Пока держится концентрация (до минуты), луч можно передвинуть на 60 фт. На каждый уровень ячейки выше 2-го — +1d10.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 2
+school: evocation
+range_kind: ranged
+range_ft: 120
+duration: 1m
+concentration: true
+classes:
+- druid
+effects:
+- type: summon
+  dice: 2d10
+  ability: con
+  damage_type: radiant
+upcast:
+  per_slot_level:
+    dice: 1d10

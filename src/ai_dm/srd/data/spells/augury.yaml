@@ -10,6 +10,7 @@ casting_time: 1m
 ritual: true
 classes:
 - cleric
+- druid
 - wizard
 effect_text: "Гадание отвечает, чем обернётся задуманное на ближайшие полчаса: добром, злом, обоим или ничем."
 effects:

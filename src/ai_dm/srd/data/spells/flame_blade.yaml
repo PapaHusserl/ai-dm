@@ -1,0 +1,22 @@
+id: flame_blade
+name: Огненный клинок
+description: 'В свободной руке появляется огненный клинок размером со скимитар. Пока держится концентрация (до 10 минут), действием Магии вы делаете им рукопашную атаку заклинанием: 3d6 урона огнём плюс модификатор заклинательной характеристики. Клинок светит ярко на 10 фт. и тускло ещё на 10. На каждый уровень ячейки выше 2-го — +1d6.'
+source: srd-5.2
+license: CC-BY-4.0
+level: 2
+school: evocation
+range_kind: touch
+casting_time: bonus_action
+duration: 10m
+concentration: true
+classes:
+- druid
+- sorcerer
+effects:
+- type: summon
+  dice: 3d6
+  add: spellcasting_modifier
+  damage_type: fire
+upcast:
+  per_slot_level:
+    dice: 1d6

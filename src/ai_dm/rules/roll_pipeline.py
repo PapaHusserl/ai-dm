@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from ai_dm.content.models.common import DAMAGE_TYPE_WORDS
 from ai_dm.core.dice import roll_damage_dice, roll_dice
-from ai_dm.rules.creatures import D20_KINDS, creature_of, is_hero
+from ai_dm.rules.creatures import D20_KINDS, creature_of, is_hero, live_effects
 from ai_dm.rules.derived import feat_effects
 from ai_dm.rules.modifiers import default_modifier_registry
 from ai_dm.rules.modifiers.species import species_effects
@@ -167,6 +167,31 @@ def spent_lines(result) -> list[str]:
 
 REROLLERS = [luck, heroic_inspiration]
 
+# Вдохновение барда (К5 Б3): кость на союзнике, прибавляется к проваленному к20 (атака, спасбросок,
+# проверка), если может его спасти; тратится вместе с броском
+BARDIC = "bardic_inspiration"
+BARDIC_KINDS = ("attack", "save", "check")
+
+
+def bardic_term(request, kept_pair, rng, registry) -> RollTerm | None:
+    if request.kind not in BARDIC_KINDS or kept_pair.dc is None:
+        return None
+    creature = creature_of(request.actor)
+    found = [e for e in live_effects(creature, request.now_s) if e.id == BARDIC]
+    if not found:
+        return None
+    natural = kept_pair.natural
+    total = natural + kept_pair.extra
+    faces = int(found[0].params["die"])
+    if total >= kept_pair.dc or total + faces < kept_pair.dc:
+        return None
+    if request.kind == "attack" and natural in (1, 20):
+        return None
+    creature.active_effects.remove(found[0])
+    face = rng.d(faces)
+    label = source_label(registry, BARDIC)
+    return RollTerm(source=BARDIC, value=face, detail=f"1d{faces} ({face})", label=label)
+
 
 def roll(request, rng, registry, *, modifiers=None, rerollers=None) -> RollResult:
     if request.kind not in KINDS:
@@ -264,6 +289,7 @@ def roll_d20(request, rng, registry, mods, rerollers) -> RollResult:
             if reroll_id is not None:
                 rerolls.append(reroll_id)
         natural = kept_pair.natural
+        extra_terms += [t for t in [bardic_term(request, kept_pair, rng, registry)] if t]
     d20_rolls = []
     if kept_pair is not None:
         d20_rolls = kept_pair.rolled
@@ -505,6 +531,10 @@ def roll_damage_request(request, rng, registry) -> RollResult:
         other = raise_to_floor(roll_damage_dice(request.dice, request.bonus, rng, crit=crit), floor)
         rerolls.append(feat_id)
         tag = feat_id
+    elif request.tags.get("empowered"):
+        # Усиленное заклинание (адаптация): кости урона бросаются дважды, берётся больший набор
+        other = roll_damage_dice(request.dice, request.bonus, rng, crit=crit)
+        tag = "empowered_spell"
     total = rolled.total
     if other is not None and other.total > total:
         total = other.total

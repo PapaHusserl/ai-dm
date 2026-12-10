@@ -9,6 +9,7 @@ range_kind: touch
 duration: 10m
 concentration: true
 classes:
+- sorcerer
 - wizard
 effects:
 - type: flight

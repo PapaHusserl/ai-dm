@@ -1,0 +1,5 @@
+id: heightened_spell
+name: Повышенное заклинание
+description: "2 очка: одна цель заклинания проходит спасброски от него с помехой."
+source: srd-5.2
+license: CC-BY-4.0

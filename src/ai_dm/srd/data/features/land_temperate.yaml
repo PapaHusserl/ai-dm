@@ -1,0 +1,15 @@
+id: land_temperate
+name: Умеренная земля
+description: "Всегда подготовлены: Туманный шаг, Электрошок, Усыпление; с 5 уровня — Молния."
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: misty_step
+- type: spell_access
+  spell: shocking_grasp
+- type: spell_access
+  spell: sleep
+- type: spell_access
+  spell: lightning_bolt
+  level: 5

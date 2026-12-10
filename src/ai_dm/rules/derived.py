@@ -1,6 +1,6 @@
 from ai_dm.content.models.common import SKILLS
 from ai_dm.core.clock import DAY
-from ai_dm.rules import rage
+from ai_dm.rules import rage, wild_shape
 from ai_dm.rules.creatures import live_effects
 from ai_dm.rules.names import ABILITY_SHORT
 
@@ -10,7 +10,8 @@ def ability_modifier(score: int) -> int:
 
 
 def ability_mod(hero, ability: str) -> int:
-    return ability_modifier(hero.sheet.abilities[ability])
+    # в Диком облике Сил/Лов/Тел -- зверя
+    return ability_modifier(wild_shape.ability_score(hero, ability))
 
 
 def table_value(registry, table_id: str, key) -> int:
@@ -39,6 +40,21 @@ def martial_arts_die(hero, registry) -> int:
     rows = registry.get("table", "martial_arts").rows
     table = {int(level): faces for level, faces in rows.items()}
     return by_level(table, hero.sheet.class_level("monk"))
+
+
+def bardic_die(hero, registry) -> int:
+    # грани кости Вдохновения барда по уровню барда (к6, к8 с 5, к10 с 10, к12 с 15)
+    rows = registry.get("table", "bardic_inspiration").rows
+    table = {int(level): faces for level, faces in rows.items()}
+    return by_level(table, hero.sheet.class_level("bard"))
+
+
+def hp_per_level(hero, registry) -> int:
+    # прибавка к максимуму хитов за каждый уровень героя (Драконья устойчивость: +1)
+    return sum(
+        e.value or 0 for e in hero_effects(hero, registry)
+        if e.type == "modifier" and e.target == "hit_points"
+    )
 
 
 def effect_amount(effect, hero, registry) -> int:
@@ -87,17 +103,25 @@ def skill_ability(hero, registry, skill: str) -> str:
 
 
 def feature_skill_parts(hero, registry, skill: str) -> list[tuple[str, int]]:
-    # прибавки умений к проверкам навыка (Чудотворец: модификатор Мудрости, не меньше +1)
+    # прибавки умений к проверкам навыка (Чудотворец: модификатор Мудрости, не меньше +1;
+    # Мастер на все руки: половина мастерства к навыкам без владения)
     parts = []
     for feature_id in hero_feature_ids(hero, registry):
         feature = registry.get("feature", feature_id)
         for effect in feature.effects:
-            if (
+            if half_skill_effect(effect) and skill not in hero.sheet.skill_proficiencies:
+                parts.append((feature.name, effect_amount(effect, hero, registry) // 2))
+            elif (
                 effect.type == "modifier" and effect.target == "skill"
                 and effect.skill == skill and effect.add is not None
             ):
                 parts.append((feature.name, max(1, effect_amount(effect, hero, registry))))
     return parts
+
+
+def half_skill_effect(effect) -> bool:
+    # эффект «половина бонуса к навыкам без владения» (Мастер на все руки)
+    return effect.type == "modifier" and effect.target == "skill" and effect.mode == "half"
 
 
 def skill_bonus(hero, registry, skill: str) -> int:
@@ -279,6 +303,11 @@ def armor_class_parts(
     # слагаемые КД: (подпись, значение, пояснение); сумма = КД.
     # pierce: бронебойная стрела -- без щита, доспех не выше 12 (если КД больше 12)
     # ignore_magic: Клинок Северного Ветра -- без магических бонусов КД цели
+    form = wild_shape.form_effect(hero)
+    if form is not None:
+        # Дикий облик: КД зверя и магические прибавки
+        parts = [(f"Облик: {form.params['name']}", int(form.params["ac"]), "")]
+        return parts + effect_ac_parts(hero, now_s, ignore_magic)
     parts = base_armor_parts(hero, registry, ability_mod(hero, "dex"))
     parts += feat_ac_parts(hero, registry)
     parts += effect_ac_parts(hero, now_s, ignore_magic)
@@ -387,7 +416,9 @@ def improvised_attack(hero) -> tuple[int, list]:
 
 def spell_save_dc(hero, registry) -> int:
     ability = spellcasting_ability(hero, registry)
-    return 8 + proficiency(hero, registry) + ability_mod(hero, ability)
+    # Врождённое чародейство (К5 Ч3): Сл +1, пока действует
+    innate = any(e.id == "innate_sorcery" for e in hero.creature.active_effects)
+    return 8 + proficiency(hero, registry) + ability_mod(hero, ability) + int(innate)
 
 
 def spell_attack_parts(hero, registry) -> list[tuple[str, int]]:
@@ -442,6 +473,10 @@ def hero_feature_ids(hero, registry) -> list[str]:
 def hero_speed(hero, registry) -> int:
     # скорость вида + эффекты modifier/speed (Странствие); прибавка не действует в тяжёлом доспехе
     # (Быстрое движение); Движение без доспехов монаха -- только без доспеха и щита
+    form = wild_shape.form_effect(hero)
+    if form is not None:
+        # Дикий облик: скорость зверя
+        return int(form.params["speed"])
     speed = registry.get("species", hero.sheet.species_id).speed_ft
     for _, value in speed_bonuses(hero, registry):
         speed += value
@@ -464,8 +499,9 @@ def speed_bonuses(hero, registry) -> list[tuple[str, int]]:
 
 
 def proficiency_extras(hero, registry) -> set[str]:
-    # владения оружием и доспехами от умений героя (Защитник): martial_weapons, heavy_armor
-    targets = ("martial_weapons", "heavy_armor")
+    # владения оружием и доспехами от умений героя (Защитник, Страж): martial_weapons,
+    # medium_armor, heavy_armor
+    targets = ("martial_weapons", "medium_armor", "heavy_armor")
     return {
         e.target for e in hero_effects(hero, registry)
         if e.type == "proficiency" and e.target in targets
@@ -477,7 +513,7 @@ def armor_allowed(hero, registry, armor) -> bool:
     char_class = registry.get("class", hero.sheet.class_id)
     if armor.category in char_class.armor_training:
         return True
-    return armor.category == "heavy" and "heavy_armor" in proficiency_extras(hero, registry)
+    return f"{armor.category}_armor" in proficiency_extras(hero, registry)
 
 
 def hero_effects(hero, registry) -> list:
@@ -548,7 +584,11 @@ def cantrip_limit(hero, registry) -> int:
 
 
 def spell_access_effects(hero, registry) -> list:
-    return [e for e in hero_effects(hero, registry) if e.type == "spell_access"]
+    # spell_access героя; с level -- только с этого уровня (Круг земли, 5 уровень)
+    return [
+        e for e in hero_effects(hero, registry)
+        if e.type == "spell_access" and (e.level is None or hero.sheet.level >= e.level)
+    ]
 
 
 def always_prepared(hero, registry) -> list[str]:

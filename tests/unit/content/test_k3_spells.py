@@ -9,6 +9,8 @@ RITUALS = {
     "find_familiar", "floating_disk", "speak_with_animals", "gentle_repose", "identify",
     "illusory_script", "magic_mouth", "meld_into_stone", "phantom_steed", "purify_food_and_drink",
     "silence", "tiny_hut", "unseen_servant", "water_breathing", "water_walk",
+    # К5 П2
+    "animal_messenger", "locate_animals_or_plants",
 }
 SHARED = {
     "light", "mending", "detect_magic", "protection_from_evil_and_good", "augury",
@@ -27,8 +29,9 @@ def by_class(registry, class_id):
     return [s for s in spells(registry) if class_id in s.classes]
 
 
-def test_there_are_158_spells(registry):
-    assert len(spells(registry)) == 158  # К8с П2: + 4 заклинания 3 круга следопыта
+def test_there_are_175_spells(registry):
+    # К8с П2: + 4 заклинания 3 круга следопыта; К5 П2: + 17 барда, друида, чародея
+    assert len(spells(registry)) == 175
 
 
 @pytest.mark.parametrize("class_id, expected", [
@@ -47,7 +50,8 @@ def test_shared_spells_belong_to_both_classes(registry):
 def test_every_spell_has_school_and_known_classes(registry):
     for spell in spells(registry):
         assert spell.school, spell.id
-        assert set(spell.classes) <= {"cleric", "wizard", "ranger"}, spell.id
+        known = {"cleric", "wizard", "ranger", "bard", "druid", "sorcerer"}
+        assert set(spell.classes) <= known, spell.id
         assert 0 <= spell.level <= 3, spell.id
 
 
@@ -57,8 +61,9 @@ def test_rituals(registry):
 
 def test_utility_spells_have_a_short_effect_text(registry):
     utility = [s for s in spells(registry) if any(e.type == "utility" for e in s.effects)]
-    # К3б П1: + Свет, Пляшущие огоньки, Вечный огонь (решение 10); К8с П2: + два «растительных»
-    assert len(utility) == 54
+    # К3б П1: + Свет, Пляшущие огоньки, Вечный огонь (решение 10); К8с П2: + два «растительных»;
+    # К5 П2: + Искусство друидов, Дубинка, Посыльный зверёк, Очарование речью, Поиск животных
+    assert len(utility) == 59
     for spell in utility:
         assert 0 < len(spell.effect_text) <= 120, spell.id
 

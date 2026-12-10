@@ -8,7 +8,10 @@ school: transmutation
 range_kind: touch
 casting_time: 1m
 classes:
+- bard
 - cleric
+- druid
+- sorcerer
 - wizard
 effect_text: Предмет в руках мага цел, пока трещина или дыра не больше фута.
 effects:

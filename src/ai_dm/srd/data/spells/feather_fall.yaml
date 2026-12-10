@@ -10,6 +10,8 @@ range_ft: 60
 casting_time: reaction
 duration: 1m
 classes:
+- bard
+- sorcerer
 - wizard
 effects:
 - type: feather_fall

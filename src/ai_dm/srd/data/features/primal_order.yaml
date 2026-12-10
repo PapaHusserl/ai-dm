@@ -1,0 +1,8 @@
+id: primal_order
+name: Первобытный порядок
+description: На 1 уровне вы выбираете свою священную роль — Маг или Страж. Выбор делается один раз.
+source: srd-5.2
+license: CC-BY-4.0
+options:
+- magician
+- warden

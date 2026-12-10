@@ -1,0 +1,11 @@
+id: college_of_lore
+name: Коллегия знаний
+description: "Бард-собиратель знаний: владеет многими навыками и острым словом сбивает врагов."
+source: srd-5.2
+license: CC-BY-4.0
+class_id: bard
+features:
+- level: 3
+  feature: bonus_proficiencies
+- level: 3
+  feature: cutting_words

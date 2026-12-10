@@ -26,11 +26,18 @@ LEVEL1 = {
     # К4 П3: Защита без доспехов -- 10 + Лов + Тел (варвар), 10 + Лов + Мдр (монах)
     "barbarian": (13, 14, None, None),
     "monk": (15, 10, None, None),
+    # К5 П4: бард 11 + Лов(3) в кожаном; друид 11 + Лов(2) + щит 2; чародей 10 + Лов(3)
+    "bard": (14, 10, "leather_armor", None),
+    "druid": (15, 11, "leather_armor", "shield"),
+    "sorcerer": (13, 8, None, None),
 }
 
 
-def test_classes_are_the_seven_srd_classes():
-    assert CLASSES == ("fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk")
+def test_classes_are_the_ten_srd_classes():
+    assert CLASSES == (
+        "fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk", "bard", "druid",
+        "sorcerer",
+    )
 
 
 @pytest.mark.parametrize("class_id", CLASSES)
@@ -81,12 +88,19 @@ def test_fighter_wizard_ranger_use_the_starter_choices():
 
 def test_unknown_class_raises():
     with pytest.raises(ValueError):
-        level1_choices("bard")
+        level1_choices("warlock")
 
 
 def test_build_hero_with_unknown_class_raises(registry):
     with pytest.raises(ValueError):
-        build_hero("bard", 1, registry)
+        build_hero("warlock", 1, registry)
+
+
+# К5 П1: бард, друид, чародей собираются для сетки (в CLASSES сетки -- с П4)
+@pytest.mark.parametrize("class_id", ["bard", "druid", "sorcerer"])
+def test_k5_classes_build_at_5(class_id, registry):
+    hero = build_hero(class_id, 5, registry)
+    assert (hero.sheet.class_id, hero.sheet.level) == (class_id, 5)
 
 
 def test_build_hero_reports_build_errors(registry, monkeypatch):

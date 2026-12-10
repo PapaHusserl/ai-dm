@@ -8,8 +8,11 @@ school: abjuration
 range_kind: ranged
 range_ft: 120
 classes:
+- bard
 - cleric
+- druid
 - ranger
+- sorcerer
 - wizard
 effects:
 - type: dispel

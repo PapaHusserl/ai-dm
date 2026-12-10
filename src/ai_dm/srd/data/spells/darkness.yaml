@@ -10,6 +10,7 @@ range_ft: 60
 duration: 10m
 concentration: true
 classes:
+- sorcerer
 - wizard
 effects:
 - type: zone

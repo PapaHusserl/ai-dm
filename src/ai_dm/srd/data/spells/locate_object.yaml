@@ -9,7 +9,9 @@ range_kind: self
 duration: 10m
 concentration: true
 classes:
+- bard
 - cleric
+- druid
 - ranger
 - wizard
 effect_text: Заклинатель чует направление к названному предмету, если тот в пределах 1000 фт.

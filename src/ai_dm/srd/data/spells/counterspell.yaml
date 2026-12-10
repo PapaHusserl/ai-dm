@@ -9,6 +9,7 @@ range_kind: ranged
 range_ft: 60
 casting_time: reaction
 classes:
+- sorcerer
 - wizard
 effect_text: "Маг готовит контрзаклятие: ячейка потрачена, но чужих заклинателей пока в игре нет."
 effects:

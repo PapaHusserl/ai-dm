@@ -528,7 +528,9 @@ def test_unknown_monster_invalid_lists_ids(registry, cfg):
     )
     d = apply(make_ctx(registry, cfg), request)
     assert d.code == "unknown_monster"
-    assert "goblin_warrior" in d.message
+    # К5 П4: список -- первые 20 id по алфавиту, goblin_* ушли за срез
+    assert "допустимые id: air_elemental, animated_armor" in d.message
+    assert " и ещё " in d.message
 
 
 def test_allowed_ids_list_is_capped_at_about_twenty(registry, cfg):

@@ -10,7 +10,7 @@ def perform(engine, ref, option) -> list[DomainEvent]:
     engine.log(f"{engine.name(ref)}: мультиатака")
     tactics = EngineTactics(engine)
     events = []
-    for step in engine.monster(ref).multiattack:
+    for step in attack.stat_block(engine, ref).multiattack:
         weapon = attack.action_id(step.action)
         infos = [i for i in attack.attacks_of(engine, ref) if i.id == weapon]
         if not infos:
