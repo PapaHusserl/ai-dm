@@ -398,6 +398,19 @@
   следопыт 1 = 2-й уровень заклинателя). Тест `tests/unit/rules/test_multiclass_slots.py` (7).
   Проверка: ruff чистый; rules, combat, game, master без slow — 14587 passed, 1 xfailed (34 мин,
   `taskpolicy -b`, `-n 2`).
-  Коммит: ждёт «коммить».
+  Коммит: 3978959.
+- КМ11 (2026-12-11): `derived.spell_class` — класс заклинания: дар с `class_id`, `spells_prepared`/
+  `spells_known` по классам (класс должен быть у героя), умение класса со `spell_access` (`granting_class`;
+  Книга теней — колдун); `spellcasting_ability(hero, registry, spell=None, class_id=None)` — по классу
+  заклинания или умения, дар со своей `ability` — она, иначе `first_caster_class`; `spell_save_dc`,
+  `spell_attack_parts`, `spell_attack_bonus` принимают заклинание; `add_amount` (spellcasting_modifier) —
+  по `class_id` эффекта. Вызовы в бою и вне боя передают заклинание (20 файлов); умения классов — класс:
+  Канал жреца (искра, изгнание нежити) — `cleric`, Помощь земли — `druid`; Рассеивание — `dispel_magic`,
+  Дубинка — `shillelagh`. Находка КМ9 (воин → бард в `sync_resources`) закрыта.
+  Решено без вопроса: заклинание без найденного класса — первый заклинательский класс героя.
+  Тест `tests/unit/rules/test_multiclass_spell_class.py` (9).
+  Проверка: ruff чистый; rules, combat, protocol, game без slow — 16929 passed, 1 xfailed (31 мин,
+  `taskpolicy -b`, `-n 2`).
+  Коммит: — (ждёт «коммить»).
 
 (по критериям, после раскладки)

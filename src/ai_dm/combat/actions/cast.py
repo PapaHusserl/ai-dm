@@ -373,7 +373,7 @@ def cast_mark(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     save = effect_of(spell, "save_effect")
     if save is not None:
         # Проклятие: цель, устоявшая в спасброске, метки не получает
-        dc = spell_save_dc(hero, engine.registry)
+        dc = spell_save_dc(hero, engine.registry, spell.id)
         if engine.save(target_ref, save.ability, dc).outcome == "success":
             return []
     hold_concentration(engine, ref, spell, circle)
@@ -400,7 +400,7 @@ def cast_rider(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
             params={
                 "dice": dice, "damage_type": effect.damage_type,
                 "condition": effect.condition, "ability": effect.ability,
-                "dc": spell_save_dc(hero, engine.registry), "circle": circle,
+                "dc": spell_save_dc(hero, engine.registry, spell.id), "circle": circle,
             },
             expires=Expiry(kind="concentration", owner=ref),
         )
@@ -446,7 +446,7 @@ def cast_area(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
             parts=[(spell.name, bonus)], damage_type=effect.damage_type,
             empowered=metamagic.active(engine, ref) == "empowered_spell",
         ).total
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, spell.id)
     events = []
     caught = [
         q for q in engine.state.participants

@@ -108,15 +108,15 @@ def roll_spell_attack(engine, ref, spell, target_ref):
         base_adv = "advantage"
         base_note = "врождённое чародейство"
     result = roll_attack(
-        engine, ref, target_ref, spell_attack_bonus(hero, engine.registry), base_adv, spell.name,
-        spell_attack_parts(hero, engine.registry), base_note=base_note,
+        engine, ref, target_ref, spell_attack_bonus(hero, engine.registry, spell.id), base_adv,
+        spell.name, spell_attack_parts(hero, engine.registry, spell.id), base_note=base_note,
     )
     if result.outcome == "miss" and metamagic.active(engine, ref) == "seeking_spell":
         # Ищущее заклинание: промах -- бросок атаки заново, берётся новый
         engine.log("  Ищущее заклинание: бросок заново")
         result = roll_attack(
-            engine, ref, target_ref, spell_attack_bonus(hero, engine.registry), base_adv,
-            spell.name, spell_attack_parts(hero, engine.registry), base_note=base_note,
+            engine, ref, target_ref, spell_attack_bonus(hero, engine.registry, spell.id), base_adv,
+            spell.name, spell_attack_parts(hero, engine.registry, spell.id), base_note=base_note,
         )
     return result
 

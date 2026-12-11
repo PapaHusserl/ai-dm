@@ -86,7 +86,7 @@ def cast_condition(engine, ref, spell, target, circle) -> list[DomainEvent]:
     save = effect_of(spell, "save_effect")
     if spell.concentration:
         hold_concentration(engine, ref, spell, circle)
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, spell.id)
     area = effect_of(spell, "area") is not None
     for one in condition_targets(engine, ref, spell, target):
         cover = 0
@@ -147,7 +147,7 @@ def cast_calm(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
         if gone:
             engine.log(f"{engine.name(ref)}: {spell.name} снимает с {engine.name(one)}: "
                        f"{condition_names(engine, gone)}")
-    dc = spell_save_dc(engine.heroes[ref], engine.registry)
+    dc = spell_save_dc(engine.heroes[ref], engine.registry, spell.id)
     for one in [q for q in inside if engine.part(q).side != side and fits_type(engine, q, spell)]:
         if engine.save(one, calm.ability, dc).outcome != "success":
             for condition in CALMED:

@@ -6,11 +6,11 @@ from ai_dm.rules.derived import spell_save_dc
 from ai_dm.rules.spellcasting import effect_of
 
 
-def zone_params(engine, ref, mode) -> dict:
+def zone_params(engine, ref, spell, mode) -> dict:
     # метки зоны на заклинателе; Ледяной шторм несёт СЛ спасброска Ловкости
     params = {"kind": mode}
     if mode == "sleet":
-        params["dc"] = spell_save_dc(engine.heroes[ref], engine.registry)
+        params["dc"] = spell_save_dc(engine.heroes[ref], engine.registry, spell.id)
     return params
 
 
@@ -24,5 +24,5 @@ def cast_zone_spell(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
         engine.log(f"{engine.name(ref)}: {spell.name} — {name}")
         return []
     hold_concentration(engine, ref, spell, circle)
-    cast_zone(engine, ref, spell, zone_id, zone_params(engine, ref, mode))
+    cast_zone(engine, ref, spell, zone_id, zone_params(engine, ref, spell, mode))
     return []

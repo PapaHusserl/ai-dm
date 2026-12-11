@@ -77,7 +77,7 @@ def hit_by_aura(engine, pair, effect) -> list[DomainEvent]:
         engine, caster_ref, dice, bonus, False, label=f"Урон ({name})",
         parts=[(name, bonus)], damage_type=params["damage_type"],
     )
-    dc = spell_save_dc(engine.heroes[caster_ref], engine.registry)
+    dc = spell_save_dc(engine.heroes[caster_ref], engine.registry, params["spell"])
     saved = engine.save(ref, params["ability"], dc).outcome == "success"
     amount = rolled.total
     if saved:

@@ -159,7 +159,7 @@ def smite_rider(engine, ref, spell, target, circle) -> None:
                 params={
                     "dice": scaled_dice(spell, hero, burn, circle),
                     "damage_type": burn.damage_type, "ability": burn.ability,
-                    "dc": spell_save_dc(hero, engine.registry),
+                    "dc": spell_save_dc(hero, engine.registry, spell.id),
                 },
                 expires=condition_expiry(engine, ref, spell),
             )

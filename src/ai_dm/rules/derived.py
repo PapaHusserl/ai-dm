@@ -34,7 +34,7 @@ def add_amount(hero, registry, add, class_id) -> int:
     if add == "class_level":
         return hero.sheet.class_level(class_id)
     if add == "spellcasting_modifier":
-        return ability_mod(hero, spellcasting_ability(hero, registry))
+        return ability_mod(hero, spellcasting_ability(hero, registry, class_id=class_id))
     raise ValueError(f"неизвестный вычисляемый бонус: {add!r}")
 
 
@@ -65,8 +65,62 @@ def effect_amount(effect, hero, registry) -> int:
     return (effect.value or 0) + add_amount(hero, registry, effect.add, effect.class_id)
 
 
-def spellcasting_ability(hero, registry) -> str:
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
+def class_features(hero, registry, entry) -> list[str]:
+    # умения записи класса героя (класс и подкласс) до её уровня
+    rows = list(registry.get("class", entry.class_id).features)
+    if entry.subclass_id is not None and registry.has("subclass", entry.subclass_id):
+        rows += registry.get("subclass", entry.subclass_id).features
+    return [row.feature for row in rows if row.level <= entry.level]
+
+
+def granting_class(hero, registry, spell_id: str) -> str | None:
+    # класс, чьё умение даёт заклинание всегда подготовленным (spell_access); Книга теней -- колдун
+    for entry in hero.sheet.classes:
+        for feature_id in class_features(hero, registry, entry):
+            effects = registry.get("feature", feature_id).effects
+            if any(e.type == "spell_access" and e.spell == spell_id for e in effects):
+                return entry.class_id
+    tome = [s for key in ("tome_cantrips", "tome_rituals")
+            for s in hero.sheet.feature_choices.get(key, [])]
+    if spell_id in tome and hero.sheet.has_class("warlock"):
+        return "warlock"
+    return None
+
+
+def spell_class(hero, registry, spell_id: str) -> str | None:
+    # класс заклинания героя (К-мульти, КМ11): дар с class_id, подготовленные и известные по
+    # классам, умение класса; не найдено -- None
+    for granted in hero.sheet.spells_always_prepared:
+        if granted.spell_id == spell_id and granted.class_id is not None:
+            return granted.class_id
+    for table in (hero.sheet.spells_prepared, hero.sheet.spells_known):
+        for class_id, spells in table.items():
+            if spell_id in spells and hero.sheet.has_class(class_id):
+                return class_id
+    return granting_class(hero, registry, spell_id)
+
+
+def first_caster_class(hero, registry) -> str | None:
+    # первый заклинательский класс героя (стартовый, если он заклинатель)
+    for entry in hero.sheet.classes:
+        if registry.get("class", entry.class_id).spellcasting is not None:
+            return entry.class_id
+    return None
+
+
+def spellcasting_ability(hero, registry, spell: str | None = None,
+                         class_id: str | None = None) -> str:
+    # характеристика заклинаний: класса заклинания (spell) или класса умения (class_id); без
+    # них и без найденного класса -- первого заклинательского класса героя; дар со своей
+    # характеристикой (GrantedSpell.ability) -- она
+    if spell is not None:
+        for granted in hero.sheet.spells_always_prepared:
+            if granted.spell_id == spell and granted.ability is not None:
+                return granted.ability
+        class_id = class_id or spell_class(hero, registry, spell)
+    if class_id is None or not hero.sheet.has_class(class_id):
+        class_id = first_caster_class(hero, registry)
+    spellcasting = None if class_id is None else registry.get("class", class_id).spellcasting
     if spellcasting is None:
         raise ValueError("класс не заклинатель")
     return spellcasting.ability
@@ -439,20 +493,20 @@ def improvised_attack(hero) -> tuple[int, list]:
     return part[1], [part]
 
 
-def spell_save_dc(hero, registry) -> int:
-    ability = spellcasting_ability(hero, registry)
+def spell_save_dc(hero, registry, spell: str | None = None, class_id: str | None = None) -> int:
+    ability = spellcasting_ability(hero, registry, spell, class_id)
     # Врождённое чародейство (К5 Ч3): Сл +1, пока действует
     innate = any(e.id == "innate_sorcery" for e in hero.creature.active_effects)
     return 8 + proficiency(hero, registry) + ability_mod(hero, ability) + int(innate)
 
 
-def spell_attack_parts(hero, registry) -> list[tuple[str, int]]:
-    ability = spellcasting_ability(hero, registry)
+def spell_attack_parts(hero, registry, spell: str | None = None) -> list[tuple[str, int]]:
+    ability = spellcasting_ability(hero, registry, spell)
     return [ability_part(hero, ability), ("мастерство", proficiency(hero, registry))]
 
 
-def spell_attack_bonus(hero, registry) -> int:
-    ability = spellcasting_ability(hero, registry)
+def spell_attack_bonus(hero, registry, spell: str | None = None) -> int:
+    ability = spellcasting_ability(hero, registry, spell)
     return proficiency(hero, registry) + ability_mod(hero, ability)
 
 

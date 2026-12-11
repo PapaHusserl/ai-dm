@@ -297,7 +297,7 @@ def roll_heal(spell, hero, registry, rng, circle=None) -> tuple[int, str]:
     total = rolled.total + bonus
     text = f"{rolled.expr} ({'+'.join(str(n) for n in rolled.rolls)})"
     if effect.add == "spellcasting_modifier":
-        label = ABILITY_SHORT[spellcasting_ability(hero, registry)]
+        label = ABILITY_SHORT[spellcasting_ability(hero, registry, spell.id)]
         text += f" {'+' if bonus >= 0 else '-'} {abs(bonus)} {label}"
     elif bonus:
         text += f" {'+' if bonus > 0 else '-'} {abs(bonus)}"

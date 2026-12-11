@@ -4,7 +4,8 @@
 
 ## Где мы
 - К-мульти ▶ — docs/plan-k-multi.md: решения 1–7, критерии, КМ1–КМ20, «Ход работ». КМ1 ✅ (7ee9b5a), КМ2 ✅
-  (пул `pact_slot:N`, сейв v25), КМ3 ✅ (6cb8fa3), КМ4 ✅ (`sheet.leveled`), КМ5 ✅ (`rules/multiclass.py`), КМ6 ✅ (`hero_feature_levels`), КМ7 ✅ (`has_class`, `is_caster`); дальше КМ8. «окей, кабаним» уже дан.
+  (пул `pact_slot:N`, сейв v25), КМ3 ✅ (6cb8fa3), КМ4 ✅ (`sheet.leveled`), КМ5 ✅ (`rules/multiclass.py`), КМ6 ✅ (`hero_feature_levels`), КМ7 ✅ (`has_class`, `is_caster`), КМ8 ✅ (2d92190, `hero_training`), КМ9 ✅ (2de1316, `multiclass_skill`), КМ10 ✅ (3978959, `regular_slots`/`pact_slots`); дальше КМ11.
+  Воин → бард падает до КМ11 (характеристика заклинаний по первому классу). «окей, кабаним» уже дан.
 - К6 ✅ Паладин и колдун 1–5 — docs/plan-k6.md («Итог»).
 - Сейв v25 (КМ2). Пороги: smells ≤ 200 (сейчас 200), ruff; cov 98,62 %.
 - Тесты и mutmut — только щадяще (`taskpolicy -b`, XDIST=2): Влад, 2026-12-09, — иначе машина тормозит.
@@ -12,7 +13,7 @@
 - Новая сессия: Read ~/.claude/kaban-kb/ family.md, okna.md, testy.md, sessiya.md; агенты — новыми Agent.
 
 ## Следующие 3 шага (из ROADMAP)
-1. К-мульти КМ8 → КМ20 — по docs/plan-k-multi.md.
+1. К-мульти КМ11 → КМ20 — по docs/plan-k-multi.md.
 2. 150 — по строке ROADMAP.
 3. К8 — по строке ROADMAP.
 
@@ -41,5 +42,5 @@
 - Ворота шага: гонять и `tests/unit/devtools` — Р3.8 сломал их незаметно (docs/plan-r3.md «Итог»).
 
 ## Ссылки
-- docs/plan-k-multi.md; последний коммит — КМ7.
+- docs/plan-k-multi.md; последний коммит — КМ10 (3978959).
 - Очередь — docs/ROADMAP.md; беклог — docs/BACKLOG.md; NOTES.md. AGENTS.md, docs/RULES.md.

@@ -75,7 +75,7 @@ def perform(engine, ref, option) -> list[DomainEvent]:
     cone = effect_of(spell, "breath")
     engine.part(ref).turn.action = False
     kind = effect.params["damage_type"]
-    dc = spell_save_dc(engine.heroes[effect.source], engine.registry)
+    dc = spell_save_dc(engine.heroes[effect.source], engine.registry, spell.id)
     total = roll_dice(effect.params["dice"], engine.rng).total
     covered = affected_zones(
         engine.state.zones, engine.part(ref).zone_id, cone.shape, cone.size_ft,

@@ -149,7 +149,7 @@ def lands_aid(engine, ref, option) -> list[DomainEvent]:
     total = roll_damage(
         engine, ref, dice, 0, False, label="Урон (Помощь земли)", damage_type="necrotic"
     ).total
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, class_id="druid")
     side = engine.part(ref).side
     events = []
     caught = [

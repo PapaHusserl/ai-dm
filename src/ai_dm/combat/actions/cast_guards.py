@@ -26,7 +26,7 @@ def place_pairs(engine, ref, spell, target_ref, pairs) -> None:
 
 def cast_sanctuary(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     # враг, выбравший цель, бросает Мудрость против СЛ заклинателя (sanctuary.blocks)
-    dc = spell_save_dc(engine.heroes[ref], engine.registry)
+    dc = spell_save_dc(engine.heroes[ref], engine.registry, spell.id)
     place(engine, ref, spell, target_ref, {"sanctuary": {"dc": dc}})
     return []
 

@@ -61,7 +61,7 @@ def cast_tempo(engine, ref, spell, target, circle) -> list[DomainEvent]:
         return []
     # Замедление: все существа зоны, кроме заклинателя, бросают Мудрость; провал -- замедлен
     save = effect_of(spell, "save_effect")
-    dc = spell_save_dc(engine.heroes[ref], engine.registry)
+    dc = spell_save_dc(engine.heroes[ref], engine.registry, spell.id)
     for one in cast_conditions.condition_targets(engine, ref, spell, target):
         if engine.save(one, save.ability, dc).outcome != "success":
             cast_conditions.impose_effects(engine, ref, spell, one, dc)

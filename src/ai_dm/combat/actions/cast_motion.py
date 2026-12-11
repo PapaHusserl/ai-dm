@@ -29,7 +29,7 @@ def cast_flight(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     pairs = [("flying", {})]
     if mode == "levitate":
         save = effect_of(spell, "save_effect")
-        dc = spell_save_dc(engine.heroes[ref], engine.registry)
+        dc = spell_save_dc(engine.heroes[ref], engine.registry, spell.id)
         if engine.save(target_ref, save.ability, dc).outcome == "success":
             return []
         pairs = [("levitating", {})]
@@ -51,7 +51,7 @@ def cast_size(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     hold_concentration(engine, ref, spell, circle)
     if engine.part(target_ref).side != engine.part(ref).side:
         save = effect_of(spell, "save_effect")
-        dc = spell_save_dc(engine.heroes[ref], engine.registry)
+        dc = spell_save_dc(engine.heroes[ref], engine.registry, spell.id)
         if engine.save(target_ref, save.ability, dc).outcome == "success":
             return []
     damage = {"target": "weapon_damage", "dice": effect.dice}

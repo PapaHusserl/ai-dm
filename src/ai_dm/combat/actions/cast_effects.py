@@ -39,7 +39,7 @@ def cast_save(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
         parts=[(spell.name, bonus)], damage_type=effect.damage_type,
         empowered=metamagic.active(engine, ref) == "empowered_spell",
     )
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, spell.id)
     saved =engine.save(target_ref, save.ability, dc).outcome == "success"
     if not saved:
         save_riders(engine, ref, spell, target_ref)
@@ -284,7 +284,7 @@ def attack_riders(engine, ref, target_ref, spell, dealt) -> None:
         return
     save = effect_of(spell, "save_effect")
     if save is not None and effect_of(spell, "apply_condition") is not None:
-        dc = spell_save_dc(hero, engine.registry)
+        dc = spell_save_dc(hero, engine.registry, spell.id)
         if engine.save(target_ref, save.ability, dc).outcome != "success":
             impose_effects(engine, ref, spell, target_ref, dc)
     if effect_of(spell, "heal_half") is not None:
@@ -315,7 +315,7 @@ def cast_burst(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
         engine, ref, dice, bonus, False, label=f"Урон ({spell.name})",
         parts=[(spell.name, bonus)], damage_type=burst.damage_type,
     )
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, spell.id)
     zone_id = engine.part(target_ref).zone_id
     events = []
     for q in engine.state.participants:

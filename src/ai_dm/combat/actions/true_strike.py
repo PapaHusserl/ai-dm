@@ -28,9 +28,9 @@ def cast_true_strike(engine, ref, spell, target_ref, circle) -> list[DomainEvent
     # атака главным оружием с заклинательной характеристикой вместо Силы или Ловкости
     hero = engine.heroes[ref]
     info = attack.attacks_of(engine, ref)[0]
-    ability = ability_part(hero, spellcasting_ability(hero, engine.registry))
-    info.bonus = spell_attack_bonus(hero, engine.registry)
-    info.bonus_parts = spell_attack_parts(hero, engine.registry)
+    ability = ability_part(hero, spellcasting_ability(hero, engine.registry, spell.id))
+    info.bonus = spell_attack_bonus(hero, engine.registry, spell.id)
+    info.bonus_parts = spell_attack_parts(hero, engine.registry, spell.id)
     info.damage_bonus = ability[1]
     info.damage_parts = [ability]
     if hero.sheet.level >= RADIANT_LEVEL:

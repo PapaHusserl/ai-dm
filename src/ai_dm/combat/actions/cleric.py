@@ -155,7 +155,7 @@ def divine_spark(engine, ref, target_ref, healing) -> list[DomainEvent]:
         engine, ref, "1d8", mod, False, label="Урон (Божественная искра)",
         parts=[ability_part(hero, "wis")], damage_type="radiant",
     )
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, class_id="cleric")
     saved = engine.save(target_ref, "con", dc).outcome == "success"
     dealt = engine.damage(target_ref, rolled.total // 2 if saved else rolled.total, "radiant")
     engine.log_notes(dealt)
@@ -168,7 +168,7 @@ def turn_undead(engine, ref) -> list[DomainEvent]:
     # Изгнание нежити: спасбросок Мудрости, провал — испуг и недееспособность; на 5 уровне
     # Выжигание нежити — (Мдр, не меньше 1) d8 излучением каждой провалившей, бросок один
     hero = engine.heroes[ref]
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, class_id="cleric")
     sear = "sear_undead" in hero_feature_ids(hero, engine.registry)
     burn = None
     events = []

@@ -66,7 +66,7 @@ def apply_condition(ctx, spell, who, now_s) -> list[str]:
     result = roll(
         RollRequest(
             kind="save", actor=who.creature, actor_id=who.id, ability=save.ability,
-            dc=spell_save_dc(ctx.hero, ctx.registry), now_s=now_s,
+            dc=spell_save_dc(ctx.hero, ctx.registry, spell.id), now_s=now_s,
         ),
         ctx.rng, ctx.registry,
     )

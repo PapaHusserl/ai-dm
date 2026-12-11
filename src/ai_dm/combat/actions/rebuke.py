@@ -117,7 +117,7 @@ def react(engine, hero_ref, attacker_ref, dealt) -> list[DomainEvent]:
         engine, hero_ref, dice, bonus, False, label=f"Урон ({spell.name})",
         parts=[(spell.name, bonus)], damage_type=effect.damage_type,
     )
-    dc = spell_save_dc(hero, engine.registry)
+    dc = spell_save_dc(hero, engine.registry, SPELL_ID)
     saved = engine.save(attacker_ref, effect_of(spell, "save_effect").ability, dc).outcome
     pair = (hero_ref, attacker_ref)
     return damage_on_save(engine, pair, spell, rolled.total, saved == "success")

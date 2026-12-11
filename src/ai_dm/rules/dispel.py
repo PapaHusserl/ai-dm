@@ -85,7 +85,7 @@ def caster_env(hero, registry, rolling, when) -> DispelEnv:
     # rolling = (rng, modifiers; None -- по умолчанию), when = (часы мира, круг ячейки, level_of)
     rng, modifiers = rolling
     now_s, circle, level_of = when
-    ability = spellcasting_ability(hero, registry)
+    ability = spellcasting_ability(hero, registry, "dispel_magic")
     part = ability_part(hero, ability)
 
     def check(dc):

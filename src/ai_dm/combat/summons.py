@@ -133,11 +133,11 @@ def strike(engine, ref, spell, target_ref) -> list[DomainEvent]:
     dice = summon_effect(engine, ref, spell.id).params["dice"]
     bonus = 0
     if spec.add == "spellcasting_modifier":
-        bonus = ability_mod(hero, spellcasting_ability(hero, registry))
+        bonus = ability_mod(hero, spellcasting_ability(hero, registry, spell.id))
     if spec.ability is None:
         result = roll_attack(
-            engine, ref, target_ref, spell_attack_bonus(hero, registry), "normal", spell.name,
-            spell_attack_parts(hero, registry),
+            engine, ref, target_ref, spell_attack_bonus(hero, registry, spell.id), "normal",
+            spell.name, spell_attack_parts(hero, registry, spell.id),
         )
         if result.outcome not in ("hit", "crit"):
             return [attack_event(ref, target_ref, spell.id, "spell", "miss", 0)]
@@ -151,7 +151,7 @@ def strike(engine, ref, spell, target_ref) -> list[DomainEvent]:
         engine, ref, base, bonus, False, label=f"Урон ({spell.name})",
         parts=[(spell.name, bonus)], damage_type=spec.damage_type,
     )
-    dc = spell_save_dc(hero, registry)
+    dc = spell_save_dc(hero, registry, spell.id)
     saved = engine.save(target_ref, spec.ability, dc).outcome == "success"
     amount = rolled.total // 2 if saved else rolled.total
     dealt = engine.damage(target_ref, amount, spec.damage_type)

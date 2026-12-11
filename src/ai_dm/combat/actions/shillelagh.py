@@ -23,7 +23,7 @@ def apply(engine, ref, info) -> None:
     hero = engine.heroes[ref]
     ability = "str"
     if is_caster(hero, engine.registry):
-        ability = spellcasting_ability(hero, engine.registry)
+        ability = spellcasting_ability(hero, engine.registry, "shillelagh")
     if ability_mod(hero, ability) <= ability_mod(hero, "str"):
         ability = "str"
     old = info.bonus_parts[0]
