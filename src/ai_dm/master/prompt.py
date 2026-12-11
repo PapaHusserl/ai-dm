@@ -39,6 +39,7 @@ from ai_dm.rules.derived import (
     companion_due,
     hero_feature_ids,
     hero_speed,
+    is_caster,
     martial_arts_die,
     pact_slots,
     speed_bonuses,
@@ -363,6 +364,28 @@ def oath_pact_extras(hero, registry):
     return data
 
 
+def prepared_data(hero, registry):
+    # подготовленные (все классы; при 2+ заклинательских -- ещё и по классам), всегда
+    # подготовленные, ячейки; договор рядом с обычными -- только в pact_slots (К-мульти, КМ14)
+    sheet = hero.sheet
+    data = {
+        "spells_prepared": list(sheet.all_prepared()),
+        "spells_always_prepared": always_prepared(hero, registry),
+    }
+    casters = [
+        c.class_id for c in sheet.classes
+        if registry.get("class", c.class_id).spellcasting is not None
+    ]
+    if len(casters) > 1:
+        data["spells_by_class"] = {c: list(sheet.prepared_of(c)) for c in casters}
+    resources = hero.creature.resources
+    pools = slot_pools(resources) or pact_pools(resources)
+    data["spell_slots"] = {
+        str(circle): {"current": pool.current, "max": pool.max} for circle, pool in pools.items()
+    }
+    return data
+
+
 def invocation_picks(hero, registry):
     # подвыборы воззваний (заговор взрыва, черта Уроков Первых, Книга теней) -- названиями,
     # как в /sheet; ключи feature_choices из SUB_PICKS
@@ -671,20 +694,19 @@ class PromptBuilder:
         data = {
             "class": sheet.class_id,
             "subclass": sheet.subclass_id,
+            "classes": [
+                {"class": c.class_id, "subclass": c.subclass_id, "level": c.level}
+                for c in sheet.classes
+            ],
             "features": features,
         }
         data.update(language_data(hero, registry, now_s))
         if sheet.skill_expertise:
             data["expertise"] = list(sheet.skill_expertise)
+        if is_caster(hero, registry):
+            data.update(prepared_data(hero, registry))
         resources = hero.creature.resources
-        slots = {
-            str(circle): {"current": pool.current, "max": pool.max}
-            for circle, pool in {**pact_pools(resources), **slot_pools(resources)}.items()
-        }
-        if registry.get("class", sheet.class_id).spellcasting is not None:
-            data["spells_prepared"] = list(sheet.prepared_of())
-            data["spells_always_prepared"] = always_prepared(hero, registry)
-            data["spell_slots"] = slots
+
         if "favored_enemy" in resources:
             pool = resources["favored_enemy"]
             data["favored_enemy"] = {"current": pool.current, "max": pool.max}

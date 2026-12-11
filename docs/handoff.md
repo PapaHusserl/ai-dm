@@ -5,8 +5,8 @@
 ## Где мы
 - К-мульти ▶ — docs/plan-k-multi.md: решения 1–7, критерии, КМ1–КМ20, «Ход работ». КМ1 ✅ (7ee9b5a), КМ2 ✅
   (пул `pact_slot:N`, сейв v25), КМ3 ✅ (6cb8fa3), КМ4 ✅ (`sheet.leveled`), КМ5 ✅ (`rules/multiclass.py`), КМ6 ✅ (`hero_feature_levels`), КМ7 ✅ (`has_class`, `is_caster`), КМ8 ✅ (2d92190, `hero_training`), КМ9 ✅ (2de1316, `multiclass_skill`), КМ10 ✅ (3978959), КМ11 ✅ (731b366,
-  `spell_class`), КМ12 ✅ (`class_circle`, `all_prepared`, 249c8e8), КМ13 ✅ (лист по классам, не
-  закоммичен); дальше КМ14. smells 205 > 200 ещё до КМ12 — разобрать. «окей, кабаним» уже дан.
+  `spell_class`), КМ12 ✅ (`class_circle`, `all_prepared`, 249c8e8), КМ13 ✅ (932c62a), КМ14 ✅
+  (`classes` рассказчику, не закоммичен); дальше КМ15. smells 205 > 200 ещё до КМ12 — разобрать. «окей, кабаним» уже дан.
 - К6 ✅ Паладин и колдун 1–5 — docs/plan-k6.md («Итог»).
 - Сейв v25 (КМ2). Пороги: smells ≤ 200 (сейчас 200), ruff; cov 98,62 %.
 - Тесты и mutmut — только щадяще (`taskpolicy -b`, XDIST=2): Влад, 2026-12-09, — иначе машина тормозит.
@@ -43,5 +43,5 @@
 - Ворота шага: гонять и `tests/unit/devtools` — Р3.8 сломал их незаметно (docs/plan-r3.md «Итог»).
 
 ## Ссылки
-- docs/plan-k-multi.md; последний коммит — КМ11 (731b366).
+- docs/plan-k-multi.md; последний коммит — КМ13 (932c62a).
 - Очередь — docs/ROADMAP.md; беклог — docs/BACKLOG.md; NOTES.md. AGENTS.md, docs/RULES.md.
