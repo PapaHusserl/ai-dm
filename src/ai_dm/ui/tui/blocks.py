@@ -3,6 +3,7 @@ from ai_dm.game.inv_lookup import drinkable, equippable, slot_of
 from ai_dm.game.scene import hero_of
 from ai_dm.game.sheet_text import effect_texts, spell_ids
 from ai_dm.rules.inventory import SLOTS, find_item, item_totals
+from ai_dm.rules.slots import has_slot
 from ai_dm.rules.spellcasting import free_cast_left, spell_kind
 from ai_dm.ui.format import INERT_NOTE, wrap_block
 from ai_dm.ui.screen import combat_map_lines
@@ -127,9 +128,7 @@ def spell_rows(game):
             line = strings.SPELL_CAST.format(name=spell.name)
             # ячейка своего или более высокого круга годится (апкаст)
             no_slot = not any(
-                hero.creature.resources.get(f"spell_slot:{circle}") is not None
-                and hero.creature.resources[f"spell_slot:{circle}"].current > 0
-                for circle in range(spell.level, 10)
+                has_slot(hero.creature.resources, circle) for circle in range(spell.level, 10)
             )
             if spell.level > 0 and no_slot and not free_cast_left(hero, registry, spell):
                 label = f"{spell.name} — {strings.SPELL_NO_SLOT}"

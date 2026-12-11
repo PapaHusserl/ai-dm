@@ -61,6 +61,7 @@ from ai_dm.rules.journey import (
 )
 from ai_dm.rules.modifiers import default_modifier_registry
 from ai_dm.rules.progression import feature_swap_problem, swap_feature_choice
+from ai_dm.rules.slots import slot_pool
 from ai_dm.rules.spellcasting import (
     add_spell_duration,
     cast_problem,
@@ -655,7 +656,7 @@ def cast_spell(ctx, request):
     elif request.free:
         head = f"{hero.name} читает {spell.name} ({spell.level} круг, бесплатное применение)"
     else:
-        pool = hero.creature.resources[f"spell_slot:{request.circle}"]
+        pool = slot_pool(hero.creature.resources, request.circle)
         head = (
             f"{hero.name} читает {spell.name} "
             f"({request.circle} круг, ячейки {pool.current}/{pool.max})"

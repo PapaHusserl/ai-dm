@@ -6,6 +6,7 @@ from ai_dm.combat.actions.cleric import restore
 from ai_dm.combat.zone_effects import silenced
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import always_prepared, free_cast_pool, spell_save_dc
+from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import effect_of, modifier_params, usable_circles
 from ai_dm.state.creature import ActiveEffect, Expiry
 
@@ -119,7 +120,7 @@ def smite(engine, ref, option) -> list[DomainEvent]:
     if option.params["free"]:
         hero.creature.resources[free_cast_pool(hero, engine.registry, spell.id)].current -= 1
     else:
-        hero.creature.resources[f"spell_slot:{circle}"].current -= 1
+        spend_slot(hero.creature.resources, circle)
     engine.log(f"{engine.name(ref)}: {spell.name} ({circle} круг) → {engine.name(target)}")
     parts = [e for e in spell.effects if e.type == "smite"]
     tags = engine.tags(target)

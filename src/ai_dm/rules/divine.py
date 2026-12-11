@@ -1,4 +1,5 @@
 from ai_dm.rules.creatures import is_hero
+from ai_dm.rules.slots import slot_id, slot_pools
 from ai_dm.state.creature import DeathSaves
 from ai_dm.state.triggers import Favor, Flag, Trigger
 
@@ -230,13 +231,10 @@ def locked_slot_pool(hero) -> str | None:
     # ≤ -6: ячейки высшего доступного круга не восстанавливаются длинным отдыхом
     if not channel_divinity_blocked(hero):
         return None
-    circles = []
-    for name, pool in hero.creature.resources.items():
-        if name.startswith("spell_slot:") and pool.max > 0:
-            circles.append(int(name.split(":")[1]))
+    circles = [c for c, pool in slot_pools(hero.creature.resources).items() if pool.max > 0]
     if not circles:
         return None
-    return f"spell_slot:{max(circles)}"
+    return slot_id(max(circles))
 
 
 def change_deity(hero, god_id) -> int:

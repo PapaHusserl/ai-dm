@@ -53,6 +53,7 @@ from ai_dm.rules.patron import patron_data
 from ai_dm.rules.rests import hit_dice_pools
 from ai_dm.rules.secrets import hidden_secrets
 from ai_dm.rules.services import haggle_slot, kinds_of
+from ai_dm.rules.slots import slot_pool, slot_pools
 from ai_dm.rules.time_ops import day_part, hero_transport
 from ai_dm.rules.trade import (
     category_models,
@@ -353,7 +354,7 @@ def oath_pact_extras(hero, registry):
     slots = spell_slots(hero, registry)
     if spellcasting is not None and spellcasting.progression == "pact" and slots:
         circle = max(slots)
-        pool = resources.get(f"spell_slot:{circle}")
+        pool = slot_pool(resources, circle)
         current = pool.current if pool is not None else 0
         data["pact_slots"] = {"circle": circle, "current": current, "max": slots[circle]}
     invocations = hero.sheet.feature_choices.get("eldritch_invocations", [])
@@ -677,10 +678,10 @@ class PromptBuilder:
         if sheet.skill_expertise:
             data["expertise"] = list(sheet.skill_expertise)
         resources = hero.creature.resources
-        slots = {}
-        for pool_id, pool in resources.items():
-            if pool_id.startswith("spell_slot:"):
-                slots[pool_id.split(":")[1]] = {"current": pool.current, "max": pool.max}
+        slots = {
+            str(circle): {"current": pool.current, "max": pool.max}
+            for circle, pool in slot_pools(resources).items()
+        }
         if registry.get("class", sheet.class_id).spellcasting is not None:
             data["spells_prepared"] = list(sheet.prepared_of())
             data["spells_always_prepared"] = always_prepared(hero, registry)

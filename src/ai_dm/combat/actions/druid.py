@@ -8,7 +8,7 @@ from ai_dm.rules import wild_shape
 from ai_dm.rules.derived import spell_save_dc
 from ai_dm.rules.healing import heal
 from ai_dm.rules.modifiers.conditions import with_implied
-from ai_dm.state.creature import ResourcePool
+from ai_dm.rules.slots import free_circles, restore_slot, spend_slot
 
 # Друид в бою (К5, П4): Дикий облик (Д4, решение 1), Помощь земли (Д6), Дикое возрождение (Д7).
 # Облик -- rules/wild_shape.py (ActiveEffect "wild_shape"); пул -- resources["wild_shape"].
@@ -189,10 +189,7 @@ def slot_circles(engine, ref) -> list[int]:
         return []
     if any(e.id == RESURGENCE_USED for e in engine.creature(ref).active_effects):
         return []
-    return sorted(
-        int(name.split(":")[1]) for name, slot in engine.creature(ref).resources.items()
-        if name.startswith("spell_slot:") and slot.current > 0
-    )
+    return free_circles(engine.creature(ref).resources)
 
 
 def can_make_slot(engine, ref) -> bool:
@@ -206,13 +203,13 @@ def resurgence(engine, ref, option) -> list[DomainEvent]:
     name = engine.name(ref)
     if option.params["mode"] == "to_charge":
         circle = option.params["circle"]
-        resources[f"spell_slot:{circle}"].current -= 1
+        spend_slot(resources, circle)
         resources[POOL].current += 1
         rogue.turn_flag(engine, ref, RESURGENCE_USED)
         engine.log(f"{name}: Дикое возрождение — ячейка {circle} круга → заряд облика")
         return []
     resources[POOL].current -= 1
     resources[RESURGENCE].current -= 1
-    resources.setdefault("spell_slot:1", ResourcePool(current=0, max=0)).current += 1
+    restore_slot(resources, 1)
     engine.log(f"{name}: Дикое возрождение — заряд облика → ячейка 1 круга")
     return []

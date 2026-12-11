@@ -5,6 +5,7 @@ from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import bardic_die
 from ai_dm.rules.modifiers.conditions import with_implied
 from ai_dm.rules.roll_pipeline import BARDIC
+from ai_dm.rules.slots import free_circles, spend_slot
 from ai_dm.state.creature import ActiveEffect, Expiry
 
 # Бард в бою (К5, П3): Вдохновение барда союзнику (Б3, решение 2), Острое слово (Б5, автоматически,
@@ -73,17 +74,13 @@ def slot_circles(engine, ref) -> list[int]:
         return []
     if found.current >= found.max:
         return []
-    resources = engine.creature(ref).resources
-    return sorted(
-        int(name.split(":")[1]) for name, slot in resources.items()
-        if name.startswith("spell_slot:") and slot.current > 0
-    )
+    return free_circles(engine.creature(ref).resources)
 
 
 def font(engine, ref, option) -> list[DomainEvent]:
     # без действия: ячейка круга -> один заряд вдохновения
     circle = option.params["circle"]
-    engine.creature(ref).resources[f"spell_slot:{circle}"].current -= 1
+    spend_slot(engine.creature(ref).resources, circle)
     pool(engine, ref).current += 1
     engine.log(f"{engine.name(ref)}: Источник вдохновения — ячейка {circle} круга → заряд")
     return []

@@ -3,6 +3,7 @@ from ai_dm.core.clock import DAY
 from ai_dm.rules import rage, wild_shape
 from ai_dm.rules.creatures import live_effects
 from ai_dm.rules.names import ABILITY_SHORT
+from ai_dm.rules.slots import SLOT_PREFIX, slot_id
 
 
 def ability_modifier(score: int) -> int:
@@ -626,7 +627,7 @@ def at_will_cast(hero, registry, spell_id: str) -> bool:
 
 
 # пулы длинного отдыха, восстанавливаемые полностью (по имени или префиксу)
-LONG_REST_FULL = ("hit_dice:", "spell_slot:")
+LONG_REST_FULL = ("hit_dice:", SLOT_PREFIX)
 
 
 def resource_maxes(hero, registry) -> dict[str, int]:
@@ -645,5 +646,5 @@ def resource_maxes(hero, registry) -> dict[str, int]:
             if effect.max_by_level is not None:
                 result[effect.pool] = by_level(effect.max_by_level, hero.sheet.level)
     for circle, count in spell_slots(hero, registry).items():
-        result[f"spell_slot:{circle}"] = count
+        result[slot_id(circle)] = count
     return result

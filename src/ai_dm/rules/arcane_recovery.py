@@ -1,3 +1,5 @@
+from ai_dm.rules.slots import slot_pool
+
 POOL = "arcane_recovery"
 MAX_CIRCLE = 5
 
@@ -12,7 +14,7 @@ def recover(hero, registry) -> list[str]:
     budget = (hero.sheet.class_level("wizard") + 1) // 2
     restored = []
     for circle in range(MAX_CIRCLE, 0, -1):
-        slots = hero.creature.resources.get(f"spell_slot:{circle}")
+        slots = slot_pool(hero.creature.resources, circle)
         if slots is None:
             continue
         while slots.current < slots.max and budget >= circle:

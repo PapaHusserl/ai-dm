@@ -2,6 +2,7 @@ from ai_dm.rules import divine
 from ai_dm.rules.derived import LONG_REST_FULL, ability_mod, hero_effects, hero_feature_ids
 from ai_dm.rules.exhaustion import remove_exhaustion
 from ai_dm.rules.healing import heal
+from ai_dm.rules.slots import slot_pools
 from ai_dm.rules.time_ops import long_rest_seconds, short_rest_seconds
 from ai_dm.state.creature import ResourcePool
 
@@ -51,9 +52,8 @@ def pact_slots_recover(hero, registry) -> None:
     spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
     if spellcasting is None or spellcasting.progression != "pact":
         return
-    for name, pool in hero.creature.resources.items():
-        if name.startswith("spell_slot:"):
-            pool.current = pool.max
+    for pool in slot_pools(hero.creature.resources).values():
+        pool.current = pool.max
 
 
 def magical_cunning(hero, registry) -> list[str]:
@@ -61,8 +61,7 @@ def magical_cunning(hero, registry) -> list[str]:
     # половины их числа (вверх); раз за долгий отдых; пусто -- нечего возвращать или пул потрачен
     charge = hero.creature.resources.get("magical_cunning")
     slots = sorted(
-        (int(n.split(":")[1]), p) for n, p in hero.creature.resources.items()
-        if n.startswith("spell_slot:") and p.max > 0
+        (c, p) for c, p in slot_pools(hero.creature.resources).items() if p.max > 0
     )
     if charge is None or charge.current <= 0 or not slots:
         return []

@@ -1,6 +1,7 @@
 from ai_dm.combat.zone_effects import silenced
 from ai_dm.rules.derived import always_prepared
 from ai_dm.rules.modifiers.conditions import with_implied
+from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import usable_circles
 from ai_dm.state.creature import ActiveEffect, Expiry
 
@@ -26,7 +27,7 @@ def react(engine, target_ref, result, ac) -> None:
     circles = usable_circles(hero, spell)
     if not circles:
         return
-    hero.creature.resources[f"spell_slot:{circles[0]}"].current -= 1
+    spend_slot(hero.creature.resources, circles[0])
     engine.part(target_ref).turn.reaction = False
     hero.creature.active_effects.append(
         ActiveEffect(

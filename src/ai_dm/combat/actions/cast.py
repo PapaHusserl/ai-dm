@@ -38,6 +38,7 @@ from ai_dm.rules.derived import (
     spell_save_dc,
 )
 from ai_dm.rules.healing import heal
+from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import (
     MaxRng,
     effect_of,
@@ -560,7 +561,7 @@ def perform(engine, ref, option) -> list[DomainEvent]:
         if pool_id is not None:
             hero.creature.resources[pool_id].current -= 1
     elif spell.level > 0:
-        hero.creature.resources[f"spell_slot:{circle}"].current -= 1
+        spend_slot(hero.creature.resources, circle)
     higher = ""
     if circle > spell.level:
         higher = f" ({circle} круг)"

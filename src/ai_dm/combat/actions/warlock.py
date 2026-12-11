@@ -5,6 +5,7 @@ from ai_dm.combat.actions.attack import SIZES, attack_event, roll_damage, target
 from ai_dm.combat.actions.cast_effects import push_zone
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import ability_mod, hero_feature_ids, pact_blade
+from ai_dm.rules.slots import slot_pools, spend_slot
 from ai_dm.state.creature import ActiveEffect, AppliedCondition, Expiry
 
 INVOCATIONS = "eldritch_invocations"
@@ -53,9 +54,9 @@ def has_smite(engine, ref) -> bool:
 
 def pact_slot(engine, ref):
     # (круг, пул) ячейки договора с остатком или None
-    for name, pool in engine.creature(ref).resources.items():
-        if name.startswith("spell_slot:") and pool.current > 0:
-            return int(name.split(":")[1]), pool
+    for circle, pool in slot_pools(engine.creature(ref).resources).items():
+        if pool.current > 0:
+            return circle, pool
     return None
 
 
@@ -131,7 +132,7 @@ def smite(engine, ref, option) -> list[DomainEvent]:
     crit = window_of(engine, ref).params["crit"]
     skip(engine, ref, option)
     creature = engine.creature(ref)
-    creature.resources[f"spell_slot:{circle}"].current -= 1
+    spend_slot(creature.resources, circle)
     creature.active_effects.append(
         ActiveEffect(
             id=USED, source=ref, kind="flag", expires=Expiry(kind="end_of_turn", owner=ref),

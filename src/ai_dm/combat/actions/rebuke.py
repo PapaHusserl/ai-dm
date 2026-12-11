@@ -5,6 +5,7 @@ from ai_dm.combat.zones import distance, range_band_ft
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import always_prepared, spell_save_dc
 from ai_dm.rules.modifiers.conditions import with_implied
+from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import effect_of, usable_circles
 from ai_dm.state.creature import ActiveEffect
 
@@ -106,7 +107,7 @@ def react(engine, hero_ref, attacker_ref, dealt) -> list[DomainEvent]:
     circle = circles[0]
     if not wants(engine, hero_ref, attacker_ref, circle):
         return []
-    hero.creature.resources[f"spell_slot:{circle}"].current -= 1
+    spend_slot(hero.creature.resources, circle)
     engine.part(hero_ref).turn.reaction = False
     engine.log(f"  {engine.name(hero_ref)}: {spell.name} ({circle} круг) — "
                f"{engine.name(attacker_ref)} в зелёном пламени")

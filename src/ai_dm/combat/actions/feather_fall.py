@@ -1,6 +1,7 @@
 from ai_dm.combat import zone_effects
 from ai_dm.rules.derived import always_prepared
 from ai_dm.rules.modifiers.conditions import with_implied
+from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import usable_circles
 
 
@@ -20,7 +21,7 @@ def react(engine, target_ref, from_zone_id) -> bool:
     circles = usable_circles(hero, spell)
     if "feather_fall" not in prepared or not circles:
         return False
-    hero.creature.resources[f"spell_slot:{circles[0]}"].current -= 1
+    spend_slot(hero.creature.resources, circles[0])
     engine.part(target_ref).turn.reaction = False
     engine.log(f"  {spell.name}: {engine.name(target_ref)} опускается мягко")
     return True

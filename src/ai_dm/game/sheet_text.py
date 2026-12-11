@@ -34,6 +34,7 @@ from ai_dm.rules.money import format_cp
 from ai_dm.rules.names import ABILITY_SHORT, SKILL_NAMES
 from ai_dm.rules.patron import patron_data
 from ai_dm.rules.progression import max_level, xp_for_level
+from ai_dm.rules.slots import slot_id
 
 INV_GROUPS = [
     ("quest", "Сюжетное"),
@@ -393,7 +394,7 @@ def pact_slot_text(hero, registry) -> str | None:
     if not slots:
         return None
     circle = max(slots)
-    current, maximum = pool_now(hero, registry, f"spell_slot:{circle}")
+    current, maximum = pool_now(hero, registry, slot_id(circle))
     return f"Ячейки договора ({circle} круг) {current}/{maximum}"
 
 
@@ -523,7 +524,7 @@ def recover_text(registry_effects, pool):
 def slots_lines(hero, registry):
     lines = []
     for circle, maximum in sorted(spell_slots(hero, registry).items()):
-        current, _ = pool_now(hero, registry, f"spell_slot:{circle}")
+        current, _ = pool_now(hero, registry, slot_id(circle))
         dots = "●" * current + "○" * (maximum - current)
         lines.append(f"{circle} круг: {dots} ({current}/{maximum})")
     return lines

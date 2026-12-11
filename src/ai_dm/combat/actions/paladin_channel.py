@@ -4,6 +4,7 @@ from ai_dm.combat.zone_effects import silenced
 from ai_dm.combat.zones import distance, range_band_ft
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import ability_mod, always_prepared, free_cast_pool
+from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import usable_circles
 from ai_dm.state.combat import Participant
 from ai_dm.state.creature import ActiveEffect, CreatureState, Expiry
@@ -158,7 +159,7 @@ def find_steed(engine, ref, option) -> list[DomainEvent]:
     if option.params["free"]:
         hero.creature.resources[free_cast_pool(hero, engine.registry, STEED_SPELL)].current -= 1
     else:
-        hero.creature.resources[f"spell_slot:{option.params['circle']}"].current -= 1
+        spend_slot(hero.creature.resources, option.params["circle"])
     dismiss(engine, hero)
     monster = engine.registry.get("monster", STEED)
     hero.minions.append(

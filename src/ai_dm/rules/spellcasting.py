@@ -16,6 +16,7 @@ from ai_dm.rules.derived import (
 )
 from ai_dm.rules.names import ABILITY_SHORT
 from ai_dm.rules.roll_pipeline import RollRequest, roll
+from ai_dm.rules.slots import has_slot, spend_slot
 from ai_dm.state.creature import ActiveEffect, Concentration, Expiry
 
 
@@ -190,8 +191,7 @@ def usable_circles(hero, spell) -> list[int]:
     result = []
     # круги ячеек -- до 9
     for circle in range(spell.level, 10):
-        pool = hero.creature.resources.get(f"spell_slot:{circle}")
-        if pool is not None and pool.current > 0:
+        if has_slot(hero.creature.resources, circle):
             result.append(circle)
     if spell.upcast is None:
         return [c for c in result if c == spell.level]
@@ -244,8 +244,7 @@ def cast_problem(hero, spell, circle, free, registry, cast_checks, ritual=False)
         if not free_cast_left(hero, registry, spell):
             return ("no_free_cast", f"нет бесплатных применений для {spell.name}")
         return None
-    pool = hero.creature.resources.get(f"spell_slot:{circle}")
-    if pool is None or pool.current <= 0:
+    if not has_slot(hero.creature.resources, circle):
         return ("no_slot", f"нет ячейки {circle} круга для {spell.name}")
     return None
 
@@ -259,7 +258,7 @@ def spend_cast(hero, registry, spell, free, circle) -> None:
         if pool_id is not None:
             hero.creature.resources[pool_id].current -= 1
     else:
-        hero.creature.resources[f"spell_slot:{circle}"].current -= 1
+        spend_slot(hero.creature.resources, circle)
 
 
 def roll_cast_checks(hero, spell, cast_checks, registry, rng, modifiers, now_s):

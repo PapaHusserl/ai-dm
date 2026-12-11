@@ -26,6 +26,7 @@ from ai_dm.rules.picks import (
     list_next,
     list_options,
 )
+from ai_dm.rules.slots import is_slot
 from ai_dm.rules.spellbook import (
     PICK_KEYS,
     book_candidates,
@@ -92,7 +93,7 @@ def sync_resources(hero, registry) -> None:
     # созданные сверх таблицы (Источник магии, max 0) остаются до отдыха
     stale = [
         p for p, pool in resources.items()
-        if p.startswith("spell_slot:") and p not in maxes and pool.max > 0
+        if is_slot(p) and p not in maxes and pool.max > 0
     ]
     for pool in stale:
         del resources[pool]
