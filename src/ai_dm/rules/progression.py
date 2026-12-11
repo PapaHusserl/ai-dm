@@ -177,19 +177,32 @@ def expertise_total(registry, char_class, level: int) -> int:
     return total
 
 
+def leveled_class(hero, registry):
+    # класс последнего (поднимаемого) уровня героя (К-мульти, КМ4)
+    return registry.get("class", hero.sheet.leveled.class_id)
+
+
+def expertise_all(hero, registry) -> int:
+    # экспертиза по умениям всех классов героя, каждого -- до его уровня
+    return sum(
+        expertise_total(registry, registry.get("class", c.class_id), c.level)
+        for c in hero.sheet.classes
+    )
+
+
 def expertise_due(hero, registry, level: int) -> int:
-    # сколько навыков для экспертизы герой выбирает на уровне level: те, что умение даёт именно
-    # на этом уровне, а при недоборе (плут 1 ур. без экспертизы, решение 26) — недостающие
-    char_class = registry.get("class", hero.sheet.class_id)
-    now = expertise_total(registry, char_class, level)
-    new = now - expertise_total(registry, char_class, level - 1)
-    return max(new, now - len(hero.sheet.skill_expertise))
+    # сколько навыков для экспертизы герой выбирает на уровне level поднимаемого класса: те, что
+    # умение даёт именно на этом уровне, а при недоборе (плут 1 ур. без экспертизы, решение 26) —
+    # недостающие
+    char_class = leveled_class(hero, registry)
+    new = expertise_total(registry, char_class, level)
+    new -= expertise_total(registry, char_class, level - 1)
+    return max(new, expertise_all(hero, registry) - len(hero.sheet.skill_expertise))
 
 
 def expertise_owed(hero, registry) -> int:
-    # недобор экспертизы по умениям класса до уровня героя; 0, если выбирать не из чего
-    char_class = registry.get("class", hero.sheet.class_id)
-    owed = expertise_total(registry, char_class, hero.sheet.level) - len(hero.sheet.skill_expertise)
+    # недобор экспертизы по умениям классов до их уровней; 0, если выбирать не из чего
+    owed = expertise_all(hero, registry) - len(hero.sheet.skill_expertise)
     if owed <= 0 or not choice_options(hero, registry, "expertise"):
         return 0
     return owed
@@ -197,7 +210,7 @@ def expertise_owed(hero, registry) -> int:
 
 def expertise_skills(hero, registry, level: int) -> list[str] | None:
     # навыки, из которых экспертиза выбирается на этом уровне (Учёный); None = любые освоенные
-    char_class = registry.get("class", hero.sheet.class_id)
+    char_class = leveled_class(hero, registry)
     for ref in char_class.features:
         if ref.level != level:
             continue
@@ -218,8 +231,9 @@ def mastery_growth(char_class, level: int) -> int:
 def required_choices(hero, registry, level: int) -> set[str]:
     # что игрок обязан выбрать при получении уровня level (после level_up):
     # fighting_style, expertise, weapon_mastery, cantrip, spellbook, savant_spell, subclass,
-    # asi_or_feat и id умений с вариантами
-    char_class = registry.get("class", hero.sheet.class_id)
+    # asi_or_feat и id умений с вариантами; level -- уровень поднимаемого класса
+    entry = hero.sheet.leveled
+    char_class = registry.get("class", entry.class_id)
     result = set()
     for ref in char_class.features:
         if ref.level != level:
@@ -240,10 +254,10 @@ def required_choices(hero, registry, level: int) -> set[str]:
             result.add(key)
     result |= {key for key in LIST_PICKS if list_count(hero, registry, key) > 0}
     result |= option_features_at(registry, char_class.features, level)
-    if hero.sheet.subclass_id is not None:
-        subclass = registry.get("subclass", hero.sheet.subclass_id)
+    if entry.subclass_id is not None:
+        subclass = registry.get("subclass", entry.subclass_id)
         result |= option_features_at(registry, subclass.features, level)
-    elif level == SUBCLASS_LEVEL and registry.subclasses_of(hero.sheet.class_id):
+    elif level == SUBCLASS_LEVEL and registry.subclasses_of(entry.class_id):
         result.add("subclass")
     return result
 
@@ -257,23 +271,24 @@ FIXED_CHOICES = {
 
 def needed_choices(hero, registry, choices) -> set[str]:
     # обязательные выборы уровня с учётом подкласса, выбираемого в этих же выборах
-    needed = required_choices(hero, registry, hero.sheet.level)
-    found = [s for s in registry.subclasses_of(hero.sheet.class_id) if s.id == choices.subclass_id]
+    entry = hero.sheet.leveled
+    needed = required_choices(hero, registry, entry.level)
+    found = [s for s in registry.subclasses_of(entry.class_id) if s.id == choices.subclass_id]
     if "subclass" in needed and found:
         needed.discard("subclass")
-        needed |= option_features_at(registry, found[0].features, hero.sheet.level)
-        if picks_due(hero, registry, "savant_spell", hero.sheet.level, found[0].id) > 0:
+        needed |= option_features_at(registry, found[0].features, entry.level)
+        if picks_due(hero, registry, "savant_spell", entry.level, found[0].id) > 0:
             needed.add("savant_spell")
         needed |= {key for key in LIST_PICKS if list_count(hero, registry, key, found[0].id) > 0}
     return needed
 
 
 def expertise_missing(hero, registry, choices) -> bool:
-    return len(choices.expertise) < expertise_due(hero, registry, hero.sheet.level)
+    return len(choices.expertise) < expertise_due(hero, registry, hero.sheet.leveled.level)
 
 
 def mastery_missing(hero, registry, choices) -> bool:
-    growth = mastery_growth(registry.get("class", hero.sheet.class_id), hero.sheet.level)
+    growth = mastery_growth(leveled_class(hero, registry), hero.sheet.leveled.level)
     return len(choices.feature_choices.get("weapon_mastery", [])) < growth
 
 
@@ -378,7 +393,7 @@ def spell_candidates(hero, registry, choices) -> list[str]:
 def mastery_candidates(hero, registry, choices) -> list[str]:
     # оружие с мастерством, которым герой владеет и которого нет среди его мастерств;
     # огнестрел (world_only) — только если лежит в инвентаре
-    char_class = registry.get("class", hero.sheet.class_id)
+    char_class = leveled_class(hero, registry)
     picked = choices.feature_choices.get("weapon_mastery", []) if choices else []
     taken = hero.sheet.weapon_masteries + picked
     owned = {entry.item_id for entry in hero.inventory}
@@ -396,15 +411,16 @@ def mastery_candidates(hero, registry, choices) -> list[str]:
 def choice_options(hero, registry, key, choices=None) -> list[str]:
     # варианты для пункта выбора (id для меню); для asi_or_feat: "dex+2", "dex+wis" и id черт
     sheet = hero.sheet
+    entry = sheet.leveled
     if key == "fighting_style":
         return [
             f.id for f in registry.all("feat")
             if f.category == "fighting_style" and f.id not in sheet.feats
-            and (not f.classes or sheet.class_id in f.classes)
+            and (not f.classes or entry.class_id in f.classes)
         ]
     if key == "expertise":
         taken = sheet.skill_expertise + (choices.expertise if choices else [])
-        allowed = expertise_skills(hero, registry, sheet.level)
+        allowed = expertise_skills(hero, registry, entry.level)
         return [
             s for s in SKILLS if s in sheet.skill_proficiencies and s not in taken
             and (allowed is None or s in allowed)
@@ -412,7 +428,7 @@ def choice_options(hero, registry, key, choices=None) -> list[str]:
     if key == "weapon_mastery":
         return mastery_candidates(hero, registry, choices)
     if key == PRIMAL:
-        options = registry.get("class", sheet.class_id).skill_choices.options
+        options = registry.get("class", entry.class_id).skill_choices.options
         return [s for s in options if s not in sheet.skill_proficiencies]
     if key in LIST_PICKS:
         return list_options(hero, registry, key, choices)
@@ -423,7 +439,7 @@ def choice_options(hero, registry, key, choices=None) -> list[str]:
     if key == "savant_spell":
         return savant_candidates(hero, registry, choices)
     if key == "subclass":
-        return [s.id for s in registry.subclasses_of(sheet.class_id)]
+        return [s.id for s in registry.subclasses_of(entry.class_id)]
     if key == "asi_or_feat":
         result = []
         for number, first in enumerate(ABILITIES):
@@ -484,10 +500,15 @@ def choice_errors(hero, registry, choices) -> list[tuple[str, str]]:
         text = f"выборы для уровня {choices.level}, у героя {sheet.level}"
         errors.append(("level_mismatch", text))
         return errors
+    entry = sheet.leveled
+    if choices.class_id is not None and choices.class_id != entry.class_id:
+        text = f"выборы для класса {choices.class_id}, уровень взят в {entry.class_id}"
+        errors.append(("class_mismatch", text))
+        return errors
     needed = needed_choices(hero, registry, choices)
     if choices.subclass_id is not None:
-        found = [s for s in registry.subclasses_of(sheet.class_id) if s.id == choices.subclass_id]
-        if "subclass" not in required_choices(hero, registry, sheet.level):
+        found = [s for s in registry.subclasses_of(entry.class_id) if s.id == choices.subclass_id]
+        if "subclass" not in required_choices(hero, registry, entry.level):
             errors.append(("subclass_invalid", "подкласс на этом уровне не выбирается"))
         elif not found:
             errors.append(("subclass_invalid", f"нет подкласса у класса: {choices.subclass_id}"))
@@ -501,18 +522,18 @@ def choice_errors(hero, registry, choices) -> list[tuple[str, str]]:
             errors.append(("fighting_style_invalid", f"не боевой стиль: {style}"))
         elif style in sheet.feats:
             errors.append(("fighting_style_invalid", f"стиль уже есть: {style}"))
-        elif feat.classes and sheet.class_id not in feat.classes:
+        elif feat.classes and entry.class_id not in feat.classes:
             errors.append(("fighting_style_invalid", f"стиль не для этого класса: {style}"))
     # экспертиза
     picks = choices.expertise
     if picks and "expertise" not in needed:
         errors.append(("expertise_invalid", "экспертиза на этом уровне не выбирается"))
     elif picks:
-        due = expertise_due(hero, registry, sheet.level)
+        due = expertise_due(hero, registry, entry.level)
         if len(picks) > due or len(set(picks)) != len(picks):
             text = f"экспертиза: не больше {due} навыков, без повторов"
             errors.append(("expertise_invalid", text))
-        allowed = expertise_skills(hero, registry, sheet.level)
+        allowed = expertise_skills(hero, registry, entry.level)
         for skill in picks:
             if skill not in SKILLS or skill not in sheet.skill_proficiencies:
                 errors.append(("expertise_invalid", f"экспертиза: нет владения навыком {skill}"))
@@ -627,7 +648,7 @@ def apply_level_choices(hero, registry, choices):
     sheet = hero.sheet
     hp_before = hp_per_level(hero, registry)
     if choices.subclass_id is not None:
-        sheet.primary.subclass_id = choices.subclass_id
+        sheet.leveled.subclass_id = choices.subclass_id
     if choices.fighting_style is not None:
         sheet.feats.append(choices.fighting_style)
     sheet.skill_expertise += choices.expertise

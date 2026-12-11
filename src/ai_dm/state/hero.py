@@ -90,6 +90,12 @@ class CharacterSheet(BaseModel):
     def level(self) -> int:
         return sum(c.level for c in self.classes)
 
+    @property
+    def leveled(self) -> ClassLevel:
+        # запись класса последнего уровня -- поднимаемого (К-мульти, КМ4)
+        class_id = self.level_history[-1] if self.level_history else self.class_id
+        return next((c for c in self.classes if c.class_id == class_id), self.classes[0])
+
     def class_level(self, class_id: str) -> int:
         for entry in self.classes:
             if entry.class_id == class_id:

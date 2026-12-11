@@ -310,5 +310,15 @@
   требует ПХ и мастерство по уровню персонажа — это КМ4, тест commit — на воине 1 → плут 1.
   Проверка: ruff чистый; progression, level_up, мультикласс, state, campaign, devtools без slow — 2293 passed,
   3 skipped (12 мин, `taskpolicy -b`, `-n 2`).
+- КМ4 (2026-12-11): `CharacterSheet.leveled` — запись класса `level_history[-1]`; в `progression.py` класс и
+  уровень выборов (стиль, ПХ, экспертиза, мастерство, Первобытное знание, подкласс, варианты умений) — по ней;
+  подкласс пишется в запись поднимаемого класса; `class_mismatch` при чужом `choices.class_id`; экспертиза-недобор
+  — по всем классам (`expertise_all`); `picks.py`: списки умений (метамагия, облики, воззвания) растут только
+  от умений поднимаемого класса; `spellbook.picks_due` — по нему. Решено без вопроса: функции заклинаний
+  (кандидаты, круг, подготовка) не трогал — это КМ12. Тест `tests/unit/rules/test_multiclass_choices.py` (11);
+  тест commit КМ3 дополнен экспертизой плута.
+  Проверка: ruff чистый; rules, campaign, protocol, game/test_game_level_choices без slow — 10291 passed,
+  1 упал (заглушка героя в test_classes_1_20 без `leveled` — дополнена, файл 339 passed), 3 skipped
+  (45 мин, `taskpolicy -b`, `-n 2`).
 
 (по критериям, после раскладки)

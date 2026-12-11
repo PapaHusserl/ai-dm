@@ -33,16 +33,18 @@ def savant_due(registry, subclass_id, level: int) -> int:
 
 def picks_due(hero, registry, key, level, subclass_id=None) -> int:
     # сколько вариантов ключа key (PICK_KEYS) герой выбирает на уровне level
-    char_class = registry.get("class", hero.sheet.class_id)
+    # level -- уровень поднимаемого класса
+    entry = hero.sheet.leveled
+    char_class = registry.get("class", entry.class_id)
     if key == "cantrip":
         return cantrip_growth(char_class, level)
     if key == "spellbook":
         return book_growth(char_class)
-    return savant_due(registry, subclass_id or hero.sheet.subclass_id, level)
+    return savant_due(registry, subclass_id or entry.subclass_id, level)
 
 
 def picks_missing(hero, registry, choices, key) -> bool:
-    due = picks_due(hero, registry, key, hero.sheet.level, choices.subclass_id)
+    due = picks_due(hero, registry, key, hero.sheet.leveled.level, choices.subclass_id)
     return len(choices.feature_choices.get(key, [])) < due
 
 
@@ -108,7 +110,7 @@ def book_errors(hero, registry, choices, needed) -> list[tuple[str, str]]:
         if key not in needed:
             errors.append((f"{key}_invalid", f"выбор {key} на этом уровне не делается"))
             continue
-        due = picks_due(hero, registry, key, hero.sheet.level, choices.subclass_id)
+        due = picks_due(hero, registry, key, hero.sheet.leveled.level, choices.subclass_id)
         errors += pick_errors(key, picks, due, allowed[key], seen)
         seen += picks
     if choices.feature_choices.get("cantrip"):

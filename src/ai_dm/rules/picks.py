@@ -31,8 +31,8 @@ STORED = ("metamagic", "wild_shape_forms", "eldritch_invocations")
 
 
 def damage_cantrips(hero, registry) -> list[str]:
-    # известные заговоры класса героя с уроном (предусловие Мучительного взрыва и др.)
-    class_id = hero.sheet.class_id
+    # известные заговоры поднимаемого класса с уроном (предусловие Мучительного взрыва и др.)
+    class_id = hero.sheet.leveled.class_id
     result = []
     for spell_id in hero.sheet.spells_known.get(class_id, []):
         spell = registry.get("spell", spell_id) if registry.has("spell", spell_id) else None
@@ -50,7 +50,7 @@ def has_prerequisite(feature) -> bool:
 def prerequisites_met(hero, registry, option_id, owned) -> bool:
     # предусловия варианта: уровень класса, другие варианты (owned), заговор с уроном
     feature = registry.get("feature", option_id)
-    level = hero.sheet.class_level(hero.sheet.class_id)
+    level = hero.sheet.leveled.level
     if feature.min_level is not None and level < feature.min_level:
         return False
     if any(required not in owned for required in feature.requires):
@@ -78,12 +78,17 @@ WILD_SHAPE_FLY_LEVEL = 8
 
 
 def pending_features(hero, registry, subclass_id=None) -> list[str]:
-    # умения героя и умения подкласса, выбираемого в этих же выборах уровня
-    ids = hero_feature_ids(hero, registry)
-    pending = subclass_id is not None and hero.sheet.subclass_id is None
+    # умения поднимаемого класса (и его подкласса) у героя и умения подкласса, выбираемого
+    # в этих же выборах уровня; умения других классов уровень не растит (К-мульти, КМ4)
+    entry = hero.sheet.leveled
+    own = {r.feature for r in registry.get("class", entry.class_id).features}
+    if entry.subclass_id is not None:
+        own |= {r.feature for r in registry.get("subclass", entry.subclass_id).features}
+    ids = [f for f in hero_feature_ids(hero, registry) if f in own]
+    pending = subclass_id is not None and entry.subclass_id is None
     if pending and registry.has("subclass", subclass_id):
         subclass = registry.get("subclass", subclass_id)
-        ids += [r.feature for r in subclass.features if r.level <= hero.sheet.level]
+        ids += [r.feature for r in subclass.features if r.level <= entry.level]
     return ids
 
 
@@ -93,7 +98,7 @@ def list_due(hero, registry, key, subclass_id=None) -> int:
     if feature_id not in pending_features(hero, registry, subclass_id):
         return 0
     table = registry.get("feature", feature_id).picks_by_level or {}
-    level = hero.sheet.level
+    level = hero.sheet.leveled.level
     return by_level(table, level) - by_level(table, level - 1)
 
 

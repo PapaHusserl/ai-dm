@@ -98,9 +98,10 @@ def test_preview_hero_levels_pending_class(registry):
 
 
 def test_commit_level_up_applies_pending_class(registry):
-    # выборы уровня по поднимаемому классу -- КМ4; здесь уровень без выборов (персонаж 2)
+    # выборы уровня по поднимаемому классу (КМ4): плут 1 требует экспертизу
     hero = fighter(registry, 1)
     begin_level_up(hero, registry, class_id="rogue")
+    hero.pending_level.draft.expertise = hero.sheet.skill_proficiencies[:2]
     err = commit_level_up(hero, registry)
     assert err is None, (err.codes, err.messages)
     assert [(c.class_id, c.level) for c in hero.sheet.classes] == [("fighter", 1), ("rogue", 1)]
