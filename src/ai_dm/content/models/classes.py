@@ -38,6 +38,8 @@ class StartingKit(ContentModel):
 class CharacterClass(ContentObject):
     hit_die: int
     saving_throws: list[Ability]
+    # мультикласс (SRD 5.2): 13+ в каждой группе, в группе -- любая из; пусто = без требований
+    multiclass_requires: list[list[Ability]] = []
     skill_choices: SkillChoices = SkillChoices(count=0, options=[])
     armor_training: list[Literal["light", "medium", "heavy", "shield"]] = []
     weapon_training: list[Literal["simple", "martial"]] = []

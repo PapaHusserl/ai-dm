@@ -1,4 +1,5 @@
 from ai_dm.rules.builder import ValidationErrors
+from ai_dm.rules.multiclass import closed_reason
 from ai_dm.rules.progression import (
     apply_level,
     apply_level_choices,
@@ -13,14 +14,18 @@ from ai_dm.state.hero import LevelChoices, PendingLevel
 
 
 def begin_level_up(
-    hero, registry, *, hp_method="average", rng=None, class_id=None
+    hero, registry, *, hp_method="average", rng=None, class_id=None, multiclass=True
 ) -> PendingLevel:
-    # начинает повышение: HP считаются сразу, но уровень и HP применяются только в commit_level_up
+    # начинает повышение: HP считаются сразу, но уровень и HP применяются только в commit_level_up;
+    # multiclass -- настройка мира (multiclass.enabled); закрытый класс -- ValueError с причиной
     if hero.pending_level is not None:
         raise ValueError("повышение уровня уже начато")
     if hero.sheet.level >= max_level(registry):
         raise ValueError("максимальный уровень уже достигнут")
     class_id = class_id or hero.sheet.class_id
+    reason = closed_reason(hero, registry, class_id, allowed=multiclass)
+    if reason is not None:
+        raise ValueError(f"класс {class_id} закрыт: {reason}")
     gain = hp_gain(hero, registry, hp_method, rng, class_id)
     draft = LevelChoices(level=hero.sheet.level + 1)
     hero.pending_level = PendingLevel(class_id=class_id, hp_gain=gain, draft=draft)

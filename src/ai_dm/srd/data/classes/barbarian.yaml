@@ -7,6 +7,8 @@ hit_die: 12
 saving_throws:
 - str
 - con
+# SRD 5.2, мультикласс: 13+ в каждой группе, в группе -- любая из
+multiclass_requires: [[str]]
 skill_choices:
   count: 2
   options:

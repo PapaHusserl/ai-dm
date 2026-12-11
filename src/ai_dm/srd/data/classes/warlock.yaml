@@ -7,6 +7,8 @@ hit_die: 8
 saving_throws:
 - wis
 - cha
+# SRD 5.2, мультикласс: 13+ в каждой группе, в группе -- любая из
+multiclass_requires: [[cha]]
 skill_choices:
   count: 2
   options:

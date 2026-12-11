@@ -7,6 +7,8 @@ hit_die: 10
 saving_throws:
 - str
 - dex
+# SRD 5.2, мультикласс: 13+ в каждой группе, в группе -- любая из
+multiclass_requires: [[dex], [wis]]
 skill_choices:
   count: 3
   options:
