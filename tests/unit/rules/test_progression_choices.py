@@ -423,10 +423,8 @@ def test_spell_errors_unknown_spell_does_not_stop_checking_the_rest(registry):
 
 def test_spell_errors_without_slots_allow_no_leveled_spell(registry, monkeypatch):
     # К3 П5, 236: нет ячеек -- круг заклинания 1+ недоступен
-    from ai_dm.rules import progression
-
     hero = ranger_at(registry, 3)
-    monkeypatch.setattr(progression, "spell_slots_for", lambda *args: {})
+    monkeypatch.setattr("ai_dm.rules.derived.spell_slots_for", lambda *args: {})
     errors = spell_errors(hero, registry, LevelChoices(level=3, spells_add=["cure_wounds"]))
     assert errors == [("spells_invalid", "круг заклинания недоступен: cure_wounds")]
 

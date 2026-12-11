@@ -70,11 +70,11 @@ def castable_spells(engine, ref) -> list:
     # из подготовленных, пока есть ячейка
     hero = engine.heroes[ref]
     result = []
-    for spell_id in list(hero.sheet.known_of()) + always_prepared(hero, engine.registry):
+    for spell_id in hero.sheet.all_known() + always_prepared(hero, engine.registry):
         spell = engine.registry.get("spell", spell_id)
         if spell.level == 0 and spell not in result:
             result.append(spell)
-    prepared = list(hero.sheet.prepared_of())
+    prepared = hero.sheet.all_prepared()
     for spell_id in always_prepared(hero, engine.registry):
         if spell_id not in prepared:
             prepared.append(spell_id)
@@ -92,7 +92,7 @@ def castable_spells(engine, ref) -> list:
 def inert_spells(engine, ref) -> list:
     # заклинания героя без механики в бою (spell_kind is None): в меню -- невыбираемой строкой
     hero = engine.heroes[ref]
-    ids = list(hero.sheet.known_of()) + list(hero.sheet.prepared_of())
+    ids = hero.sheet.all_known() + hero.sheet.all_prepared()
     ids += always_prepared(hero, engine.registry)
     result = []
     for spell_id in ids:

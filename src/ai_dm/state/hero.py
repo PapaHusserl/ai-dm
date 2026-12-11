@@ -118,6 +118,22 @@ class CharacterSheet(BaseModel):
     def known_of(self, class_id: str | None = None) -> list[str]:
         return self.spells_known.setdefault(class_id or self.class_id, [])
 
+    def all_prepared(self) -> list[str]:
+        # подготовленные всех классов героя, без повторов (К-мульти, КМ12)
+        return merged(self.spells_prepared, self.classes)
+
+    def all_known(self) -> list[str]:
+        # известные всех классов героя, без повторов (К-мульти, КМ12)
+        return merged(self.spells_known, self.classes)
+
+
+def merged(table: dict[str, list[str]], classes) -> list[str]:
+    # списки заклинаний классов героя по порядку классов, без повторов
+    result: list[str] = []
+    for entry in classes:
+        result += [s for s in table.get(entry.class_id, []) if s not in result]
+    return result
+
 
 class LevelChoices(BaseModel):
     # выборы героя на одном уровне; пустые поля -- «не выбирается»

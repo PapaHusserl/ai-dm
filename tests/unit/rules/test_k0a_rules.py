@@ -244,7 +244,7 @@ def test_spell_candidates_exclude_spells_of_the_draft(registry):
 def test_spell_candidates_without_slots_are_empty(registry, monkeypatch):
     # К3 П5, 236: нет ячеек -- нет и кандидатов 1+ круга
     hero = ranger_at(registry, 3)
-    monkeypatch.setattr(progression, "spell_slots_for", lambda *args: {})
+    monkeypatch.setattr("ai_dm.rules.derived.spell_slots_for", lambda *args: {})
     assert spell_candidates(hero, registry, LevelChoices(level=3)) == []
 
 

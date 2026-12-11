@@ -411,6 +411,20 @@
   Тест `tests/unit/rules/test_multiclass_spell_class.py` (9).
   Проверка: ruff чистый; rules, combat, protocol, game без slow — 16929 passed, 1 xfailed (31 мин,
   `taskpolicy -b`, `-n 2`).
-  Коммит: — (ждёт «коммить»).
+  Коммит: 731b366.
+- КМ12 (2026-12-12): `derived.class_circle` — высший круг класса по его таблице на уровне класса;
+  `prepared_limit`/`cantrip_limit(…, class_id=None)` — по уровню класса (None — стартовый);
+  `CharacterSheet.all_prepared`/`all_known` — списки классов героя без повторов. Меню уровня
+  (`spell_candidates`, `spells_left`, `spell_errors`, `apply_spell_choices`, `book_candidates`,
+  `cantrip_candidates`, `known_cantrips`, `max_circle`, лимит заговоров) — список, круг, книга и лимит
+  поднимаемого класса; смена после отдыха — `spellcasting.swap_class` (класс снимаемого, иначе первый класс
+  со сменой, в списке которого берущееся); каст и ритуал в бою и вне боя — из списков всех классов, Адепт
+  ритуалов — из книги волшебника. Находка: подготовка из книги не ограничивалась кругом (волшебник 2 мог
+  подготовить 2-й круг) — исправлено. Решено без вопроса: заговор, известный другим классом, в кандидаты
+  не идёт; бонус заговоров от умений (Чудотворец) — к любому классу. Лист и рассказчик (`prepared_of()`
+  стартового) — КМ13, КМ14. Три старых теста подменяли `spell_slots_for` в модуле — подмена перенесена
+  в `derived` (ожидаемо). Тест `tests/unit/rules/test_multiclass_prepared.py` (9).
+  Проверка: ruff чистый; rules, game, protocol, combat без slow — 16935 passed, 3 упали (подмена, см. выше;
+  перепрогон трёх файлов — 226 passed), 1 xfailed (37 мин, `taskpolicy -b`, `-n 2`).
 
 (по критериям, после раскладки)

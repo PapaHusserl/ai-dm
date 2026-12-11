@@ -6,6 +6,7 @@ from ai_dm.rules import invocations
 from ai_dm.rules.derived import (
     always_prepared,
     by_level,
+    class_circle,
     hero_feature_ids,
     hero_training,
     hp_per_level,
@@ -13,7 +14,6 @@ from ai_dm.rules.derived import (
     prepared_limit,
     proficiency_extras,
     resource_maxes,
-    spell_slots_for,
     table_value,
     weapon_proficient,
 )
@@ -421,31 +421,34 @@ def next_choice(hero, registry, choices) -> str | None:
 
 def spells_left(hero, registry, choices) -> int:
     # сколько заклинаний ещё можно подготовить до лимита уровня (Метка не считается)
-    limit = prepared_limit(hero, registry)
+    # лимит и подготовленные -- поднимаемого класса (КМ12)
+    class_id = hero.sheet.leveled.class_id
+    limit = prepared_limit(hero, registry, class_id)
     if limit is None:
         return 0
-    return limit - len(hero.sheet.prepared_of()) - len(choices.spells_add)
+    return limit - len(hero.sheet.prepared_of(class_id)) - len(choices.spells_add)
 
 
 def spell_candidates(hero, registry, choices) -> list[str]:
-    # заклинания класса 1+ круга, доступные по ячейкам и ещё не подготовленные
+    # заклинания поднимаемого класса 1+ круга, доступные по его таблице и ещё не подготовленные
     sheet = hero.sheet
-    spellcasting = registry.get("class", sheet.class_id).spellcasting
+    class_id = sheet.leveled.class_id
+    spellcasting = registry.get("class", class_id).spellcasting
     if spellcasting is None or spellcasting.prepared_by_level is None:
         return []
-    max_circle = max(spell_slots_for(registry, spellcasting.progression, sheet.level), default=0)
-    taken = sheet.prepared_of() + choices.spells_add + always_prepared(hero, registry)
+    max_circle = class_circle(hero, registry, class_id)
+    taken = sheet.all_prepared() + choices.spells_add + always_prepared(hero, registry)
     if spellcasting.spellbook:
         # книга волшебника: подготовить можно только заклинание из книги, в том числе внесённое
         # на этом уровне
-        book = sheet.known_of() + picked(choices, "spellbook", "savant_spell")
+        book = sheet.known_of(class_id) + picked(choices, "spellbook", "savant_spell")
         return [
             spell_id for spell_id in book
-            if registry.get("spell", spell_id).level >= 1 and spell_id not in taken
+            if 1 <= registry.get("spell", spell_id).level <= max_circle and spell_id not in taken
         ]
     return [
         spell.id for spell in registry.all("spell")
-        if sheet.class_id in spell.classes and 1 <= spell.level <= max_circle
+        if class_id in spell.classes and 1 <= spell.level <= max_circle
         and spell.id not in taken
     ]
 
@@ -662,47 +665,51 @@ def spell_errors(hero, registry, choices) -> list[tuple[str, str]]:
     adds = [s for s in choices.spells_add if s not in always]
     if not adds:
         return []
+    # подготовка -- в поднимаемый класс: его список, его таблица, его лимит (КМ12)
     sheet = hero.sheet
-    spellcasting = registry.get("class", sheet.class_id).spellcasting
+    class_id = sheet.leveled.class_id
+    spellcasting = registry.get("class", class_id).spellcasting
     if spellcasting is None:
         return [("spells_invalid", "класс не владеет заклинаниями")]
     errors = []
     if len(set(adds)) != len(adds):
         errors.append(("spells_invalid", "заклинания: есть повторы"))
-    max_circle = max(spell_slots_for(registry, spellcasting.progression, sheet.level), default=0)
+    max_circle = class_circle(hero, registry, class_id)
     for spell_id in adds:
         if not registry.has("spell", spell_id):
             errors.append(("spells_invalid", f"неизвестное заклинание: {spell_id}"))
             continue
         spell = registry.get("spell", spell_id)
-        book = sheet.known_of() + picked(choices, "spellbook", "savant_spell")
+        book = sheet.known_of(class_id) + picked(choices, "spellbook", "savant_spell")
         if spellcasting.spellbook and spell_id not in book:
             errors.append(("spells_invalid", f"заклинания нет в книге: {spell_id}"))
-        elif sheet.class_id not in spell.classes:
+        elif class_id not in spell.classes:
             errors.append(("spells_invalid", f"заклинание не из списка класса: {spell_id}"))
         elif spell.level < 1:
             errors.append(("spells_invalid", f"заговоры здесь не выбираются: {spell_id}"))
         elif spell.level > max_circle:
             errors.append(("spells_invalid", f"круг заклинания недоступен: {spell_id}"))
-        elif spell_id in sheet.prepared_of():
+        elif spell_id in sheet.all_prepared():
             errors.append(("spells_invalid", f"заклинание уже подготовлено: {spell_id}"))
-    limit = prepared_limit(hero, registry)
-    if limit is not None and len(sheet.prepared_of()) + len(adds) > limit:
+    limit = prepared_limit(hero, registry, class_id)
+    if limit is not None and len(sheet.prepared_of(class_id)) + len(adds) > limit:
         errors.append(("spells_invalid", f"подготовленных заклинаний больше {limit}"))
     return errors
 
 
 def apply_spell_choices(hero, registry, choices) -> None:
     # заговоры, книга, Знаток воплощения -- в известные; выбранные на подготовку -- в подготовленные
+    # всё -- в списки поднимаемого класса (КМ12)
     sheet = hero.sheet
+    class_id = sheet.leveled.class_id
     if picked(choices, *PICK_KEYS):
-        sheet.known_of().extend(picked(choices, *PICK_KEYS))
+        sheet.known_of(class_id).extend(picked(choices, *PICK_KEYS))
     for spell_id in choices.spells_add:
         if spell_id in always_prepared(hero, registry):
             continue
-        if spell_id not in sheet.known_of():
-            sheet.known_of().append(spell_id)
-        sheet.prepared_of().append(spell_id)
+        if spell_id not in sheet.known_of(class_id):
+            sheet.known_of(class_id).append(spell_id)
+        sheet.prepared_of(class_id).append(spell_id)
 
 
 def apply_level_choices(hero, registry, choices):

@@ -7,11 +7,11 @@ from ai_dm.rules.derived import (
     ability_part,
     always_prepared,
     at_will_cast,
+    class_circle,
     effect_amount,
     free_cast_pool,
     hero_feature_ids,
     prepared_limit,
-    spell_slots_for,
     spellcasting_ability,
 )
 from ai_dm.rules.names import ABILITY_SHORT
@@ -205,9 +205,9 @@ def ritual_problem(hero, spell, circle, registry, cast_checks):
     # ритуал без ячейки: с пометкой «ритуал», подготовленное либо (Адепт ритуалов) из книги
     if not spell.ritual:
         return ("not_ritual", f"{spell.name} нельзя сотворить как ритуал")
-    prepared = list(hero.sheet.prepared_of()) + always_prepared(hero, registry)
+    prepared = hero.sheet.all_prepared() + always_prepared(hero, registry)
     adept = "ritual_adept" in hero_feature_ids(hero, registry)
-    if spell.id not in prepared and not (adept and spell.id in hero.sheet.known_of()):
+    if spell.id not in prepared and not (adept and spell.id in hero.sheet.known_of("wizard")):
         return ("not_prepared", f"заклинание {spell.name} не подготовлено и не в книге")
     if circle != spell.level:
         return ("bad_circle", f"ритуал {spell.name} — только базовым кругом {spell.level}")
@@ -223,10 +223,10 @@ def cast_problem(hero, spell, circle, free, registry, cast_checks, ritual=False)
         return ritual_problem(hero, spell, circle, registry, cast_checks)
     if spell.level == 0:
         # заговоры умений (Воинственность друида) -- всегда подготовлены
-        if spell.id not in list(hero.sheet.known_of()) + always_prepared(hero, registry):
+        if spell.id not in hero.sheet.all_known() + always_prepared(hero, registry):
             return ("not_known", f"заговор {spell.name} герой не знает")
     else:
-        prepared = list(hero.sheet.prepared_of()) + always_prepared(hero, registry)
+        prepared = hero.sheet.all_prepared() + always_prepared(hero, registry)
         if spell.id not in prepared:
             return ("not_prepared", f"заклинание {spell.name} не подготовлено")
     if not circle_allowed(spell, circle, free):
@@ -374,11 +374,31 @@ def add_spell_duration(hero, spell, now_s, circle=None) -> None:
     )
 
 
+def swap_class(hero, registry, drop, take) -> str:
+    # класс смены подготовленных (КМ12): класс снимаемого заклинания, иначе первый класс героя
+    # со сменой, в списке которого берущееся; иначе стартовый
+    sheet = hero.sheet
+    for spell_id in drop:
+        for entry in sheet.classes:
+            if spell_id in sheet.spells_prepared.get(entry.class_id, []):
+                return entry.class_id
+    for entry in sheet.classes:
+        casting = registry.get("class", entry.class_id).spellcasting
+        if casting is None or casting.prepared_swap is None:
+            continue
+        if any(registry.has("spell", s) and entry.class_id in registry.get("spell", s).classes
+               for s in take):
+            return entry.class_id
+    return sheet.class_id
+
+
 def swap_problem(hero, registry, drop, take, cap=None):
     # почему нельзя сменить подготовленные после отдыха: (код, сообщение) или None;
-    # cap -- предел замен короткого отдыха (Запоминание заклинания), иначе prepared_swap класса
+    # cap -- предел замен короткого отдыха (Запоминание заклинания), иначе prepared_swap класса;
+    # круг, список, книга и лимит -- класса смены на его уровне (КМ12)
     sheet = hero.sheet
-    spellcasting = registry.get("class", sheet.class_id).spellcasting
+    class_id = swap_class(hero, registry, drop, take)
+    spellcasting = registry.get("class", class_id).spellcasting
     if spellcasting is None or spellcasting.prepared_swap is None:
         return ("no_spellcasting", "у класса героя нет смены подготовленных заклинаний")
     swap = spellcasting.prepared_swap if cap is None else cap
@@ -388,41 +408,42 @@ def swap_problem(hero, registry, drop, take, cap=None):
         return ("swap_limit", f"за длинный отдых можно сменить не больше {swap} (следопыт — одно)")
     if len(set(drop)) != len(drop) or len(set(take)) != len(take):
         return ("bad_swap", "в списках drop и take есть повторы")
-    max_circle = max(spell_slots_for(registry, spellcasting.progression, sheet.level), default=0)
+    max_circle = class_circle(hero, registry, class_id)
     class_ids = [
         s.id for s in registry.all("spell")
-        if sheet.class_id in s.classes and 1 <= s.level <= max_circle
+        if class_id in s.classes and 1 <= s.level <= max_circle
     ]
     if spellcasting.spellbook:
         # книга волшебника: брать можно только заклинания из книги
-        class_ids = [s for s in class_ids if s in sheet.known_of()]
+        class_ids = [s for s in class_ids if s in sheet.known_of(class_id)]
     for spell_id in take:
         if not registry.has("spell", spell_id):
             ids = ", ".join(sorted(class_ids)[:20])
             return ("unknown_spell", f"нет заклинания {spell_id!r}; допустимые id: {ids}")
     always = always_prepared(hero, registry)
     for spell_id in drop:
-        if spell_id not in sheet.prepared_of() or spell_id in always:
+        if spell_id not in sheet.prepared_of(class_id) or spell_id in always:
             return ("not_prepared", f"заклинание {spell_id} не подготовлено или снимать нельзя")
     for spell_id in take:
         spell = registry.get("spell", spell_id)
-        if spell_id in sheet.prepared_of() or spell_id in always:
+        if spell_id in sheet.all_prepared() or spell_id in always:
             return ("already_prepared", f"заклинание {spell.name} уже подготовлено")
-        if sheet.class_id not in spell.classes or spell.level < 1 or spell.level > max_circle:
+        if class_id not in spell.classes or spell.level < 1 or spell.level > max_circle:
             return ("bad_spell", f"{spell.name}: не из списка класса, заговор или круг недоступен")
-        if spellcasting.spellbook and spell_id not in sheet.known_of():
+        if spellcasting.spellbook and spell_id not in sheet.known_of(class_id):
             return ("not_in_book", f"{spell.name}: нет в книге заклинаний")
-    limit = prepared_limit(hero, registry)
-    if limit is not None and len(sheet.prepared_of()) - len(drop) + len(take) > limit:
+    limit = prepared_limit(hero, registry, class_id)
+    if limit is not None and len(sheet.prepared_of(class_id)) - len(drop) + len(take) > limit:
         return ("prepared_limit", f"подготовленных заклинаний больше {limit}")
     return None
 
 
 def swap_prepared(hero, registry, drop, take) -> None:
-    # смена подготовленных (проверена swap_problem): источник -- список класса, как на уровне
-    prepared = hero.sheet.prepared_of()
+    # смена подготовленных (проверена swap_problem): источник -- список класса смены (КМ12)
+    class_id = swap_class(hero, registry, drop, take)
+    prepared = hero.sheet.prepared_of(class_id)
     prepared[:] = [s for s in prepared if s not in drop]
     for spell_id in take:
         prepared.append(spell_id)
-        if spell_id not in hero.sheet.known_of():
-            hero.sheet.known_of().append(spell_id)
+        if spell_id not in hero.sheet.known_of(class_id):
+            hero.sheet.known_of(class_id).append(spell_id)

@@ -21,7 +21,7 @@ def react(engine, target_ref, result, ac) -> None:
         return
     if not ac <= result.total < ac + SHIELD_BONUS:
         return
-    if "shield" not in list(hero.sheet.prepared_of()) + always_prepared(hero, engine.registry):
+    if "shield" not in hero.sheet.all_prepared() + always_prepared(hero, engine.registry):
         return
     spell = engine.registry.get("spell", "shield")
     circles = usable_circles(hero, spell)

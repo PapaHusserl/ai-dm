@@ -722,13 +722,26 @@ def mastery_limit(hero, registry) -> int:
     return char_class.weapon_mastery_count
 
 
-def prepared_limit(hero, registry) -> int | None:
-    # сколько заклинаний можно подготовить на уровне героя; None = без ограничения
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
+def class_circle(hero, registry, class_id: str | None = None) -> int:
+    # высший круг заклинаний класса к подготовке и в книгу -- по таблице класса на уровне класса,
+    # не по общим ячейкам (К-мульти, КМ12); class_id None -- стартовый класс
+    class_id = class_id or hero.sheet.class_id
+    spellcasting = registry.get("class", class_id).spellcasting
+    if spellcasting is None:
+        return 0
+    slots = spell_slots_for(registry, spellcasting.progression, hero.sheet.class_level(class_id))
+    return max(slots, default=0)
+
+
+def prepared_limit(hero, registry, class_id: str | None = None) -> int | None:
+    # сколько заклинаний класса можно подготовить на уровне класса (КМ12); None = без ограничения;
+    # class_id None -- стартовый класс
+    class_id = class_id or hero.sheet.class_id
+    spellcasting = registry.get("class", class_id).spellcasting
     if spellcasting is None:
         return None
     if spellcasting.prepared_by_level is not None:
-        return by_level(spellcasting.prepared_by_level, hero.sheet.level)
+        return by_level(spellcasting.prepared_by_level, hero.sheet.class_level(class_id))
     return spellcasting.prepared
 
 
@@ -751,10 +764,11 @@ def cantrip_bonus(registry, feature_ids) -> int:
     return total
 
 
-def cantrip_limit(hero, registry) -> int:
-    # сколько заговоров знает герой на своём уровне
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    base = class_cantrips(spellcasting, hero.sheet.level)
+def cantrip_limit(hero, registry, class_id: str | None = None) -> int:
+    # сколько заговоров класса знает герой на уровне класса (КМ12); class_id None -- стартовый
+    class_id = class_id or hero.sheet.class_id
+    spellcasting = registry.get("class", class_id).spellcasting
+    base = class_cantrips(spellcasting, hero.sheet.class_level(class_id))
     return base + cantrip_bonus(registry, hero_feature_ids(hero, registry))
 
 

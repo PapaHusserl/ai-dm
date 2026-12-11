@@ -33,7 +33,7 @@ def ready(engine, hero_ref, attacker_ref) -> bool:
         return False
     if silenced(engine, hero_ref) or engine.part(attacker_ref).status in ("dead", "fled"):
         return False
-    if SPELL_ID not in list(hero.sheet.prepared_of()) + always_prepared(hero, engine.registry):
+    if SPELL_ID not in hero.sheet.all_prepared() + always_prepared(hero, engine.registry):
         return False
     spell = engine.registry.get("spell", SPELL_ID)
     zones = engine.state.zones
@@ -69,7 +69,7 @@ def toggle_options(engine, hero_ref) -> list:
     from ai_dm.combat.available import ActionOption
 
     hero = engine.heroes[hero_ref]
-    if SPELL_ID not in list(hero.sheet.prepared_of()) + always_prepared(hero, engine.registry):
+    if SPELL_ID not in hero.sheet.all_prepared() + always_prepared(hero, engine.registry):
         return []
     word = "не отвечать" if accepts(engine, hero_ref) else "отвечать"
     return [

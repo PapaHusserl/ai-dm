@@ -307,8 +307,6 @@ def test_unknown_spell_hint_is_cut_to_twenty_ids(registry):
 
 
 def test_class_without_slots_has_no_candidates_for_the_hint(registry, monkeypatch):
-    from ai_dm.rules import spellcasting
-
-    monkeypatch.setattr(spellcasting, "spell_slots_for", lambda *args: {})
+    monkeypatch.setattr("ai_dm.rules.derived.spell_slots_for", lambda *args: {})
     problem = swap_problem(cleric(registry), registry, [], ["no_such_spell"])
     assert problem == ("unknown_spell", "нет заклинания 'no_such_spell'; допустимые id: ")

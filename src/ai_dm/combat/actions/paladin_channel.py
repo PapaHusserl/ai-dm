@@ -127,7 +127,7 @@ def steed_choices(engine, ref) -> list[tuple[int, bool]]:
     if not engine.is_hero(ref) or not engine.part(ref).turn.action or silenced(engine, ref):
         return []
     hero = engine.heroes[ref]
-    if STEED_SPELL not in always_prepared(hero, engine.registry) + list(hero.sheet.prepared_of()):
+    if STEED_SPELL not in always_prepared(hero, engine.registry) + hero.sheet.all_prepared():
         return []
     spell = engine.registry.get("spell", STEED_SPELL)
     result = []

@@ -16,7 +16,7 @@ def react(engine, target_ref, from_zone_id) -> bool:
     mute = zone_effects.zone_effects(engine, from_zone_id, "silence")
     if not engine.is_capable(target_ref) or "incapacitated" in conditions or mute:
         return False
-    prepared = list(hero.sheet.prepared_of()) + always_prepared(hero, engine.registry)
+    prepared = hero.sheet.all_prepared() + always_prepared(hero, engine.registry)
     spell = engine.registry.get("spell", "feather_fall")
     circles = usable_circles(hero, spell)
     if "feather_fall" not in prepared or not circles:

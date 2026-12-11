@@ -1,4 +1,4 @@
-from ai_dm.rules.derived import cantrip_limit, class_cantrips, spell_slots_for
+from ai_dm.rules.derived import cantrip_limit, class_cantrips, class_circle
 
 # выборы уровня, которые кладутся в known_of() (заговоры, книга волшебника, Знаток воплощения)
 PICK_KEYS = ("cantrip", "spellbook", "savant_spell")
@@ -56,36 +56,38 @@ def picked(choices, *keys) -> list[str]:
 
 
 def max_circle(hero, registry) -> int:
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    if spellcasting is None:
-        return 0
-    return max(spell_slots_for(registry, spellcasting.progression, hero.sheet.level), default=0)
+    # высший круг поднимаемого класса по его таблице на уровне класса (КМ12)
+    return class_circle(hero, registry, hero.sheet.leveled.class_id)
 
 
-def known_cantrips(hero, registry) -> list[str]:
-    class_id = hero.sheet.class_id
-    spells = [registry.get("spell", s) for s in hero.sheet.known_of()]
+def known_cantrips(hero, registry, class_id: str | None = None) -> list[str]:
+    # заговоры класса из его известных (class_id None -- поднимаемый класс)
+    class_id = class_id or hero.sheet.leveled.class_id
+    spells = [registry.get("spell", s) for s in hero.sheet.known_of(class_id)]
     return [s.id for s in spells if s.level == 0 and class_id in s.classes]
 
 
 def cantrip_candidates(hero, registry, choices) -> list[str]:
-    # заговоры класса, которых герой ещё не знает
+    # заговоры поднимаемого класса, которых герой ещё не знает (ни одним классом)
     sheet = hero.sheet
-    taken = set(sheet.known_of()) | set(picked(choices, "cantrip"))
+    class_id = sheet.leveled.class_id
+    taken = set(sheet.all_known()) | set(picked(choices, "cantrip"))
     return [
         s.id for s in registry.all("spell")
-        if sheet.class_id in s.classes and s.level == 0 and s.id not in taken
+        if class_id in s.classes and s.level == 0 and s.id not in taken
     ]
 
 
 def book_candidates(hero, registry, choices, school=None) -> list[str]:
-    # заклинания класса 1+ круга по ячейкам героя, которых нет в книге (school -- только эта школа)
+    # заклинания поднимаемого класса 1+ круга по его таблице, которых нет в книге
+    # (school -- только эта школа)
     sheet = hero.sheet
+    class_id = sheet.leveled.class_id
     circle = max_circle(hero, registry)
-    taken = set(sheet.known_of()) | set(picked(choices, *PICK_KEYS))
+    taken = set(sheet.known_of(class_id)) | set(picked(choices, *PICK_KEYS))
     return [
         s.id for s in registry.all("spell")
-        if sheet.class_id in s.classes and 1 <= s.level <= circle and s.id not in taken
+        if class_id in s.classes and 1 <= s.level <= circle and s.id not in taken
         and (school is None or s.school == school)
     ]
 
@@ -114,7 +116,7 @@ def book_errors(hero, registry, choices, needed) -> list[tuple[str, str]]:
         errors += pick_errors(key, picks, due, allowed[key], seen)
         seen += picks
     if choices.feature_choices.get("cantrip"):
-        limit = cantrip_limit(hero, registry)
+        limit = cantrip_limit(hero, registry, hero.sheet.leveled.class_id)
         total = len(known_cantrips(hero, registry)) + len(choices.feature_choices["cantrip"])
         if total > limit:
             errors.append(("cantrip_invalid", f"заговоров больше {limit}"))

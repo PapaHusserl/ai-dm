@@ -55,7 +55,7 @@ def close_window(engine, ref, kind="") -> None:
 
 def smite_spells(engine, ref) -> list:
     hero = engine.heroes[ref]
-    ready = set(hero.sheet.prepared_of()) | set(always_prepared(hero, engine.registry))
+    ready = set(hero.sheet.all_prepared()) | set(always_prepared(hero, engine.registry))
     return [engine.registry.get("spell", s) for s in SMITES if s in ready]
 
 
