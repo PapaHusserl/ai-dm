@@ -5,6 +5,7 @@ from ai_dm.rules import wild_shape
 from ai_dm.rules.boons import BOONS
 from ai_dm.rules.creatures import hp_label, live_effects
 from ai_dm.rules.derived import (
+    REPEATABLE,
     ability_mod,
     always_prepared,
     bardic_die,
@@ -17,11 +18,13 @@ from ai_dm.rules.derived import (
     passive_perception,
     prepared_limit,
     proficiency,
+    regular_slots,
     resource_maxes,
     saving_throw_bonus,
     skill_bonus,
     slot_pool_id,
     speed_bonuses,
+    spell_class,
     spell_slots,
     until_text,
 )
@@ -274,13 +277,27 @@ def inv_lines(hero, registry, money_text):
     return lines
 
 
+def classes_text(hero, registry, subclasses=True) -> str:
+    # «воин 3 (Чемпион) / плут 2» -- классы героя с уровнями (К-мульти, КМ13)
+    parts = []
+    for entry in hero.sheet.classes:
+        text = f"{registry.get('class', entry.class_id).name.lower()} {entry.level}"
+        if subclasses and entry.subclass_id is not None:
+            text += f" ({registry.get('subclass', entry.subclass_id).name})"
+        parts.append(text)
+    return " / ".join(parts)
+
+
 def title_line(hero, registry):
     sheet = hero.sheet
     species = registry.get("species", sheet.species_id).name.lower()
-    char_class = registry.get("class", sheet.class_id).name.lower()
-    text = f"{hero.name} — {species}, {char_class} {sheet.level} ур."
-    if sheet.subclass_id is not None:
-        text += f" ({registry.get('subclass', sheet.subclass_id).name})"
+    if len(sheet.classes) > 1:
+        text = f"{hero.name} — {species}, {classes_text(hero, registry)}, {sheet.level} ур."
+    else:
+        char_class = registry.get("class", sheet.class_id).name.lower()
+        text = f"{hero.name} — {species}, {char_class} {sheet.level} ур."
+        if sheet.subclass_id is not None:
+            text += f" ({registry.get('subclass', sheet.subclass_id).name})"
     text += f", опыт {sheet.xp}"
     if sheet.level < max_level(registry):
         text += f"/{xp_for_level(sheet.level + 1, registry)}"
@@ -526,6 +543,10 @@ def slots_lines(hero, registry):
         current, _ = pool_now(hero, registry, slot_pool_id(hero, registry, circle))
         dots = "●" * current + "○" * (maximum - current)
         lines.append(f"{circle} круг: {dots} ({current}/{maximum})")
+    # ячейки договора рядом с обычными -- своей строкой (КМ13)
+    pact = pact_slot_text(hero, registry) if regular_slots(hero, registry) else None
+    if pact is not None:
+        lines.append(pact)
     return lines
 
 
@@ -556,35 +577,61 @@ def spell_names(hero, registry):
     return sorted(names)
 
 
-def spell_ids(hero, registry):
-    ids = []
+def caster_ids(hero, registry) -> list[str]:
+    # заклинательские классы героя по порядку классов
+    return [
+        c.class_id for c in hero.sheet.classes
+        if registry.get("class", c.class_id).spellcasting is not None
+    ]
+
+
+def own_always(hero, registry, class_id) -> list[str]:
+    # всегда подготовленные заклинания класса; без своего заклинательского класса -- первого
+    casters = caster_ids(hero, registry)
+    result = []
+    for spell_id in always_prepared(hero, registry):
+        owner = spell_class(hero, registry, spell_id)
+        if (owner if owner in casters else casters[0]) == class_id:
+            result.append(spell_id)
+    return result
+
+
+def spell_ids(hero, registry, class_id=None):
+    # заклинания героя; с class_id -- только этого класса (КМ13)
     sheet = hero.sheet
-    for spell_id in always_prepared(hero, registry) + sheet.prepared_of() + sheet.known_of():
+    if class_id is None:
+        source = always_prepared(hero, registry) + sheet.all_prepared() + sheet.all_known()
+    else:
+        source = own_always(hero, registry, class_id) + sheet.prepared_of(class_id)
+        source += sheet.known_of(class_id)
+    ids = []
+    for spell_id in source:
         if spell_id not in ids:
             ids.append(spell_id)
     return ids
 
 
-def listed_spell_ids(hero, registry, book):
+def listed_spell_ids(hero, registry, book, class_id=None):
     # что /spells показывает по кругам: у волшебника с книгой — заговоры и подготовленные
-    ids = spell_ids(hero, registry)
+    ids = spell_ids(hero, registry, class_id)
     if not book:
         return ids
-    prepared = set(always_prepared(hero, registry)) | set(hero.sheet.prepared_of())
+    prepared = set(always_prepared(hero, registry)) | set(hero.sheet.prepared_of(class_id))
     return [
         s for s in ids
         if s in prepared or not registry.has("spell", s) or registry.get("spell", s).level == 0
     ]
 
 
-def prepared_header(hero, registry):
-    return f"Подготовлено ({len(hero.sheet.prepared_of())}/{prepared_limit(hero, registry)}):"
+def prepared_header(hero, registry, class_id=None):
+    count = len(hero.sheet.prepared_of(class_id))
+    return f"Подготовлено ({count}/{prepared_limit(hero, registry, class_id)}):"
 
 
-def book_lines(hero, registry, width):
+def book_lines(hero, registry, width, class_id=None):
     # книга волшебника: заклинания 1+ круга по кругам
     by_circle = {}
-    for spell_id in hero.sheet.known_of():
+    for spell_id in hero.sheet.known_of(class_id):
         if registry.has("spell", spell_id) and registry.get("spell", spell_id).level >= 1:
             spell = registry.get("spell", spell_id)
             by_circle.setdefault(spell.level, []).append(spell.name)
@@ -596,13 +643,26 @@ def book_lines(hero, registry, width):
 
 
 def spells_lines(hero, registry, width, with_description=True):
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    if spellcasting is None:
+    # ячейки, заклинания блоком на класс (у двух и более заклинательских -- с заголовком класса),
+    # бесплатные применения
+    casters = caster_ids(hero, registry)
+    if not casters:
         return ["Заклинаний нет."]
     lines = ["Ячейки:"]
     lines += ["  " + text for text in slots_lines(hero, registry)]
+    for class_id in casters:
+        if len(casters) > 1:
+            lines.append(f"{registry.get('class', class_id).name}:")
+        lines += class_spells_lines(hero, registry, class_id, width, with_description)
+    return lines + free_cast_lines(hero, registry)
+
+
+def class_spells_lines(hero, registry, class_id, width, with_description):
+    # заклинания класса по кругам; у класса с книгой -- подготовленные с лимитом и книга
+    spellcasting = registry.get("class", class_id).spellcasting
+    lines = []
     by_level = {}
-    for spell_id in listed_spell_ids(hero, registry, spellcasting.spellbook):
+    for spell_id in listed_spell_ids(hero, registry, spellcasting.spellbook, class_id):
         if not registry.has("spell", spell_id):
             by_level.setdefault(0, []).append((spell_id, None))
             continue
@@ -611,7 +671,7 @@ def spells_lines(hero, registry, width, with_description=True):
     shown = not spellcasting.spellbook
     for level in sorted(by_level):
         if level > 0 and not shown:
-            lines.append(prepared_header(hero, registry))
+            lines.append(prepared_header(hero, registry, class_id))
             shown = True
         lines.append("Заговоры:" if level == 0 else f"Заклинания, {level} круг:")
         for name, spell in sorted(by_level[level], key=lambda pair: pair[0]):
@@ -623,8 +683,14 @@ def spells_lines(hero, registry, width, with_description=True):
                 lines += description_lines(spell.description, width)
     if spellcasting.spellbook:
         if not shown:
-            lines.append(prepared_header(hero, registry))
-        lines += book_lines(hero, registry, width)
+            lines.append(prepared_header(hero, registry, class_id))
+        lines += book_lines(hero, registry, width, class_id)
+    return lines
+
+
+def free_cast_lines(hero, registry):
+    # «Бесплатные применения:» -- заклинания без ячейки из пулов умений
+    lines = []
     free = []
     effects = hero_effects(hero, registry)
     for spell_id in always_prepared(hero, registry):
@@ -644,27 +710,35 @@ def spells_lines(hero, registry, width, with_description=True):
 
 
 def feature_groups(hero, registry):
-    # [(заголовок, [id умений])]: класс, подкласс, вид, выбранные варианты идут за своим умением
+    # [(заголовок, [id умений])]: классы с подклассами по порядку (по уровню своего класса, умение,
+    # данное прежним классом, не повторяется -- КМ13), вид; выбранные варианты идут за своим умением
     sheet = hero.sheet
     options = sheet.feature_choices
+    seen: set[str] = set()
+
+    def by_level(rows, level):
+        return [r.feature for r in rows if r.level <= level]
 
     def with_options(feature_ids):
         result = []
         for feature_id in feature_ids:
+            if feature_id in seen and feature_id not in REPEATABLE:
+                continue
             result.append(feature_id)
             if feature_id in options:
                 result += options[feature_id]
         return result
 
-    char_class = registry.get("class", sheet.class_id)
-    groups = [(char_class.name, with_options(
-        [r.feature for r in char_class.features if r.level <= sheet.level]
-    ))]
-    if sheet.subclass_id is not None and registry.has("subclass", sheet.subclass_id):
-        subclass = registry.get("subclass", sheet.subclass_id)
-        groups.append((subclass.name, with_options(
-            [r.feature for r in subclass.features if r.level <= sheet.level]
-        )))
+    groups = []
+    for entry in sheet.classes:
+        char_class = registry.get("class", entry.class_id)
+        own = [(char_class.name, with_options(by_level(char_class.features, entry.level)))]
+        if entry.subclass_id is not None and registry.has("subclass", entry.subclass_id):
+            subclass = registry.get("subclass", entry.subclass_id)
+            own.append((subclass.name, with_options(by_level(subclass.features, entry.level))))
+        for _title, ids in own:
+            seen.update(ids)
+        groups += own
     if registry.has("species", sheet.species_id):
         species = registry.get("species", sheet.species_id)
         groups.append((species.name, with_options(species.traits)))
