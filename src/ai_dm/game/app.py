@@ -44,6 +44,9 @@ from ai_dm.rules.names import ABILITY_NAMES, SKILL_NAMES  # noqa: F401
 from ai_dm.rules.patron import ensure_patron
 from ai_dm.rules.picks import LIST_PICKS, LIST_TITLES
 from ai_dm.rules.progression import (
+    MC_INSTRUMENT,
+    MC_KEYS,
+    MC_SKILL,
     can_level_up,
     choice_options,
     expertise_owed,
@@ -61,6 +64,8 @@ CHOICE_TITLES = {
     "expertise": "навык для экспертизы",
     "weapon_mastery": "мастерство оружия",
     "primal_skill": "навык Первобытного знания",
+    MC_SKILL: "навык нового класса",
+    MC_INSTRUMENT: "музыкальный инструмент нового класса",
     "subclass": "подкласс",
     "asi_or_feat": "повышение характеристик или черту",
     "spells": "заклинание для подготовки",
@@ -359,7 +364,7 @@ class GameApp:
 
     def menu_label(self, key) -> str:
         # подпись пункта меню выбора уровня: название из контента, навыка или характеристики
-        for kind in ("feat", "subclass", "feature", "spell", "weapon", "monster"):
+        for kind in ("feat", "subclass", "feature", "spell", "weapon", "monster", "item"):
             if self.registry.has(kind, key):
                 return self.registry.get(kind, key).name
         if key in WORD_LABELS:
@@ -377,7 +382,7 @@ class GameApp:
             draft.fighting_style = key
         elif step == "expertise":
             draft.expertise.append(key)
-        elif step in ("weapon_mastery", *PICK_KEYS, *LIST_PICKS, *invocations.MULTI_KEYS):
+        elif step in ("weapon_mastery", *MC_KEYS, *PICK_KEYS, *LIST_PICKS, *invocations.MULTI_KEYS):
             draft.feature_choices.setdefault(step, []).append(key)
         elif step == "subclass":
             draft.subclass_id = key

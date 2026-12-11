@@ -376,5 +376,17 @@
   Тест `tests/unit/rules/test_multiclass_training.py` (6).
   Проверка: ruff чистый; rules, content, combat без slow — 10449 passed, 1 упал (заглушка класса в
   test_classes_1_20 без `armor_training` — дополнена, файл 345 passed) (26 мин, `taskpolicy -b`, `-n 2`).
+- КМ9 (2026-12-11): вход в класс не первым (`progression.entering_training`: уровень 1 не стартового класса)
+  — шаги `multiclass_skill` (навыки из `skill_choices` класса, число — `multiclass_training.skills`) и
+  `multiclass_instrument` (бард: из `tool_training`, ещё без владения) — после Первобытного знания в
+  `next_choice`; выбор — в `skill_proficiencies`/`tool_proficiencies`, в `feature_choices` не пишется;
+  инструменты класса (воровские плута) — в `apply_level` при новой записи класса. В окне — подписи шагов
+  «навык нового класса», «музыкальный инструмент нового класса», подпись предмета в `menu_label`.
+  Решено без вопроса: число шагов не больше числа свободных вариантов (все навыки класса уже есть — шага
+  нет). Находка: воин → бард падает в `sync_resources` («класс не заклинатель», характеристика по первому
+  классу) — это КМ11; тест барда собирает запись класса без синхронизации ресурсов. Тесты
+  `tests/unit/rules/test_multiclass_entry.py` (8), `tests/unit/game/test_game_multiclass_entry.py` (3);
+  тесты commit КМ3/КМ4 дополнены навыком плута.
+  Проверка: ruff чистый; rules, game без slow — 8303 passed, 1 xfailed (13 мин, `taskpolicy -b`, `-n 2`).
 
 (по критериям, после раскладки)

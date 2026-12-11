@@ -46,6 +46,11 @@ SUBCLASS_LEVEL = 3
 ASI_FEAT = "ability_score_improvement"
 # Первобытное знание (варвар 3): навык из списка класса, feature_choices["primal_skill"]
 PRIMAL = "primal_skill"
+# вход в класс не первым (SRD 5.2, мультикласс): навыки и музыкальные инструменты на выбор
+MC_SKILL = "multiclass_skill"
+MC_INSTRUMENT = "multiclass_instrument"
+MC_KEYS = (MC_SKILL, MC_INSTRUMENT)
+MC_WORDS = {MC_SKILL: "навык нового класса", MC_INSTRUMENT: "музыкальный инструмент"}
 
 
 def max_level(registry) -> int:
@@ -133,11 +138,58 @@ def apply_level(hero, registry, gain: int, class_id: str | None = None) -> None:
     else:
         entry.level += 1
     sheet.level_history.append(class_id)
+    if entry is None:
+        add_class_tools(sheet, registry.get("class", class_id).multiclass_training.tools)
     # прибавка умений за уровень (Драконья устойчивость) -- к выпавшему приросту
     gain += hp_per_level(hero, registry)
     hero.creature.hp_max += gain
     hero.creature.hp_current += gain
     sync_resources(hero, registry)
+
+
+def add_class_tools(sheet, tools) -> None:
+    # инструменты класса при входе в него не первым (воровские инструменты плута)
+    sheet.tool_proficiencies += [t for t in tools if t not in sheet.tool_proficiencies]
+
+
+def entering_training(hero, registry):
+    # урезанные владения класса, в который герой входит этим уровнем не первым; иначе None
+    sheet = hero.sheet
+    entry = sheet.leveled
+    if entry.level != 1 or entry is sheet.classes[0]:
+        return None
+    return registry.get("class", entry.class_id).multiclass_training
+
+
+def mc_count(hero, registry, key) -> int:
+    # сколько навыков (инструментов) выбрать при входе в класс; не больше, чем есть вариантов
+    training = entering_training(hero, registry)
+    if training is None:
+        return 0
+    wanted = training.skills if key == MC_SKILL else training.instruments
+    return min(wanted, len(choice_options(hero, registry, key)))
+
+
+def mc_missing(hero, registry, choices, key) -> bool:
+    return len(choices.feature_choices.get(key, [])) < mc_count(hero, registry, key)
+
+
+def mc_errors(hero, registry, choices) -> list[tuple[str, str]]:
+    # навыки и инструменты входа в класс: без повторов, из списка класса, не сверх числа
+    errors = []
+    for key in MC_KEYS:
+        picks = choices.feature_choices.get(key, [])
+        if not picks:
+            continue
+        allowed = choice_options(hero, registry, key)
+        count = mc_count(hero, registry, key)
+        if count == 0:
+            errors.append(("option_invalid", f"{MC_WORDS[key]} на этом уровне не выбирается"))
+        elif len(picks) > count or len(set(picks)) != len(picks):
+            errors.append(("option_invalid", f"{MC_WORDS[key]}: не больше {count}, без повторов"))
+        elif any(p not in allowed for p in picks):
+            errors.append(("option_invalid", f"{MC_WORDS[key]} недоступен: {', '.join(picks)}"))
+    return errors
 
 
 def level_up(
@@ -250,6 +302,7 @@ def required_choices(hero, registry, level: int) -> set[str]:
     primal = any(r.level == level and r.feature == "primal_knowledge" for r in char_class.features)
     if primal and choice_options(hero, registry, PRIMAL):
         result.add(PRIMAL)
+    result |= {key for key in MC_KEYS if mc_count(hero, registry, key) > 0}
     for key in PICK_KEYS:
         if picks_due(hero, registry, key, level) > 0:
             result.add(key)
@@ -266,7 +319,7 @@ def required_choices(hero, registry, level: int) -> set[str]:
 # ключи required_choices, которые не являются умениями с вариантами
 FIXED_CHOICES = {
     "fighting_style", "expertise", "weapon_mastery", "asi_or_feat", "subclass", PRIMAL,
-    *PICK_KEYS, *LIST_PICKS,
+    *MC_KEYS, *PICK_KEYS, *LIST_PICKS,
 }
 
 
@@ -313,6 +366,9 @@ def missing_choices(hero, registry, choices) -> list[str]:
         result.append("не выбрано мастерство оружия")
     if PRIMAL in needed and not choices.feature_choices.get(PRIMAL):
         result.append("не выбран навык Первобытного знания")
+    for key in MC_KEYS:
+        if key in needed and mc_missing(hero, registry, choices, key):
+            result.append(f"не выбран: {MC_WORDS[key]}")
     for key in PICK_KEYS:
         if key in needed and picks_missing(hero, registry, choices, key):
             result.append(f"не выбрано: {PICK_WORDS[key]}")
@@ -339,6 +395,9 @@ def next_choice(hero, registry, choices) -> str | None:
         return "weapon_mastery"
     if PRIMAL in needed and not choices.feature_choices.get(PRIMAL):
         return PRIMAL
+    for key in MC_KEYS:
+        if key in needed and mc_missing(hero, registry, choices, key):
+            return key
     if "cantrip" in needed and picks_missing(hero, registry, choices, "cantrip"):
         return "cantrip"
     if "subclass" in needed:
@@ -431,6 +490,14 @@ def choice_options(hero, registry, key, choices=None) -> list[str]:
     if key == PRIMAL:
         options = registry.get("class", entry.class_id).skill_choices.options
         return [s for s in options if s not in sheet.skill_proficiencies]
+    if key in MC_KEYS:
+        char_class = registry.get("class", entry.class_id)
+        taken = choices.feature_choices.get(key, []) if choices else []
+        if key == MC_SKILL:
+            pool, owned = char_class.skill_choices.options, sheet.skill_proficiencies
+        else:
+            pool, owned = char_class.tool_training, sheet.tool_proficiencies
+        return [x for x in pool if x not in owned and x not in taken]
     if key in LIST_PICKS:
         return list_options(hero, registry, key, choices)
     if key == "cantrip":
@@ -545,11 +612,12 @@ def choice_errors(hero, registry, choices) -> list[tuple[str, str]]:
     # варианты умений
     errors += mastery_errors(hero, registry, choices, needed)
     errors += primal_errors(hero, registry, choices, needed)
+    errors += mc_errors(hero, registry, choices)
     errors += book_errors(hero, registry, choices, needed)
     errors += list_errors(hero, registry, choices)
     errors += invocations.errors(hero, registry, choices)
     for feature_id, picks in choices.feature_choices.items():
-        if feature_id in ("weapon_mastery", PRIMAL, *LIST_PICKS, *invocations.ALL_KEYS):
+        if feature_id in ("weapon_mastery", PRIMAL, *MC_KEYS, *LIST_PICKS, *invocations.ALL_KEYS):
             continue
         if feature_id in PICK_KEYS:
             continue
@@ -655,9 +723,11 @@ def apply_level_choices(hero, registry, choices):
     sheet.skill_expertise += choices.expertise
     sheet.weapon_masteries += choices.feature_choices.get("weapon_mastery", [])
     sheet.skill_proficiencies += choices.feature_choices.get(PRIMAL, [])
+    sheet.skill_proficiencies += choices.feature_choices.get(MC_SKILL, [])
+    sheet.tool_proficiencies += choices.feature_choices.get(MC_INSTRUMENT, [])
     options = {
         k: v for k, v in choices.feature_choices.items()
-        if k not in ("weapon_mastery", PRIMAL, *LIST_PICKS, *invocations.ALL_KEYS)
+        if k not in ("weapon_mastery", PRIMAL, *MC_KEYS, *LIST_PICKS, *invocations.ALL_KEYS)
         and k not in PICK_KEYS
     }
     sheet.feature_choices.update(copy.deepcopy(options))

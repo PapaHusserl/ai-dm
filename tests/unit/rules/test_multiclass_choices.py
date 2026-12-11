@@ -101,6 +101,10 @@ def test_commit_fighter3_rogue1_needs_only_rogue_choices(registry):
     hero = fighter(registry, 3)
     begin_level_up(hero, registry, class_id="rogue")
     hero.pending_level.draft.expertise = hero.sheet.skill_proficiencies[:2]
+    # навык плута при входе в класс (КМ9)
+    known = hero.sheet.skill_proficiencies
+    skill = next(s for s in registry.get("class", "rogue").skill_choices.options if s not in known)
+    hero.pending_level.draft.feature_choices["multiclass_skill"] = [skill]
     err = commit_level_up(hero, registry)
     assert err is None, (err.codes, err.messages)
     assert hero.sheet.class_level("rogue") == 1

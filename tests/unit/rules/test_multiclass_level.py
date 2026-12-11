@@ -102,6 +102,10 @@ def test_commit_level_up_applies_pending_class(registry):
     hero = fighter(registry, 1)
     begin_level_up(hero, registry, class_id="rogue")
     hero.pending_level.draft.expertise = hero.sheet.skill_proficiencies[:2]
+    # навык плута при входе в класс (КМ9)
+    known = hero.sheet.skill_proficiencies
+    skill = next(s for s in registry.get("class", "rogue").skill_choices.options if s not in known)
+    hero.pending_level.draft.feature_choices["multiclass_skill"] = [skill]
     err = commit_level_up(hero, registry)
     assert err is None, (err.codes, err.messages)
     assert [(c.class_id, c.level) for c in hero.sheet.classes] == [("fighter", 1), ("rogue", 1)]
