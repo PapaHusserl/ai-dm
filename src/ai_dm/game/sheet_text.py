@@ -13,6 +13,7 @@ from ai_dm.rules.derived import (
     hero_feature_ids,
     hero_speed,
     martial_arts_die,
+    pact_slots,
     passive_perception,
     prepared_limit,
     proficiency,
@@ -388,10 +389,7 @@ CHOICE_KINDS = {
 
 def pact_slot_text(hero, registry) -> str | None:
     # «Ячейки договора (2 круг) 1/2» -- у колдуна; иначе None
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    if spellcasting is None or spellcasting.progression != "pact":
-        return None
-    slots = spell_slots(hero, registry)
+    slots = pact_slots(hero, registry)
     if not slots:
         return None
     circle = max(slots)

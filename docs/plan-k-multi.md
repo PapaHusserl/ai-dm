@@ -388,5 +388,16 @@
   `tests/unit/rules/test_multiclass_entry.py` (8), `tests/unit/game/test_game_multiclass_entry.py` (3);
   тесты commit КМ3/КМ4 дополнены навыком плута.
   Проверка: ruff чистый; rules, game без slow — 8303 passed, 1 xfailed (13 мин, `taskpolicy -b`, `-n 2`).
+- КМ10 (2026-12-11): `derived.regular_slots` — один заклинательский класс (кроме договора) — его таблица на
+  уровне класса (раньше — на уровне персонажа), два и больше — `spell_slots_full` на уровне заклинателя:
+  полные + половина половинного с округлением вверх (SRD 5.2 «Multiclassing: Spell Slots»: «half your levels
+  (round up) in the Paladin and Ranger classes»); `pact_slots` — по уровню колдуна; `spell_slots` — обычные,
+  без них договор; `resource_maxes` кладёт оба пула рядом; `is_pact_caster` — колдун без обычных ячеек.
+  Лист (`pact_slot_text`) и рассказчик (`pact_slots`) читают договор у любого класса героя, не только у
+  первого. Решено без вопроса: округление вверх — по каждому половинному классу отдельно (паладин 1 +
+  следопыт 1 = 2-й уровень заклинателя). Тест `tests/unit/rules/test_multiclass_slots.py` (7).
+  Проверка: ruff чистый; rules, combat, game, master без slow — 14587 passed, 1 xfailed (34 мин,
+  `taskpolicy -b`, `-n 2`).
+  Коммит: ждёт «коммить».
 
 (по критериям, после раскладки)

@@ -40,8 +40,8 @@ from ai_dm.rules.derived import (
     hero_feature_ids,
     hero_speed,
     martial_arts_die,
+    pact_slots,
     speed_bonuses,
-    spell_slots,
 )
 from ai_dm.rules.inventory import entry_name, find_item
 from ai_dm.rules.invocations import SUB_PICKS
@@ -350,9 +350,8 @@ def oath_pact_extras(hero, registry):
         if pool_id in resources:
             pool = resources[pool_id]
             data[pool_id] = {"current": pool.current, "max": pool.max}
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    slots = spell_slots(hero, registry)
-    if spellcasting is not None and spellcasting.progression == "pact" and slots:
+    slots = pact_slots(hero, registry)
+    if slots:
         circle = max(slots)
         pool = pact_pools(resources).get(circle)
         current = pool.current if pool is not None else 0

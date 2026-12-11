@@ -479,22 +479,50 @@ def is_caster(hero, registry) -> bool:
     return any(registry.get("class", c.class_id).spellcasting is not None for c in classes)
 
 
+def caster_classes(hero, registry, pact: bool) -> list[tuple[str, int]]:
+    # (вид таблицы, уровень класса) заклинательских классов героя: договор или обычные
+    result = []
+    for entry in hero.sheet.classes:
+        spellcasting = registry.get("class", entry.class_id).spellcasting
+        if spellcasting is not None and (spellcasting.progression == "pact") == pact:
+            result.append((spellcasting.progression, entry.level))
+    return result
+
+
+def regular_slots(hero, registry) -> dict[int, int]:
+    # обычные ячейки (КМ10): один заклинательский класс -- его таблица на уровне класса; два и
+    # больше -- общая таблица spell_slots_full на уровне заклинателя: полные уровни + половина
+    # уровней половинного класса с округлением вверх (SRD 5.2, Multiclassing: Spell Slots)
+    casters = caster_classes(hero, registry, pact=False)
+    if len(casters) == 1:
+        return spell_slots_for(registry, *casters[0])
+    if not casters:
+        return {}
+    level = sum(lv if kind == "full" else -(-lv // 2) for kind, lv in casters)
+    return spell_slots_for(registry, "full", level)
+
+
+def pact_slots(hero, registry) -> dict[int, int]:
+    # ячейки договора колдуна -- по уровню класса колдуна, отдельно от обычных (КМ2, КМ10)
+    result = {}
+    for kind, level in caster_classes(hero, registry, pact=True):
+        result.update(spell_slots_for(registry, kind, level))
+    return result
+
+
 def is_pact_caster(hero, registry) -> bool:
-    # ячейки класса героя -- ячейки договора (колдун): пул pact_slot:N (КМ2)
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    return spellcasting is not None and spellcasting.progression == "pact"
+    # основные ячейки героя -- ячейки договора: колдун без обычных ячеек (КМ2, КМ10)
+    return not regular_slots(hero, registry) and bool(pact_slots(hero, registry))
 
 
 def slot_pool_id(hero, registry, circle: int) -> str:
-    # имя пула ячеек круга из таблицы класса героя: договор или обычный
+    # имя пула ячеек круга из основных ячеек героя: договор или обычный
     return pact_id(circle) if is_pact_caster(hero, registry) else slot_id(circle)
 
 
 def spell_slots(hero, registry) -> dict[int, int]:
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    if spellcasting is None:
-        return {}
-    return spell_slots_for(registry, spellcasting.progression, hero.sheet.level)
+    # основные ячейки героя: обычные, а без них -- договора
+    return regular_slots(hero, registry) or pact_slots(hero, registry)
 
 
 def companion_due(hero, registry) -> bool:
@@ -728,7 +756,8 @@ def resource_maxes(hero, registry) -> dict[str, int]:
                 value = by_level(effect.max_by_level, level)
             # общий пул двух классов (Канал божественности) -- наибольший максимум, не сумма
             result[effect.pool] = max(value, result.get(effect.pool, 0))
-    pool_id = pact_id if is_pact_caster(hero, registry) else slot_id
-    for circle, count in spell_slots(hero, registry).items():
-        result[pool_id(circle)] = count
+    for circle, count in regular_slots(hero, registry).items():
+        result[slot_id(circle)] = count
+    for circle, count in pact_slots(hero, registry).items():
+        result[pact_id(circle)] = count
     return result
