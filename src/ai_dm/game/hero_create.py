@@ -21,7 +21,7 @@ from ai_dm.persistence.store import write_text
 from ai_dm.protocol.apply import apply
 from ai_dm.protocol.context import CreationContext
 from ai_dm.rules.builder import HeroSheet, build_character, origin_feat_keys
-from ai_dm.rules.derived import armor_class
+from ai_dm.rules.derived import armor_class, is_caster
 from ai_dm.rules.hero_options import order_value
 from ai_dm.rules.money import format_cp
 
@@ -77,7 +77,7 @@ def preview_lines(sheet, registry, width) -> list[str]:
     equipment = equipment_text(hero, registry)
     lines += rows("Экипировка:", equipment[len("Экипировка: "):].split("; "), width, "; ")
     lines += sheet_stat_lines(hero, registry, width)
-    if registry.get("class", hero.sheet.class_id).spellcasting is not None:
+    if is_caster(hero, registry):
         slots = "; ".join(slots_lines(hero, registry))
         lines.append(f"Заклинания (ячейки {slots}): " + ", ".join(spell_names(hero, registry)))
     lines += inv_lines(hero, registry, format_cp(hero.money_cp))

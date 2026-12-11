@@ -40,7 +40,7 @@ def eligible(engine, ref, target_ref, info, result) -> bool:
 def dice_count(engine, ref) -> int:
     rows = engine.registry.get("table", "sneak_attack").rows
     levels = {int(level): count for level, count in rows.items()}
-    return by_level(levels, engine.heroes[ref].sheet.level)
+    return by_level(levels, engine.heroes[ref].sheet.class_level("rogue"))
 
 
 def damage(engine, ref, target_ref, info, result) -> int:

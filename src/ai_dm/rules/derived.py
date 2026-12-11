@@ -452,6 +452,12 @@ def spell_slots_for(registry, progression: str, level: int) -> dict[int, int]:
     return result
 
 
+def is_caster(hero, registry) -> bool:
+    # хоть один класс героя -- заклинатель (К-мульти, КМ7)
+    classes = hero.sheet.classes
+    return any(registry.get("class", c.class_id).spellcasting is not None for c in classes)
+
+
 def is_pact_caster(hero, registry) -> bool:
     # ячейки класса героя -- ячейки договора (колдун): пул pact_slot:N (КМ2)
     spellcasting = registry.get("class", hero.sheet.class_id).spellcasting

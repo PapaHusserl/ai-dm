@@ -102,6 +102,16 @@ class CharacterSheet(BaseModel):
                 return entry.level
         return 0
 
+    def has_class(self, class_id: str) -> bool:
+        return self.class_level(class_id) > 0
+
+    def subclass_of(self, class_id: str) -> str | None:
+        # подкласс записи класса (К-мульти, КМ7); класса нет -- None
+        for entry in self.classes:
+            if entry.class_id == class_id:
+                return entry.subclass_id
+        return None
+
     def prepared_of(self, class_id: str | None = None) -> list[str]:
         return self.spells_prepared.setdefault(class_id or self.class_id, [])
 

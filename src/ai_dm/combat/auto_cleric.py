@@ -41,7 +41,7 @@ def spark_of(options, target):
 def pick_heal(engine, ref, options):
     # лечение нуждающегося (только жрец; решение 14): заклинание, а когда подходящего пункта
     # нет -- Божественная искра
-    if engine.heroes[ref].sheet.class_id != "cleric":
+    if not engine.heroes[ref].sheet.has_class("cleric"):
         return None
     for target in needy_allies(engine, ref):
         for spell_id in HEAL_SPELLS:

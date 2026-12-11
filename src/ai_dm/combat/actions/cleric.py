@@ -209,7 +209,7 @@ def scare(engine, target_ref) -> None:
 def preserve_life(engine, ref) -> list[DomainEvent]:
     # Сохранение жизни: 5 × уровень хит-пойнтов самым раненым в своей зоне, каждому не выше
     # половины максимума; остаток переходит к следующему
-    left = 5 * engine.heroes[ref].sheet.level
+    left = 5 * engine.heroes[ref].sheet.class_level("cleric")
     for target_ref in wounded_allies(engine, ref):
         if left <= 0:
             break

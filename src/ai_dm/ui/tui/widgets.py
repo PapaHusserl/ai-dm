@@ -7,7 +7,7 @@ from textual.widgets import Input, RichLog, Static
 
 from ai_dm.game.scene import hero_of
 from ai_dm.game.sheet_text import hp_text, slots_lines, title_line
-from ai_dm.rules.derived import ac_summary
+from ai_dm.rules.derived import ac_summary, is_caster
 from ai_dm.rules.inventory import effects_line
 from ai_dm.rules.money import format_cp
 from ai_dm.ui.combat_menu import clip
@@ -35,7 +35,7 @@ def hero_lines(game):
     concentration = game.runner.concentration_line()
     if concentration:
         lines.append(concentration)
-    if registry.get("class", hero.sheet.class_id).spellcasting is not None:
+    if is_caster(hero, registry):
         lines += slots_lines(hero, registry)
     return lines
 

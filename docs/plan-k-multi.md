@@ -292,6 +292,24 @@
 10. Контекст рассказчика: ключ `classes` с классом, подклассом, уровнем; золотые снимки — только новый ключ
     (КМ14).
 
+## Правки по ревью
+
+КМ7 — места «класс героя» / «уровень героя» вне derived/progression:
+
+| Место | Что это | Решение |
+|---|---|---|
+| combat/sneak.py `dice_count` | класс | уровень плута |
+| rules/rage.py `damage_bonus` | класс | уровень варвара |
+| combat/actions/cleric.py `preserve_life` | класс | 5 × уровень жреца (SRD) |
+| rules/patron.py `ensure_patron`, `patron_kind` | класс | любой класс колдун, подкласс колдуна |
+| combat/auto_cleric.py, rules/divine.py `own_favor` | класс | любой класс жрец |
+| shillelagh, commands, hero_create, tui/widgets | класс | `is_caster` — любой класс заклинатель |
+| cast_support `scaled_dice`, shillelagh кость, true_strike, cast_effects лучи | персонаж | заговоры — уровень персонажа (SRD), без правки |
+| resources, trade_pick, hints, shop, combat бюджет, hidden, tension, damage, xp | персонаж | без правки |
+| level_up, ui/session, app | персонаж | без правки (выбор класса — КМ18) |
+| sheet_text, master/prompt, spellbook, spellcasting, `is_pact_caster` | класс | КМ10–КМ14 |
+| campaign/merge, build, grid_heroes | стартовый класс | КМ15 |
+
 ## Ход работ
 
 - КМ1 (2026-12-11): `rules/slots.py` (имя, поиск, трата, возврат), 20 файлов на помощниках, прямых
@@ -342,5 +360,10 @@
   героя в test_classes_1_20 дополнена `classes`.
   Проверка: ruff чистый; rules, combat без slow — первый прогон 11 упали (повторы ПХ/экспертизы внутри
   класса и заглушка — исправлено), перепрогон 8837 passed (28 мин, `taskpolicy -b`, `-n 2`).
+- КМ7 (2026-12-11): `CharacterSheet.has_class`/`subclass_of`, `derived.is_caster`; правки по таблице
+  «Правки по ревью». Решено без вопроса: заговоры и Дубинка растут по уровню персонажа (SRD 5.2), Сохранение
+  жизни — 5 × уровень жреца. Тест `tests/unit/rules/test_multiclass_class_checks.py` (7).
+  Проверка: ruff чистый; rules, combat, protocol, game, ui/tui без slow — 16896 passed, 1 xfailed (31 мин,
+  `taskpolicy -b`, `-n 2`).
 
 (по критериям, после раскладки)

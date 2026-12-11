@@ -1,4 +1,4 @@
-from ai_dm.rules.derived import ability_mod, ability_part, spellcasting_ability
+from ai_dm.rules.derived import ability_mod, ability_part, is_caster, spellcasting_ability
 
 # Дубинка (SRD 5.2.1): дубинка или боевой посох -- заклинательная характеристика вместо Силы,
 # кость урона по уровню героя (к8, к10 с 5, к12 с 11, 2к6 с 17)
@@ -22,7 +22,7 @@ def apply(engine, ref, info) -> None:
         return
     hero = engine.heroes[ref]
     ability = "str"
-    if engine.registry.get("class", hero.sheet.class_id).spellcasting is not None:
+    if is_caster(hero, engine.registry):
         ability = spellcasting_ability(hero, engine.registry)
     if ability_mod(hero, ability) <= ability_mod(hero, "str"):
         ability = "str"

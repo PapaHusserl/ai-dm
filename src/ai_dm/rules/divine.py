@@ -217,7 +217,7 @@ def hero_critical_modifier(request) -> tuple[bool, bool]:
 
 def own_favor(hero) -> int | None:
     # благосклонность своего бога; None -- не жрец или бога нет
-    if not is_hero(hero) or hero.sheet.class_id != "cleric" or hero.deity_id is None:
+    if not is_hero(hero) or not hero.sheet.has_class("cleric") or hero.deity_id is None:
         return None
     return hero.favor.get(hero.deity_id, 0)
 

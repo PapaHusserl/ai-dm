@@ -35,7 +35,7 @@ def raging(target, registry) -> bool:
 
 
 def damage_bonus(hero) -> int:
-    level = hero.sheet.level
+    level = hero.sheet.class_level("barbarian")
     return max(value for start, value in DAMAGE_BY_LEVEL.items() if start <= level)
 
 

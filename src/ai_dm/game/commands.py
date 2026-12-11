@@ -27,7 +27,7 @@ from ai_dm.game.sheet_text import (
 )
 from ai_dm.game.shop_text import shop_lines
 from ai_dm.rules import divine
-from ai_dm.rules.derived import armor_class, armor_class_parts
+from ai_dm.rules.derived import armor_class, armor_class_parts, is_caster
 from ai_dm.rules.inventory import effects_line, find_item
 from ai_dm.rules.money import format_cp
 
@@ -219,7 +219,7 @@ def cmd_sheet(app, arg):
     if hero.transport is not None:
         kind_name = app.settings.rules.time.transports[hero.transport.kind].name
         lines.append(f"Транспорт: {hero.transport.name} ({kind_name})")
-    if app.registry.get("class", hero.sheet.class_id).spellcasting is not None:
+    if is_caster(hero, app.registry):
         slots = "; ".join(slots_lines(hero, app.registry))
         lines.append(f"Заклинания (ячейки {slots}): " + ", ".join(spell_names(hero, app.registry)))
     lines += hooks_lines(hero)

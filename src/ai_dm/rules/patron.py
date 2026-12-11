@@ -38,7 +38,7 @@ def patron_of(world, hero) -> NPC | None:
 
 def patron_kind(hero) -> tuple[str, str]:
     # (вид, облик) по подклассу героя; неизвестный подкласс -- как без подкласса
-    return PATRON_KINDS.get(hero.sheet.subclass_id, PATRON_KINDS[None])
+    return PATRON_KINDS.get(hero.sheet.subclass_of(PATRON_CLASS), PATRON_KINDS[None])
 
 
 def player_patron(hero) -> tuple[str, str]:
@@ -56,7 +56,7 @@ def patron_look(hero) -> tuple[str, str]:
 
 def ensure_patron(world, hero) -> NPC | None:
     # заводит покровителя колдуну без него и обновляет вид по подклассу; не колдун -- None
-    if hero.sheet.class_id != PATRON_CLASS:
+    if not hero.sheet.has_class(PATRON_CLASS):
         return None
     kind, look = patron_look(hero)
     npc = patron_of(world, hero)
