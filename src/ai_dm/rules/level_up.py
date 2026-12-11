@@ -12,22 +12,25 @@ from ai_dm.rules.progression import (
 from ai_dm.state.hero import LevelChoices, PendingLevel
 
 
-def begin_level_up(hero, registry, *, hp_method="average", rng=None) -> PendingLevel:
+def begin_level_up(
+    hero, registry, *, hp_method="average", rng=None, class_id=None
+) -> PendingLevel:
     # начинает повышение: HP считаются сразу, но уровень и HP применяются только в commit_level_up
     if hero.pending_level is not None:
         raise ValueError("повышение уровня уже начато")
     if hero.sheet.level >= max_level(registry):
         raise ValueError("максимальный уровень уже достигнут")
-    gain = hp_gain(hero, registry, hp_method, rng)
+    class_id = class_id or hero.sheet.class_id
+    gain = hp_gain(hero, registry, hp_method, rng, class_id)
     draft = LevelChoices(level=hero.sheet.level + 1)
-    hero.pending_level = PendingLevel(class_id=hero.sheet.class_id, hp_gain=gain, draft=draft)
+    hero.pending_level = PendingLevel(class_id=class_id, hp_gain=gain, draft=draft)
     return hero.pending_level
 
 
 def preview_hero(hero, registry):
     # копия героя «как будто уже поднялся»: по ней считаются шаги и варианты меню
     copy = hero.model_copy(deep=True)
-    apply_level(copy, registry, hero.pending_level.hp_gain)
+    apply_level(copy, registry, hero.pending_level.hp_gain, hero.pending_level.class_id)
     copy.pending_level = None
     return copy
 
@@ -54,7 +57,7 @@ def commit_level_up(hero, registry) -> ValidationErrors | None:
         messages.append(text)
     if codes:
         return ValidationErrors(codes, messages)
-    apply_level(hero, registry, hero.pending_level.hp_gain)
+    apply_level(hero, registry, hero.pending_level.hp_gain, hero.pending_level.class_id)
     apply_level_choices(hero, registry, draft)
     hero.pending_level = None
     return None

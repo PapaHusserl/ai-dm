@@ -38,7 +38,7 @@ from ai_dm.rules.spellbook import (
     savant_candidates,
 )
 from ai_dm.state.creature import ResourcePool
-from ai_dm.state.hero import LevelChoices
+from ai_dm.state.hero import ClassLevel, LevelChoices
 
 # уровень, на котором выбирается подкласс (у всех классов SRD)
 SUBCLASS_LEVEL = 3
@@ -106,23 +106,32 @@ def sync_resources(hero, registry) -> None:
         resources[pool].current = min(new_max, resources[pool].current + grow)
 
 
-def hp_gain(hero, registry, hp_method: Literal["average", "roll"], rng) -> int:
+def hp_gain(
+    hero, registry, hp_method: Literal["average", "roll"], rng, class_id: str | None = None
+) -> int:
     # HP по выбору игрока: average — фиксированное среднее (кость // 2 + 1), по умолчанию;
     # roll — бросок кости хитов (нужен rng). К обоим прибавляется мод. ТЕЛ, итог не меньше 1.
     if hp_method not in ("average", "roll"):
         raise ValueError(f"неизвестный метод HP: {hp_method!r}")
     if hp_method == "roll" and rng is None:
         raise ValueError("для hp_method='roll' нужен rng")
-    hit_die = registry.get("class", hero.sheet.class_id).hit_die
+    # кость хитов -- класса, в который берётся уровень (по умолчанию стартового)
+    hit_die = registry.get("class", class_id or hero.sheet.class_id).hit_die
     con_mod = (hero.sheet.abilities["con"] - 10) // 2
     base = rng.d(hit_die) if hp_method == "roll" else hit_die // 2 + 1
     return max(1, base + con_mod)
 
 
-def apply_level(hero, registry, gain: int) -> None:
+def apply_level(hero, registry, gain: int, class_id: str | None = None) -> None:
+    # уровень -- в класс class_id (по умолчанию стартовый); новый класс -- запись в конец classes
     sheet = hero.sheet
-    sheet.primary.level += 1
-    sheet.level_history.append(sheet.primary.class_id)
+    class_id = class_id or sheet.class_id
+    entry = next((c for c in sheet.classes if c.class_id == class_id), None)
+    if entry is None:
+        sheet.classes.append(ClassLevel(class_id=class_id, level=1))
+    else:
+        entry.level += 1
+    sheet.level_history.append(class_id)
     # прибавка умений за уровень (Драконья устойчивость) -- к выпавшему приросту
     gain += hp_per_level(hero, registry)
     hero.creature.hp_max += gain
@@ -131,13 +140,19 @@ def apply_level(hero, registry, gain: int) -> None:
 
 
 def level_up(
-    hero, registry, *, hp_method: Literal["average", "roll"] = "average", rng=None
+    hero,
+    registry,
+    *,
+    hp_method: Literal["average", "roll"] = "average",
+    rng=None,
+    class_id: str | None = None,
 ) -> None:
     # Поднимает уровень на 1. Хватает ли опыта — проверяет вызывающий (can_level_up);
     # здесь проверяется только максимальный уровень.
     if hero.sheet.level >= max_level(registry):
         raise ValueError("максимальный уровень уже достигнут")
-    apply_level(hero, registry, hp_gain(hero, registry, hp_method, rng))
+    gain = hp_gain(hero, registry, hp_method, rng, class_id)
+    apply_level(hero, registry, gain, class_id)
 
 
 def option_features_at(registry, feature_refs, level) -> set[str]:

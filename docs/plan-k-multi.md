@@ -304,5 +304,11 @@
   `LevelChoices.class_id`, отпечаток save_v25. Старые тесты колдуна — имя пула `spell_slot` → `pact_slot`
   (ожидаемо по плану). Проверка: ruff чистый; 7 каталогов без slow — 20282 passed, 3 упали на версии схемы
   и `LONG_REST_FULL` (тесты поправлены; перепроверка persistence + test_rests — 1200 passed; ruff чистый).
+- КМ3 (2026-12-11): `hp_gain`, `apply_level`, `level_up`, `begin_level_up` принимают `class_id` (по умолчанию
+  стартовый); новый класс — `ClassLevel` в конец `classes`; `preview_hero`/`commit_level_up` берут
+  `pending_level.class_id`. Тест `tests/unit/rules/test_multiclass_level.py` (12). Находка: commit воин 3 → плут 1
+  требует ПХ и мастерство по уровню персонажа — это КМ4, тест commit — на воине 1 → плут 1.
+  Проверка: ruff чистый; progression, level_up, мультикласс, state, campaign, devtools без slow — 2293 passed,
+  3 skipped (12 мин, `taskpolicy -b`, `-n 2`).
 
 (по критериям, после раскладки)
