@@ -2,7 +2,7 @@ from ai_dm.rules import divine
 from ai_dm.rules.derived import LONG_REST_FULL, ability_mod, hero_effects, hero_feature_ids
 from ai_dm.rules.exhaustion import remove_exhaustion
 from ai_dm.rules.healing import heal
-from ai_dm.rules.slots import slot_pools
+from ai_dm.rules.slots import pact_pools
 from ai_dm.rules.time_ops import long_rest_seconds, short_rest_seconds
 from ai_dm.state.creature import ResourcePool
 
@@ -48,11 +48,9 @@ def sorcerous_restoration(hero) -> None:
 
 
 def pact_slots_recover(hero, registry) -> None:
-    # Магия договора (К6 К2): ячейки договора колдуна восстанавливаются и коротким отдыхом
-    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
-    if spellcasting is None or spellcasting.progression != "pact":
-        return
-    for pool in slot_pools(hero.creature.resources).values():
+    # Магия договора (К6 К2): ячейки договора колдуна (пул pact_slot:N, КМ2) восстанавливаются
+    # и коротким отдыхом
+    for pool in pact_pools(hero.creature.resources).values():
         pool.current = pool.max
 
 
@@ -61,7 +59,7 @@ def magical_cunning(hero, registry) -> list[str]:
     # половины их числа (вверх); раз за долгий отдых; пусто -- нечего возвращать или пул потрачен
     charge = hero.creature.resources.get("magical_cunning")
     slots = sorted(
-        (c, p) for c, p in slot_pools(hero.creature.resources).items() if p.max > 0
+        (c, p) for c, p in pact_pools(hero.creature.resources).items() if p.max > 0
     )
     if charge is None or charge.current <= 0 or not slots:
         return []

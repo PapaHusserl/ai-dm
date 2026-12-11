@@ -2627,7 +2627,7 @@ def cunning_ctx(registry, cfg, charge=1, slot_current=0):
     resources = ctx.hero.creature.resources
     for name in [n for n in resources if n.startswith("spell_slot:")]:
         del resources[name]
-    resources["spell_slot:2"] = ResourcePool(current=slot_current, max=2)
+    resources["pact_slot:2"] = ResourcePool(current=slot_current, max=2)
     resources["magical_cunning"] = ResourcePool(current=charge, max=1)
     ctx.bundle.world.clock.now_s = 1000
     return ctx
@@ -2641,7 +2641,7 @@ def test_cunning_returns_pact_slot_and_takes_a_minute(registry, cfg):
     assert d.result == {"now_s": 1060}
     assert ctx.bundle.world.clock.now_s == 1060
     assert d.log == ["Магическая хитрость: ячейки договора +1 (1/2)"]
-    assert resources["spell_slot:2"].current == 1
+    assert resources["pact_slot:2"].current == 1
     assert resources["magical_cunning"].current == 0
 
 
@@ -2658,7 +2658,7 @@ def test_cunning_without_charge_is_rejected_and_keeps_time(registry, cfg):
     assert d.reason == "магическая хитрость недоступна"
     assert "обряд ничего не дал" in d.signal_to_master
     assert ctx.bundle.world.clock.now_s == 1000
-    assert ctx.hero.creature.resources["spell_slot:2"].current == 0
+    assert ctx.hero.creature.resources["pact_slot:2"].current == 0
 
 
 def test_cunning_with_full_pact_slots_is_rejected(registry, cfg):

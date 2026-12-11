@@ -185,10 +185,10 @@ def test_pact_slots_outside_table_are_empty(registry):
 
 def test_warlock_pools_follow_pact_circle(registry):
     hero = warlock_at(registry, 2)
-    assert hero.creature.resources["spell_slot:1"].max == 2
+    assert hero.creature.resources["pact_slot:1"].max == 2
     hero = warlock_at(registry, 5)
-    slots = {k: v.max for k, v in hero.creature.resources.items() if k.startswith("spell_slot:")}
-    assert slots == {"spell_slot:3": 2}
+    slots = {k: v.max for k, v in hero.creature.resources.items() if k.startswith("pact_slot:")}
+    assert slots == {"pact_slot:3": 2}
 
 
 def test_sync_keeps_created_slot_without_max(registry):
@@ -571,7 +571,7 @@ def test_paladin_sheet_pools(registry):
 
 def test_warlock_sheet_pact_slots_and_invocations(registry):
     hero = warlock_at(registry, 3)
-    hero.creature.resources["spell_slot:2"].current = 1
+    hero.creature.resources["pact_slot:2"].current = 1
     assert pact_slot_text(hero, registry) == "Ячейки договора (2 круг) 1/2"
     assert "Магическая хитрость 1/1" in class_pool_texts(hero, registry)
     assert ("Воззвания", ["Доспех теней", "Дьявольское зрение", "Договор клинка"]) in (

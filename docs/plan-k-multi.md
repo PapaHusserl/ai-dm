@@ -297,6 +297,12 @@
 - КМ1 (2026-12-11): `rules/slots.py` (имя, поиск, трата, возврат), 20 файлов на помощниках, прямых
   `spell_slot:` вне модуля нет; тест `tests/unit/rules/test_slots.py`. Проверка: ruff чистый; rules, combat,
   protocol, game, master, ui/tui без slow — 19111 passed, 1 xfailed (29 мин, `taskpolicy -b`, `-n 2`).
-  Коммит: готов, ждёт «коммить».
+  Коммит: 7ee9b5a.
+- КМ2 (2026-12-11): пул договора `pact_slot:N` (slots.py: `pact_id`, `pact_pools`, трата сначала договора;
+  `derived.is_pact_caster`/`slot_pool_id`), короткий отдых и Магическая хитрость — по пулу договора, длинный —
+  оба; лист и рассказчик читают договор; миграция m0025 (классы договора — `MigrationContext.pact_classes`),
+  `LevelChoices.class_id`, отпечаток save_v25. Старые тесты колдуна — имя пула `spell_slot` → `pact_slot`
+  (ожидаемо по плану). Проверка: ruff чистый; 7 каталогов без slow — 20282 passed, 3 упали на версии схемы
+  и `LONG_REST_FULL` (тесты поправлены; перепроверка persistence + test_rests — 1200 passed; ruff чистый).
 
 (по критериям, после раскладки)

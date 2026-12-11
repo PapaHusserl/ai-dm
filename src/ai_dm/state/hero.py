@@ -107,6 +107,8 @@ class LevelChoices(BaseModel):
     # выборы героя на одном уровне; пустые поля -- «не выбирается»
     model_config = ConfigDict(extra="forbid")
     level: int
+    # класс, в который берётся уровень (К-мульти); None -- стартовый
+    class_id: str | None = None
     fighting_style: str | None = None
     expertise: list[str] = Field(default_factory=list)
     subclass_id: str | None = None

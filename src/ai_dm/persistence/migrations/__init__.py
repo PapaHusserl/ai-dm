@@ -25,8 +25,9 @@ from ai_dm.persistence.migrations.m0021_v20_to_v21 import migrate_v20_to_v21
 from ai_dm.persistence.migrations.m0022_v21_to_v22 import migrate_v21_to_v22
 from ai_dm.persistence.migrations.m0023_v22_to_v23 import migrate_v22_to_v23
 from ai_dm.persistence.migrations.m0024_v23_to_v24 import migrate_v23_to_v24
+from ai_dm.persistence.migrations.m0025_v24_to_v25 import PACT_CLASSES, migrate_v24_to_v25
 
-CURRENT_SCHEMA_VERSION = 24
+CURRENT_SCHEMA_VERSION = 25
 
 # {from_version: fn(bundle_dict, context) -> bundle_dict}
 MIGRATIONS = {
@@ -54,6 +55,7 @@ MIGRATIONS = {
     21: migrate_v21_to_v22,
     22: migrate_v22_to_v23,
     23: migrate_v23_to_v24,
+    24: migrate_v24_to_v25,
 }
 
 @dataclass
@@ -65,6 +67,8 @@ class MigrationContext:
     # id класса -> кость хитов; id заклинания -> круг (для миграции v9)
     class_hit_die: dict[str, int] = field(default_factory=dict)
     spell_level: dict[str, int] = field(default_factory=dict)
+    # id классов с ячейками договора (для миграции v25)
+    pact_classes: frozenset[str] = PACT_CLASSES
     # что миграции не смогли сделать точно (неизвестный предмет и т. п.)
     report: list[str] = field(default_factory=list)
 
@@ -79,8 +83,13 @@ class MigrationContext:
                 costs[model.id] = model.cost_cp
         hit_dice = {model.id: model.hit_die for model in registry.all("class")}
         circles = {model.id: model.level for model in registry.all("spell")}
+        pact = frozenset(
+            model.id for model in registry.all("class")
+            if model.spellcasting is not None and model.spellcasting.progression == "pact"
+        )
         return cls(
-            item_cost=costs, npc_trade=npc_trade or {}, class_hit_die=hit_dice, spell_level=circles
+            item_cost=costs, npc_trade=npc_trade or {}, class_hit_die=hit_dice,
+            spell_level=circles, pact_classes=pact,
         )
 
 

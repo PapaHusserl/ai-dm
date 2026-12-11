@@ -48,13 +48,13 @@ def test_pool_reflects_current_value(registry):
 
 def test_spent_pact_slot(registry):
     hero = warlock(registry)
-    hero.creature.resources["spell_slot:1"].current = 0
+    hero.creature.resources["pact_slot:1"].current = 0
     assert oath_pact_extras(hero, registry)["pact_slots"]["current"] == 0
 
 
 def test_pact_slots_without_pool_count_as_zero_current(registry):
     hero = warlock(registry)
-    del hero.creature.resources["spell_slot:1"]
+    del hero.creature.resources["pact_slot:1"]
     assert oath_pact_extras(hero, registry)["pact_slots"] == {"circle": 1, "current": 0, "max": 1}
 
 

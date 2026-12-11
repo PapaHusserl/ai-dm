@@ -16,7 +16,6 @@ from ai_dm.core.rng import Rng
 from ai_dm.persistence.migrations import CURRENT_SCHEMA_VERSION, MIGRATIONS, SaveTooNew, migrate
 from ai_dm.persistence.migrations.m0024_v23_to_v24 import migrate_v23_to_v24
 from ai_dm.state.memory import ChronicleEntry
-from ai_dm.state.save import SaveBundle
 from ai_dm.state.session import ChapterState
 from ai_dm.state.triggers import Trigger
 from ai_dm.state.world import NPC, WorldState
@@ -41,7 +40,7 @@ def load_schema(version):
 
 
 def test_current_schema_version_is_twenty_four():
-    assert CURRENT_SCHEMA_VERSION == 24
+    assert CURRENT_SCHEMA_VERSION >= 24
 
 
 def test_registry_has_step_from_v23():
@@ -174,8 +173,10 @@ def test_v24_fingerprint_file_exists():
     assert (SCHEMA_DIR / "save_v24.schema.json").is_file()
 
 
-def test_v24_fingerprint_equals_current_model():
-    assert load_schema(24) == json.loads(json.dumps(SaveBundle.model_json_schema()))
+def test_v24_fingerprint_differs_from_v25_only_by_level_class_id():
+    v24, v25 = load_schema(24), load_schema(25)
+    del v25["$defs"]["LevelChoices"]["properties"]["class_id"]
+    assert v24 == v25
 
 
 def test_v24_trigger_has_delay_days_and_v23_has_not():

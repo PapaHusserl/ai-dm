@@ -3,7 +3,7 @@ from ai_dm.core.clock import DAY
 from ai_dm.rules import rage, wild_shape
 from ai_dm.rules.creatures import live_effects
 from ai_dm.rules.names import ABILITY_SHORT
-from ai_dm.rules.slots import SLOT_PREFIX, slot_id
+from ai_dm.rules.slots import PACT_PREFIX, SLOT_PREFIX, pact_id, slot_id
 
 
 def ability_modifier(score: int) -> int:
@@ -452,6 +452,17 @@ def spell_slots_for(registry, progression: str, level: int) -> dict[int, int]:
     return result
 
 
+def is_pact_caster(hero, registry) -> bool:
+    # ячейки класса героя -- ячейки договора (колдун): пул pact_slot:N (КМ2)
+    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
+    return spellcasting is not None and spellcasting.progression == "pact"
+
+
+def slot_pool_id(hero, registry, circle: int) -> str:
+    # имя пула ячеек круга из таблицы класса героя: договор или обычный
+    return pact_id(circle) if is_pact_caster(hero, registry) else slot_id(circle)
+
+
 def spell_slots(hero, registry) -> dict[int, int]:
     spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
     if spellcasting is None:
@@ -627,7 +638,7 @@ def at_will_cast(hero, registry, spell_id: str) -> bool:
 
 
 # пулы длинного отдыха, восстанавливаемые полностью (по имени или префиксу)
-LONG_REST_FULL = ("hit_dice:", SLOT_PREFIX)
+LONG_REST_FULL = ("hit_dice:", SLOT_PREFIX, PACT_PREFIX)
 
 
 def resource_maxes(hero, registry) -> dict[str, int]:
@@ -645,6 +656,7 @@ def resource_maxes(hero, registry) -> dict[str, int]:
                 result[effect.pool] = max(1, result[effect.pool])
             if effect.max_by_level is not None:
                 result[effect.pool] = by_level(effect.max_by_level, hero.sheet.level)
+    pool_id = pact_id if is_pact_caster(hero, registry) else slot_id
     for circle, count in spell_slots(hero, registry).items():
-        result[slot_id(circle)] = count
+        result[pool_id(circle)] = count
     return result

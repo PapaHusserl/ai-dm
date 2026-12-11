@@ -59,16 +59,16 @@ def engine_of(registry, cfg, rng=None, hero=None, zone="door", **kwargs):
 
 def slots(hero):
     return {k: (p.current, p.max) for k, p in hero.creature.resources.items()
-            if k.startswith("spell_slot:")}
+            if k.startswith("pact_slot:")}
 
 
 # К2: ячейки договора -- короткий отдых
 
 def test_short_rest_restores_pact_slots(registry, cfg):
     hero = warlock_hero(registry, 3)
-    hero.creature.resources["spell_slot:2"].current = 0
+    hero.creature.resources["pact_slot:2"].current = 0
     short_rest(hero, registry, Rng(1), GameClock(), cfg=cfg)
-    assert slots(hero) == {"spell_slot:2": (2, 2)}
+    assert slots(hero) == {"pact_slot:2": (2, 2)}
 
 
 def test_short_rest_leaves_other_casters_slots(registry, cfg):
@@ -83,7 +83,7 @@ def test_short_rest_leaves_other_casters_slots(registry, cfg):
 
 def test_magical_cunning_returns_half_the_slots_once(registry):
     hero = warlock_hero(registry, 2)
-    hero.creature.resources["spell_slot:1"].current = 0
+    hero.creature.resources["pact_slot:1"].current = 0
     assert magical_cunning(hero, registry) == [
         "Магическая хитрость: ячейки договора +1 (1/2)"
     ]
@@ -118,7 +118,7 @@ def test_cunning_command(registry):
     assert COMMANDS["cunning"](app, "") == [
         "Магическая хитрость: возвращать нечего или уже использована."
     ]
-    hero.creature.resources["spell_slot:1"].current = 0
+    hero.creature.resources["pact_slot:1"].current = 0
     assert COMMANDS["cunning"](app, "") == ["Магическая хитрость: ячейки договора +1 (1/2)"]
     assert app.bundle.world.clock.now_s == 60
 
@@ -215,7 +215,7 @@ def test_eldritch_smite_after_a_pact_weapon_hit(registry, cfg):
     before = hp(engine, "goblin_1")
     engine.perform("wl", "eldritch_smite:3")
     assert hp(engine, "goblin_1") == before - 18
-    assert engine.heroes["wl"].creature.resources["spell_slot:3"].current == 1
+    assert engine.heroes["wl"].creature.resources["pact_slot:3"].current == 1
     assert any(c.id == "prone" for c in creature(engine, "goblin_1").conditions)
     # раз в ход: окна больше нет
     assert not [i for i in option_ids(engine, "wl") if i.startswith("eldritch_smite")]
@@ -578,7 +578,7 @@ def test_narrator_rest_cunning_returns_pact_slots(registry, cfg):
     from ai_dm.protocol.apply import apply
 
     hero = warlock_hero(registry, 3)
-    hero.creature.resources["spell_slot:2"].current = 0
+    hero.creature.resources["pact_slot:2"].current = 0
     ctx = cunning_ctx(registry, cfg, hero)
     result = apply(ctx, req("rest", kind="cunning"))
     assert result.status == "accepted"
@@ -609,11 +609,11 @@ def test_armor_of_shadows_is_free_on_self_and_auto_warlock_casts_it(registry, cf
     engine = engine_of(registry, cfg, hero=hero)
     ids = option_ids(engine, "wl")
     assert "cast:mage_armor:1:wl:free" in ids
-    before = hero.creature.resources["spell_slot:1"].current
+    before = hero.creature.resources["pact_slot:1"].current
     choice = AutoHeroController(engine).choose_turn(engine.available_actions("wl"), "wl")
     assert choice == "cast:mage_armor:1:wl:free"
     engine.perform("wl", choice)
-    assert hero.creature.resources["spell_slot:1"].current == before
+    assert hero.creature.resources["pact_slot:1"].current == before
     assert "mage_armor" in {e.id for e in hero.creature.active_effects}
     later = AutoHeroController(engine).choose_turn(engine.available_actions("wl"), "wl")
     assert "mage_armor" not in later
@@ -650,7 +650,7 @@ def test_eldritch_smite_needs_a_pact_slot(registry, cfg):
     rng = ScriptedRng(d20=[15], d4=[2])
     engine = engine_of(registry, cfg, rng, hero=blade_hero(registry), zone="hall")
     for name, pool in creature(engine, "wl").resources.items():
-        if name.startswith("spell_slot:"):
+        if name.startswith("pact_slot:"):
             pool.current = 0
     engine.perform("wl", "attack:sickle:goblin_1")
     assert smite_ids(engine) == []
@@ -741,7 +741,7 @@ def test_auto_warlock_hexes_the_lowest_circle(registry, cfg):
     from ai_dm.state.creature import ResourcePool
 
     engine = duel_engine(registry, cfg)
-    creature(engine, "wl").resources["spell_slot:2"] = ResourcePool(current=2, max=2)
+    creature(engine, "wl").resources["pact_slot:2"] = ResourcePool(current=2, max=2)
     shadows_on(engine)
     options = engine.available_actions("wl")
     assert "cast:hex:2:goblin_1" in {o.id for o in options}
@@ -792,3 +792,21 @@ def test_armor_of_shadows_free_option_label(registry, cfg):
     engine = duel_engine(registry, cfg)
     labels = {o.id: o.label for o in engine.available_actions("wl")}
     assert labels["cast:mage_armor:1:wl:free"] == "Доспехи мага → Морок (без ячейки)"
+
+
+# К-мульти КМ2: пул договора отдельно; длинный отдых восстанавливает его вместе с обычными
+
+
+def test_warlock_has_only_pact_pools(registry):
+    hero = warlock_hero(registry, level=3)
+    names = [n for n in hero.creature.resources if "_slot:" in n]
+    assert names == ["pact_slot:2"]
+
+
+def test_long_rest_restores_pact_slots(registry, cfg):
+    from ai_dm.rules.rests import long_rest
+
+    hero = warlock_hero(registry, level=3)
+    hero.creature.resources["pact_slot:2"].current = 0
+    long_rest(hero, registry, GameClock(), cfg)
+    assert hero.creature.resources["pact_slot:2"].current == 2

@@ -307,7 +307,7 @@ def test_short_rest_of_dead_hero_with_hit_dice_does_not_spend_them(registry, cfg
 # константа и дубли recover (D4)
 
 def test_long_rest_full_prefixes():
-    assert LONG_REST_FULL == ("hit_dice:", "spell_slot:")
+    assert LONG_REST_FULL == ("hit_dice:", "spell_slot:", "pact_slot:")
 
 
 def doubled_effects(monkeypatch):
