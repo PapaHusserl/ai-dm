@@ -1,0 +1,10 @@
+id: oath_of_devotion_spells
+name: Заклинания Клятвы преданности
+description: Защита от зла и добра и Щит веры у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: protection_from_evil_and_good
+- type: spell_access
+  spell: shield_of_faith

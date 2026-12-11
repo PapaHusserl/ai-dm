@@ -25,6 +25,9 @@ from ai_dm.rules.derived import armor_class
 from ai_dm.rules.hero_options import order_value
 from ai_dm.rules.money import format_cp
 
+# ключи feature_choices создания помимо порядка 1 уровня
+EXTRA_KEYS = ("tome_cantrips", "tome_rituals", "patron")
+
 
 @dataclass
 class HeroCreateDeps:
@@ -175,11 +178,14 @@ def get_style(data):
 
 def put_divine_order(data, value):
     # порядок 1 уровня (жрец, друид): вариант под прежним ключом умения, без него -- divine_order
+    # Книга теней и покровитель (К6 П4) -- не порядок, остаются
     options = data["choices"]["feature_choices"]
-    key = next(iter(options), "divine_order")
+    extra = {k: v for k, v in options.items() if k in EXTRA_KEYS}
+    key = next((k for k in options if k not in EXTRA_KEYS), "divine_order")
     options.clear()
     if value:
         options[key] = [value]
+    options.update(extra)
 
 
 def get_divine_order(data):

@@ -1,0 +1,21 @@
+id: eldritch_blast
+name: Мистический заряд
+description: "Луч трескучей энергии: дальнобойная атака заклинанием по существу в пределах 120 фт., при попадании 1d10 урона силовым полем. На 5 уровне — два луча, на 11 — три, на 17 — четыре; каждый луч — своя атака."
+source: srd-5.2
+license: CC-BY-4.0
+level: 0
+school: evocation
+range_kind: ranged
+range_ft: 120
+classes:
+- warlock
+effects:
+- type: damage
+  dice: 1d10
+  damage_type: force
+  count: 1
+  mode: attack_roll
+cantrip_beams:
+  5: 2
+  11: 3
+  17: 4

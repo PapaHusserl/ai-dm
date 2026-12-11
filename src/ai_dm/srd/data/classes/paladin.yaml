@@ -1,0 +1,104 @@
+id: paladin
+name: Паладин
+description: Святой воин, связанный клятвой; разит божественной силой и исцеляет касанием.
+source: srd-5.2
+license: CC-BY-4.0
+hit_die: 10
+saving_throws:
+- wis
+- cha
+skill_choices:
+  count: 2
+  options:
+  - athletics
+  - insight
+  - intimidation
+  - medicine
+  - persuasion
+  - religion
+armor_training:
+- light
+- medium
+- heavy
+- shield
+weapon_training:
+- simple
+- martial
+weapon_mastery_count: 2
+spellcasting:
+  ability: cha
+  progression: half
+  cantrips: 0
+  spells: 2
+  prepared: 2
+  prepared_swap: 1
+  prepared_by_level:
+    1: 2
+    2: 3
+    3: 4
+    4: 5
+    5: 6
+    6: 6
+    7: 7
+    8: 7
+    9: 9
+    10: 9
+    11: 10
+    12: 10
+    13: 11
+    14: 11
+    15: 12
+    16: 12
+    17: 14
+    18: 14
+    19: 15
+    20: 15
+features:
+- level: 1
+  feature: spellcasting
+- level: 1
+  feature: lay_on_hands
+- level: 1
+  feature: weapon_mastery
+- level: 2
+  feature: fighting_style
+- level: 2
+  feature: paladins_smite
+- level: 3
+  feature: paladin_channel_divinity
+- level: 4
+  feature: ability_score_improvement
+- level: 5
+  feature: extra_attack
+- level: 5
+  feature: faithful_steed
+- level: 8
+  feature: ability_score_improvement
+- level: 12
+  feature: ability_score_improvement
+- level: 16
+  feature: ability_score_improvement
+- level: 19
+  feature: ability_score_improvement
+starting_kits:
+- id: a
+  items:
+  - chain_mail
+  - shield
+  - longsword
+  - javelin
+  - javelin
+  - javelin
+  - javelin
+  - javelin
+  - javelin
+  - holy_symbol
+  - priests_pack
+  equip:
+  - chain_mail
+  - shield
+  - longsword
+  gold_cp: 900
+- id: b
+  items: []
+  gold_cp: 15000

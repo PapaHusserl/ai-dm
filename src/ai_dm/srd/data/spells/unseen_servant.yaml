@@ -10,6 +10,7 @@ range_ft: 60
 duration: 1h
 ritual: true
 classes:
+- warlock
 - bard
 - wizard
 effect_text: "Невидимый слуга час выполняет простые поручения: подаёт, носит до 30 фунтов, открывает двери."

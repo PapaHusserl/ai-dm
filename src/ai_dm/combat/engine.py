@@ -32,10 +32,14 @@ from ai_dm.combat.actions import (
     monk_auto,
     move,
     multiattack,
+    paladin,
+    paladin_channel,
     parley,
+    rebuke,
     rogue,
     sorcerer,
     standard,
+    warlock,
 )
 from ai_dm.combat.actions.attack import roll_damage, split_dice
 from ai_dm.combat.actions.cast_support import TARGETABLE
@@ -121,6 +125,15 @@ PERFORM = {
     "summon_move": summons.summon_move,
     "escape": standard.escape,
     "breath": breath.perform,
+    "smite": paladin.smite,
+    "smite_skip": paladin.skip,
+    "lay_on_hands": paladin.lay_on_hands,
+    "divine_sense": paladin_channel.divine_sense,
+    "sacred_weapon": paladin_channel.sacred_weapon,
+    "find_steed": paladin_channel.find_steed,
+    "rebuke_toggle": rebuke.toggle,
+    "eldritch_smite": warlock.smite,
+    "eldritch_smite_skip": warlock.skip,
     "end_turn": lambda engine, ref, option: [],
 }
 
@@ -438,6 +451,8 @@ class CombatEngine:
                 option = candidate
         if option is None:
             return Rejected(reason="not_available", report_tag=None)
+        paladin.close_window(self, ref, option.kind)
+        warlock.close_window(self, ref, option.kind)
         events = PERFORM[option.kind](self, ref, option)
         return self.finish(events)
 
@@ -543,6 +558,7 @@ class CombatEngine:
             self.log_notes(dealt)
             self.log(f"  {self.name(ref)}: {self.hp_text(ref)}")
             events += downed.after_damage(self, ref, dealt, effect.source)
+            paladin.burn_save(self, ref, effect)
         return events
 
     def run_controller(self, ref) -> list[DomainEvent]:

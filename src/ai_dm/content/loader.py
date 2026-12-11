@@ -128,6 +128,9 @@ def check_refs(items, paths):
         for option in feature.options:
             if not has("feature", option):
                 bad("feature", id, "options", f"неизвестное умение '{option}'")
+        for required in feature.requires:
+            if not has("feature", required):
+                bad("feature", id, "requires", f"неизвестное умение '{required}'")
     for id, sub in items["subclass"].items():
         if not has("class", sub.class_id):
             bad("subclass", id, "class_id", f"неизвестный класс '{sub.class_id}'")

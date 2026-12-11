@@ -29,9 +29,10 @@ def by_class(registry, class_id):
     return [s for s in spells(registry) if class_id in s.classes]
 
 
-def test_there_are_175_spells(registry):
-    # К8с П2: + 4 заклинания 3 круга следопыта; К5 П2: + 17 барда, друида, чародея
-    assert len(spells(registry)) == 175
+def test_there_are_183_spells(registry):
+    # К8с П2: + 4 заклинания 3 круга следопыта; К5 П2: + 17 барда, друида, чародея;
+    # К6 П2: + 8 паладина и колдуна
+    assert len(spells(registry)) == 183
 
 
 @pytest.mark.parametrize("class_id, expected", [
@@ -50,7 +51,7 @@ def test_shared_spells_belong_to_both_classes(registry):
 def test_every_spell_has_school_and_known_classes(registry):
     for spell in spells(registry):
         assert spell.school, spell.id
-        known = {"cleric", "wizard", "ranger", "bard", "druid", "sorcerer"}
+        known = {"cleric", "wizard", "ranger", "bard", "druid", "sorcerer", "paladin", "warlock"}
         assert set(spell.classes) <= known, spell.id
         assert 0 <= spell.level <= 3, spell.id
 

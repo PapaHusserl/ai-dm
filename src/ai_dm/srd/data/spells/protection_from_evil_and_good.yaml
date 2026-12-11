@@ -9,6 +9,8 @@ range_kind: touch
 duration: 10m
 concentration: true
 classes:
+- paladin
+- warlock
 - cleric
 - druid
 - wizard

@@ -1131,7 +1131,23 @@ def unpaid_refusal(ctx, options):
     )
 
 
+def cunning(ctx):
+    # rest cunning -- Магическая хитрость колдуна (К6 решение 10): минута обряда, не отдых
+    lines = rests.magical_cunning(ctx.hero, ctx.registry)
+    if not lines:
+        return rejected(
+            "магическая хитрость недоступна",
+            "Скажи игроку: обряд ничего не дал — Магической хитрости нет, она уже "
+            "использована до длинного отдыха или ячейки договора полны.",
+        )
+    clock = ctx.bundle.world.clock
+    clock.advance(rests.CUNNING_S)
+    return Decision(status="accepted", result={"now_s": clock.now_s}, log=lines)
+
+
 def rest(ctx, request):
+    if request.kind == "cunning":
+        return cunning(ctx)
     outcome = rest_apply(ctx, request)
     if isinstance(outcome, Decision) and outcome.status in ("accepted", "clamped"):
         ctx.rested = True

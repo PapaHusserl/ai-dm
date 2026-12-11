@@ -9,6 +9,7 @@ range_kind: touch
 duration: 10d
 ritual: true
 classes:
+- paladin
 - cleric
 - wizard
 effect_text: Тело не гниёт и не встаёт нежитью 10 дней; срок возвращения к жизни удлиняется на то же время.

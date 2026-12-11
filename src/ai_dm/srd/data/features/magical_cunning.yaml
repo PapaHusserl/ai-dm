@@ -1,0 +1,13 @@
+id: magical_cunning
+name: Магическая хитрость
+description: За минуту тайного обряда вы возвращаете потраченные ячейки договора — не больше половины их числа
+  (с округлением вверх). Раз за продолжительный отдых.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: magical_cunning
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all

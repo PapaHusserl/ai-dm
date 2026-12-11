@@ -7,6 +7,7 @@ from ai_dm.core.rng import Rng
 from ai_dm.persistence.migrations import CURRENT_SCHEMA_VERSION
 from ai_dm.rules.builder import HeroSheet, ValidationErrors, build_character
 from ai_dm.rules.inventory import add_catalog_item
+from ai_dm.rules.patron import ensure_patron
 from ai_dm.rules.progression import apply_level_choices, level_up, missing_choices
 from ai_dm.rules.triggers_eval import KnownIds
 from ai_dm.rules.uniqueness import check_hero, name_taken
@@ -186,6 +187,8 @@ def build_world(pack, cfg, registry, *, hero_id, seed, world_id, saved_at, prese
         world.npcs[npc.id] = npc.model_copy(deep=True)
     world.events = [event.model_copy(deep=True) for event in accepted.events]
     arm_delays(world, [*world.npcs.values(), *world.factions.values(), *world.pantheon.values()])
+    # покровитель колдуна -- NPC мира (К6, решение 3)
+    ensure_patron(world, hero)
     world.sim.last_day = clock.now_s // DAY
     world.sim.last_season = clock.season()
     world.sim.last_year = clock.now_s // clock.calendar.seconds_in_year

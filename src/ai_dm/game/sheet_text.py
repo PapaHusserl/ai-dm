@@ -32,6 +32,7 @@ from ai_dm.rules.inventory import (
 )
 from ai_dm.rules.money import format_cp
 from ai_dm.rules.names import ABILITY_SHORT, SKILL_NAMES
+from ai_dm.rules.patron import patron_data
 from ai_dm.rules.progression import max_level, xp_for_level
 
 INV_GROUPS = [
@@ -360,13 +361,48 @@ def sheet_stat_lines(hero, registry, width):
 CLASS_POOLS = (
     ("rage", "Ярость"), ("focus", "Фокус"), ("bardic_inspiration", "Вдохновение"),
     ("wild_shape", "Дикий облик"), ("sorcery_points", "Очки чародейства"),
-    ("innate_sorcery", "Врождённое чародейство"),
+    ("innate_sorcery", "Врождённое чародейство"), ("lay_on_hands", "Наложение рук"),
+    ("channel_divinity", "Божественный канал"), ("paladins_smite", "Кара без ячейки"),
+    ("faithful_steed", "Скакун без ячейки"), ("magical_cunning", "Магическая хитрость"),
 )
 # выборы классов в листе: (ключ feature_choices, подпись); формы облика -- id зверей
 CLASS_CHOICES = (
     ("primal_order", "Порядок"), ("circle_of_the_land_spells", "Местность"),
     ("metamagic", "Метамагия"), ("wild_shape_forms", "Формы облика"),
+    ("eldritch_invocations", "Воззвания"), ("agonizing_blast_cantrip", "Мучительный взрыв"),
+    ("eldritch_spear_cantrip", "Таинственное копьё"),
+    ("repelling_blast_cantrip", "Отталкивающий взрыв"), ("first_ones_feat", "Уроки Первых"),
+    ("tome_cantrips", "Книга теней: заговоры"), ("tome_rituals", "Книга теней: ритуалы"),
 )
+# вид контента выбора, если не умение
+CHOICE_KINDS = {
+    "wild_shape_forms": "monster", "first_ones_feat": "feat",
+    **dict.fromkeys((
+        "agonizing_blast_cantrip", "eldritch_spear_cantrip", "repelling_blast_cantrip",
+        "tome_cantrips", "tome_rituals",
+    ), "spell"),
+}
+
+
+def pact_slot_text(hero, registry) -> str | None:
+    # «Ячейки договора (2 круг) 1/2» -- у колдуна; иначе None
+    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
+    if spellcasting is None or spellcasting.progression != "pact":
+        return None
+    slots = spell_slots(hero, registry)
+    if not slots:
+        return None
+    circle = max(slots)
+    current, maximum = pool_now(hero, registry, f"spell_slot:{circle}")
+    return f"Ячейки договора ({circle} круг) {current}/{maximum}"
+
+
+def patron_line(world, hero) -> str | None:
+    # «Покровитель: Мефрис (исчадие), отношение 25» -- у колдуна с покровителем в мире
+    data = patron_data(world, hero)
+    if data is None:
+        return None
+    return f"Покровитель: {data['name']} ({data['kind']}), отношение {data['attitude']}"
 
 
 def class_choice_texts(hero, registry) -> list[tuple[str, list[str]]]:
@@ -374,7 +410,7 @@ def class_choice_texts(hero, registry) -> list[tuple[str, list[str]]]:
     result = []
     for key, label in CLASS_CHOICES:
         picks = hero.sheet.feature_choices.get(key, [])
-        kind = "monster" if key == "wild_shape_forms" else "feature"
+        kind = CHOICE_KINDS.get(key, "feature")
         names = [registry.get(kind, p).name if registry.has(kind, p) else p for p in picks]
         if names:
             result.append((label, names))
@@ -395,6 +431,9 @@ def class_pool_texts(hero, registry) -> list[str]:
         if pool in maxes:
             current, maximum = pool_now(hero, registry, pool)
             texts.append(f"{label} {current}/{maximum}")
+    pact = pact_slot_text(hero, registry)
+    if pact is not None:
+        texts.append(pact)
     feature_ids = hero_feature_ids(hero, registry)
     if "martial_arts" in feature_ids:
         texts.append(f"Кость боевых искусств d{martial_arts_die(hero, registry)}")

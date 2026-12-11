@@ -20,8 +20,12 @@ from ai_dm.combat.actions import (
     druid,
     metamagic,
     monk,
+    paladin,
+    paladin_channel,
     parley,
+    rebuke,
     rogue,
+    warlock,
 )
 from ai_dm.combat.actions.attack import (
     action_id,
@@ -217,16 +221,26 @@ def lying(engine, target) -> bool:
     return any(refs[one].status == "down" for one in target.split(",") if one in refs)
 
 
+# пул бесплатных применений «сколько угодно» (spell_access с at_will)
+AT_WILL = "at_will"
+
+
+def free_pool_of(engine, hero, spell):
+    # пул бесплатных применений, AT_WILL без пула (Доспехи теней); None -- бесплатных нет
+    if spell.level == 0 or not cast.free_cast_left(engine, hero, spell):
+        return None
+    pool_id = free_cast_pool(hero, engine.registry, spell.id)
+    return AT_WILL if pool_id is None else hero.creature.resources[pool_id]
+
+
 def spell_entries(engine, ref, spell, cost) -> list[ActionOption]:
     # пункты заклинания: по кругу с ячейкой (базовый первым), бесплатное применение -- базовый круг
     hero = engine.heroes[ref]
     usable = cast.usable_circles(hero, spell)
     circles = usable
-    free_pool = None
-    if spell.level > 0 and cast.free_cast_left(engine, hero, spell):
-        free_pool = hero.creature.resources[free_cast_pool(hero, engine.registry, spell.id)]
-        if spell.level not in usable:
-            circles = [spell.level] + usable
+    free_pool = free_pool_of(engine, hero, spell)
+    if free_pool is not None and spell.level not in usable:
+        circles = [spell.level] + usable
     result = []
     # вредящие заклинания лежащих не берут (как атаки): их добивает рассказчик
     hits = cast.spell_kind(spell) in cast.HOSTILE_KINDS
@@ -236,7 +250,9 @@ def spell_entries(engine, ref, spell, cost) -> list[ActionOption]:
         for target in cast.cast_targets(engine, ref, spell, power):
             if hits and lying(engine, target):
                 continue
-            entries = circle_options(engine, spell, (circle, target), (usable, free_pool), cost)
+            # без ячейки по желанию (Доспехи теней) -- только на себя
+            free = None if free_pool is AT_WILL and target != ref else free_pool
+            entries = circle_options(engine, spell, (circle, target), (usable, free), cost)
             result += metamagic.mark(entries, "power", power if power != circle else None)
     return result
 
@@ -279,7 +295,9 @@ def circle_options(engine, spell, circle_target, slots, cost) -> list[ActionOpti
                 )
             )
         if circle == spell.level and free_pool is not None:
-            note = f"(без ячейки, {free_pool.current}/{free_pool.max})"
+            note = "(без ячейки)"
+            if free_pool is not AT_WILL:
+                note = f"(без ячейки, {free_pool.current}/{free_pool.max})"
             result.append(
                 ActionOption(
                     id=f"cast:{spell.id}:{circle}:{target}:free{suffix}", kind="cast",
@@ -902,6 +920,18 @@ def bonus_actions(engine, ref) -> list[ActionOption]:
     return options
 
 
+def paladin_options(engine, ref) -> list[ActionOption]:
+    # кара после попадания, Наложение рук, канал паладина, Призыв скакуна, ответ Адским возмездием
+    if not engine.is_hero(ref):
+        return []
+    options = paladin.smite_options(engine, ref) + paladin_channel.channel_options(engine, ref)
+    if engine.part(ref).turn.bonus:
+        options += paladin.lay_options(engine, ref)
+    options += paladin_channel.steed_options(engine, ref)
+    options += warlock.smite_options(engine, ref)
+    return options + rebuke.toggle_options(engine, ref)
+
+
 def list_options(engine, ref) -> list[ActionOption]:
     p = engine.part(ref)
     if p.status != "active":
@@ -921,6 +951,7 @@ def list_options(engine, ref) -> list[ActionOption]:
     options += bonus_actions(engine, ref) + strike_options(engine, ref)
     options += reckless_options(engine, ref) + monk_choice_options(engine, ref)
     options += caster_options.free_options(engine, ref)
+    options += paladin_options(engine, ref)
     options += summons.summon_options(engine, ref)
     options += standard_actions(engine, ref, conditions)
     options += pickup_options(engine, ref) + horde_options(engine, ref)

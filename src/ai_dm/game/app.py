@@ -30,6 +30,7 @@ from ai_dm.llm.keys import redact
 from ai_dm.persistence.migrations import MigrationContext, SaveTooNew
 from ai_dm.persistence.store import load_slot, save_auto, save_slot
 from ai_dm.reports.writer import trim_issues, write_report
+from ai_dm.rules import invocations
 from ai_dm.rules.derived import companion_due
 from ai_dm.rules.knowledge import ensure_journal
 from ai_dm.rules.level_up import (
@@ -40,6 +41,7 @@ from ai_dm.rules.level_up import (
     step_options,
 )
 from ai_dm.rules.names import ABILITY_NAMES, SKILL_NAMES  # noqa: F401
+from ai_dm.rules.patron import ensure_patron
 from ai_dm.rules.picks import LIST_PICKS, LIST_TITLES
 from ai_dm.rules.progression import (
     can_level_up,
@@ -66,7 +68,10 @@ CHOICE_TITLES = {
     "spellbook": "заклинание в книгу",
     "savant_spell": "заклинание Воплощения",
     **LIST_TITLES,
+    **invocations.TITLES,
 }
+# подписи пунктов меню уровня не из контента: навыки и «нет» замены воззвания (решение 7 К6)
+WORD_LABELS = {**SKILL_NAMES, invocations.KEEP: "Нет — оставить воззвания"}
 
 
 def merge_pack(bundle, registry, campaigns_dir) -> list[str]:
@@ -357,8 +362,8 @@ class GameApp:
         for kind in ("feat", "subclass", "feature", "spell", "weapon", "monster"):
             if self.registry.has(kind, key):
                 return self.registry.get(kind, key).name
-        if key in SKILL_NAMES:
-            return SKILL_NAMES[key]
+        if key in WORD_LABELS:
+            return WORD_LABELS[key]
         first, _, second = key.partition("+")
         if first in ABILITY_NAMES:
             if second == "2":
@@ -372,7 +377,7 @@ class GameApp:
             draft.fighting_style = key
         elif step == "expertise":
             draft.expertise.append(key)
-        elif step in ("weapon_mastery", *PICK_KEYS, *LIST_PICKS):
+        elif step in ("weapon_mastery", *PICK_KEYS, *LIST_PICKS, *invocations.MULTI_KEYS):
             draft.feature_choices.setdefault(step, []).append(key)
         elif step == "subclass":
             draft.subclass_id = key
@@ -440,6 +445,8 @@ class GameApp:
         if not can_level_up(hero, self.registry):
             self.pending = None
         lines = [f"{hero.name}: уровень {hero.sheet.level}."]
+        # покровитель колдуна: заводится, если его нет, вид -- по подклассу
+        ensure_patron(self.bundle.world, hero)
         if companion_due(hero, self.registry):
             lines.append(
                 "Повелитель зверей: зверь-спутник появится по сюжету — "

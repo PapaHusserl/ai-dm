@@ -1,0 +1,24 @@
+id: searing_smite
+name: Палящая кара
+description: "Бонусным действием сразу после попадания рукопашной атакой оружием или безоружным ударом: цель получает ещё 1d6 урона огнём и загорается на минуту. В начале каждого своего хода она получает 1d6 урона огнём и совершает спасбросок Телосложения; при успехе пламя гаснет. На каждый уровень ячейки выше 1-го весь урон растёт на 1d6."
+source: srd-5.2
+license: CC-BY-4.0
+level: 1
+school: evocation
+range_kind: self
+casting_time: bonus_action
+duration: 1m
+classes:
+- paladin
+# применение после попадания -- К6 П3 (вместе с Божественной карой)
+effects:
+- type: smite
+  dice: 1d6
+  damage_type: fire
+- type: burn
+  dice: 1d6
+  damage_type: fire
+  ability: con
+upcast:
+  per_slot_level:
+    dice: 1d6

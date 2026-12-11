@@ -10,7 +10,8 @@ class SkillChoices(ContentModel):
 
 class Spellcasting(ContentModel):
     ability: Ability
-    progression: Literal["full", "half"]
+    # pact -- магия договора колдуна: ячейки одного круга по таблице pact_slots
+    progression: Literal["full", "half", "pact"]
     # при создании героя; None = без ограничения
     cantrips: int | None = None
     spells: int | None = None

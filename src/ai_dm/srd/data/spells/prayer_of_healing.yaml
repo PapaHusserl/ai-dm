@@ -9,6 +9,7 @@ range_kind: ranged
 range_ft: 30
 casting_time: 10m
 classes:
+- paladin
 - cleric
 effects:
 - type: heal

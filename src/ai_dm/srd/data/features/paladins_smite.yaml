@@ -1,0 +1,17 @@
+id: paladins_smite
+name: Кара паладина
+description: Заклинание «Божественная кара» у вас всегда подготовлено. Раз за продолжительный отдых вы можете
+  наложить его без траты ячейки.
+source: srd-5.2
+license: CC-BY-4.0
+# бесплатная кара -- пул paladins_smite у spell_access
+effects:
+- type: resource
+  pool: paladins_smite
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all
+- type: spell_access
+  spell: divine_smite
+  pool: paladins_smite

@@ -178,3 +178,63 @@ def test_condition_without_gte_gives_zero_threshold():
     cond = {"attitude": {"npc": "innkeeper", "lte": 1}}
     trigger = Trigger.model_validate({"id": "o1", "if": cond, "then": "т", "once": True})
     assert trigger_spec(trigger)["gte"] == 0
+
+
+# К6: Книга теней и покровитель колдуна в обратном преобразовании
+
+def warlock_sheet(**feature_choices):
+    choices = base_choices(feature_choices=feature_choices)
+    return HeroSheet(choices=choices, motive="м", means=["с"], opportunity=[])
+
+
+def test_request_from_sheet_carries_tome_and_patron():
+    sheet = warlock_sheet(
+        tome_cantrips=["fire_bolt", "light"], tome_rituals=["alarm"], patron=["Мефрис", "дым"],
+    )
+    request = request_from_sheet(sheet)
+    assert request["tome_cantrips"] == ["fire_bolt", "light"]
+    assert request["tome_rituals"] == ["alarm"]
+    assert request["patron_name"] == "Мефрис"
+    assert request["patron_look"] == "дым"
+
+
+def test_request_from_sheet_without_warlock_picks_is_empty():
+    request = request_from_sheet(base_sheet())
+    assert request["tome_cantrips"] == []
+    assert request["tome_rituals"] == []
+    assert request["patron_name"] == ""
+    assert request["patron_look"] == ""
+
+
+def test_warlock_choices_with_only_cantrips_keeps_both_tome_keys():
+    from types import SimpleNamespace
+
+    from ai_dm.protocol.handlers.hero import warlock_choices
+
+    request = SimpleNamespace(
+        tome_cantrips=["light"], tome_rituals=[], patron_name="", patron_look="",
+    )
+    assert warlock_choices(request) == {"tome_cantrips": ["light"], "tome_rituals": []}
+
+
+def test_warlock_choices_with_only_rituals_keeps_both_tome_keys():
+    from types import SimpleNamespace
+
+    from ai_dm.protocol.handlers.hero import warlock_choices
+
+    request = SimpleNamespace(
+        tome_cantrips=[], tome_rituals=["alarm"], patron_name="", patron_look="",
+    )
+    assert warlock_choices(request) == {"tome_cantrips": [], "tome_rituals": ["alarm"]}
+
+
+@pytest.mark.parametrize(("name", "look"), [("Мефрис", ""), ("", "дым")])
+def test_warlock_choices_with_half_a_patron_keeps_it(name, look):
+    from types import SimpleNamespace
+
+    from ai_dm.protocol.handlers.hero import warlock_choices
+
+    request = SimpleNamespace(
+        tome_cantrips=[], tome_rituals=[], patron_name=name, patron_look=look,
+    )
+    assert warlock_choices(request) == {"patron": [name, look]}

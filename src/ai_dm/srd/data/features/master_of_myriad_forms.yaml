@@ -1,0 +1,9 @@
+id: master_of_myriad_forms
+name: Повелитель бесчисленных обличий
+description: "Воззвание (колдун 5+): вы накладываете Изменение себя без траты ячейки."
+source: srd-5.2
+license: CC-BY-4.0
+min_level: 5
+effects:
+- type: spell_access
+  spell: alter_self

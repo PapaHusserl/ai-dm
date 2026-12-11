@@ -124,11 +124,16 @@ def roll_spell_attack(engine, ref, spell, target_ref):
 def hit_damage(engine, pair, spell, damage, crit):
     # урон атаки заклинанием; pair = (заклинатель, цель); damage = (кости, тип урона, половина:
     # Мощный заговор при промахе)
+    # локальный импорт: warlock -> cast_effects -> этот модуль
+    from ai_dm.combat.actions import warlock
+
     ref, target_ref = pair
     dice, bonus = split_dice(damage[0])
+    parts = [(spell.name, bonus)] + warlock.cantrip_bonus(engine, ref, spell)
+    bonus = sum(value for _, value in parts)
     rolled = roll_damage(
         engine, ref, dice, bonus, crit, label=f"Урон ({spell.name})",
-        parts=[(spell.name, bonus)], damage_type=damage[1],
+        parts=parts, damage_type=damage[1],
         empowered=metamagic.active(engine, ref) == "empowered_spell",
     )
     total = rolled.total

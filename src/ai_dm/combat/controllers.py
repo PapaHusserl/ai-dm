@@ -5,7 +5,9 @@ from ai_dm.combat.zones import distance, drop_steps
 from ai_dm.state.combat import DecisionPoint
 
 # атакующие заклинания авто-героя по приоритету; цель -- слабейший враг
-ATTACK_SPELLS = ("magic_missile", "guiding_bolt", "scorching_ray", "sacred_flame", "fire_bolt")
+ATTACK_SPELLS = (
+    "magic_missile", "guiding_bolt", "scorching_ray", "sacred_flame", "fire_bolt", "eldritch_blast",
+)
 # метамагия авто-героя перед атакующим заклинанием (К5 О2): первый известный по порядку
 METAMAGIC_ORDER = ("empowered_spell", "seeking_spell", "heightened_spell", "distant_spell")
 
@@ -30,6 +32,13 @@ class ScriptedController:
         if choice not in ctx.options:
             raise ValueError(f"нет такого варианта: {choice!r}")
         return choice
+
+    def react(self, ctx: DecisionPoint) -> str:
+        # реакция в чужой ход: вариант из сценария, если он стоит первым, иначе -- «да»
+        self.seen.append(ctx)
+        if self.script and self.script[0] in ctx.options:
+            return self.script.pop(0)
+        return ctx.options[0]
 
 
 def is_quarreling(engine, ref) -> bool:
@@ -228,7 +237,13 @@ class EngineTactics:
 class AutoHeroController(EngineTactics):
     # тактика + то, что делает сам герой без игрока
     def choose_turn(self, options, ref) -> str:
-        chosen = self.pick_own(options, ref)
+        # локальный импорт: paladin -> attack -> controllers
+        from ai_dm.combat.actions import paladin, warlock
+
+        chosen = (
+            paladin.auto_pick(self.engine, options, ref)
+            or warlock.auto_pick(self.engine, options, ref) or self.pick_own(options, ref)
+        )
         if chosen is not None:
             return chosen
         bless = auto_cleric.pick_bless(self.engine, ref, options)

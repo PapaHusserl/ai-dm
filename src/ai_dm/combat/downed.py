@@ -83,7 +83,14 @@ def after_damage(
         return events + hero_damaged(engine, target_ref, dealt, attacker_ref, crit)
     if monster_traits.endures(engine, target_ref, dealt, crit):
         return events
-    return events + monster_damaged(engine, target_ref, dealt, attacker_ref, nonlethal)
+    alive = engine.part(target_ref).status == "active"
+    events += monster_damaged(engine, target_ref, dealt, attacker_ref, nonlethal)
+    if alive and engine.part(target_ref).status != "active":
+        # Благословение тёмного (К6 К6); локальный импорт: actions импортируют этот модуль
+        from ai_dm.combat.actions import warlock
+
+        warlock.dark_blessing(engine, target_ref, attacker_ref)
+    return events
 
 
 # монстры и NPC

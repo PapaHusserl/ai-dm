@@ -7,6 +7,7 @@ level: 3
 school: necromancy
 range_kind: touch
 classes:
+- paladin
 - cleric
 - druid
 - ranger

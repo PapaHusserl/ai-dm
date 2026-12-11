@@ -1,4 +1,5 @@
 from ai_dm.game.starter import fighter_choices, ranger_choices, wizard_choices
+from ai_dm.rules import invocations
 from ai_dm.rules.builder import CharacterChoices, build_character
 from ai_dm.rules.picks import LIST_PICKS
 from ai_dm.rules.progression import (
@@ -12,7 +13,7 @@ from ai_dm.state.hero import LevelChoices
 
 CLASSES = (
     "fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk", "bard", "druid",
-    "sorcerer",
+    "sorcerer", "paladin", "warlock",
 )
 
 
@@ -115,8 +116,39 @@ def sorcerer_choices() -> CharacterChoices:
     )
 
 
+def paladin_choices() -> CharacterChoices:
+    return CharacterChoices(
+        name="Аделина", species_id="human", class_id="paladin", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 15, "dex": 10, "con": 13, "int": 8, "wis": 12, "cha": 14},
+        background_bonus={"str": 2, "con": 1}, class_skills=["insight", "persuasion"],
+        weapon_masteries=["longsword", "javelin"],
+        species_choices={"skill": "perception", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+        class_kit="a", hero_id="hero",
+    )
+
+
+def warlock_choices() -> CharacterChoices:
+    return CharacterChoices(
+        name="Морок", species_id="human", class_id="warlock", background="soldier",
+        ability_method="standard_array",
+        ability_scores={"str": 8, "dex": 14, "con": 13, "int": 10, "wis": 12, "cha": 15},
+        background_bonus={"dex": 2, "con": 1}, class_skills=["arcana", "deception"],
+        weapon_masteries=[],
+        species_choices={"skill": "insight", "feat": "skilled"},
+        feat_choices={"skilled": ["investigation", "history", "medicine"]},
+        # Мистический заряд первым: на 2 уровне Мучительный взрыв берёт его (первый вариант)
+        spells=["eldritch_blast", "chill_touch", "hex", "hellish_rebuke"],
+        prepared=["hex", "hellish_rebuke"], class_kit="a", hero_id="hero",
+        feature_choices={"eldritch_invocations": ["armor_of_shadows"]},
+    )
+
+
 def level1_choices(class_id) -> CharacterChoices:
     makers = {
+        "paladin": paladin_choices,
+        "warlock": warlock_choices,
         "bard": bard_choices,
         "druid": druid_choices,
         "sorcerer": sorcerer_choices,
@@ -140,7 +172,7 @@ def pick(choices, key, options) -> None:
         choices.fighting_style = first
     elif key == "expertise":
         choices.expertise.append(first)
-    elif key in ("weapon_mastery", *PICK_KEYS, *LIST_PICKS):
+    elif key in ("weapon_mastery", *PICK_KEYS, *LIST_PICKS, *invocations.MULTI_KEYS):
         choices.feature_choices.setdefault(key, []).append(first)
     elif key == "subclass":
         choices.subclass_id = first
@@ -171,4 +203,7 @@ def build_hero(class_id, level, registry):
     if not hasattr(hero, "sheet"):
         raise ValueError(f"{class_id}: {hero.messages}")
     auto_level(hero, registry, level)
+    if "armor_of_shadows" in hero.sheet.feature_choices.get("eldritch_invocations", []):
+        # Доспехи теней (13 + Лов) лучше кожаного (11 + Лов): колдун без доспеха
+        hero.equipped.armor = None
     return hero

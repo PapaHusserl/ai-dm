@@ -3,6 +3,7 @@ from ai_dm.rules.derived import class_cantrips, weapon_proficient
 from ai_dm.rules.inventory import find_item
 from ai_dm.rules.money import format_cp
 from ai_dm.rules.names import SKILL_NAMES
+from ai_dm.rules.picks import level1_allowed, level1_list_features
 from ai_dm.rules.progression import option_features_at
 
 # допустимые множества создания героя: один источник для справочника модели и шагов мастера
@@ -46,9 +47,17 @@ def fighting_styles(registry, class_id=None):
 
 
 def level1_option_feature(registry, char_class):
-    # умение 1 уровня с вариантами (Божественный порядок жреца, Первобытный порядок друида) или None
-    found = sorted(option_features_at(registry, char_class.features, 1))
+    # умение 1 уровня с вариантами (Божественный порядок жреца, Первобытный порядок друида,
+    # первое воззвание колдуна) или None
+    found = option_features_at(registry, char_class.features, 1)
+    found = sorted(found | level1_list_features(registry, char_class))
     return registry.get("feature", found[0]) if found else None
+
+
+def level1_option_ids(registry, char_class) -> list[str]:
+    # допустимые варианты умения 1 уровня при создании (у воззваний -- без предусловий)
+    feature = level1_option_feature(registry, char_class)
+    return [] if feature is None else level1_allowed(registry, feature)
 
 
 def order_choices(registry, class_id, value) -> dict[str, list[str]]:
@@ -61,13 +70,29 @@ def order_choices(registry, class_id, value) -> dict[str, list[str]]:
 
 def order_value(feature_choices) -> str:
     # обратно: вариант порядка 1 уровня из feature_choices ("" -- нет)
-    for picks in feature_choices.values():
-        return picks[0] if picks else ""
+    # Книга теней и покровитель колдуна (К6 П4) -- не порядок
+    for key, picks in feature_choices.items():
+        if key not in ("tome_cantrips", "tome_rituals", "patron"):
+            return picks[0] if picks else ""
     return ""
 
 
+def granted_spells(registry, class_id) -> set[str]:
+    # заклинания, которые умения класса дают всегда подготовленными (Божественная кара паладина)
+    granted = set()
+    for grant in registry.get("class", class_id).features:
+        feature = registry.get("feature", grant.feature)
+        granted |= {e.spell for e in feature.effects if e.type == "spell_access" and e.spell}
+    return granted
+
+
 def class_spells(registry, class_id, level):
-    return [s for s in registry.all("spell") if class_id in s.classes and s.level == level]
+    # в выбор при создании не идут всегда подготовленные (решение 8 К6)
+    granted = granted_spells(registry, class_id)
+    return [
+        s for s in registry.all("spell")
+        if class_id in s.classes and s.level == level and s.id not in granted
+    ]
 
 
 def spell_counts(char_class) -> tuple[int, int, int]:

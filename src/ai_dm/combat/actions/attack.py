@@ -15,6 +15,7 @@ from ai_dm.combat.actions import (
     features,
     monk,
     monk_auto,
+    rebuke,
     rogue,
     shield,
     shillelagh,
@@ -37,6 +38,7 @@ from ai_dm.rules.derived import (
     hero_effects,
     hero_feature_ids,
     improvised_attack,
+    pact_blade,
     unarmed_attack,
     weapon_ability,
 )
@@ -634,6 +636,10 @@ def weapon_damage_mods(engine, ref) -> int:
 def attack(
     engine, ref, target_ref, info, nonlethal=False, provoked=False, ammo=None
 ) -> list[DomainEvent]:
+    # локальный импорт: paladin импортирует этот модуль
+    from ai_dm.combat.actions import paladin, paladin_channel, warlock
+
+    paladin_channel.sacred_info(engine, ref, info)
     base_adv = base_advantage(engine, ref, target_ref, info)
     effects = special_effects(engine, info, ammo)
     kinds = [e.type for _, e in effects]
@@ -699,10 +705,26 @@ def attack(
         # после урона: сон от стрелы не снимается её же попаданием
         arrow_conditions(engine, ref, target_ref, ammo, effects)
         events += mastery.on_hit(engine, ref, target_ref, info, dealt.final, provoked)
+        events += rebuke.react(engine, target_ref, ref, dealt)
+        paladin.open_window(engine, ref, target_ref, info, crit)
+        warlock.open_window(engine, ref, target_ref, info, crit)
         return events
     graze, graze_events = mastery.on_miss(engine, ref, target_ref, info)
     events.append(attack_event(ref, target_ref, info.id, info.kind, "miss", graze))
     return events + graze_events
+
+
+def extra_attack(engine, ref) -> bool:
+    # Дополнительная атака; Жаждущий клинок колдуна -- с оружием договора в руке (К6 П4)
+    hero = engine.heroes[ref]
+    ids = hero_feature_ids(hero, engine.registry)
+    if "extra_attack" in ids:
+        return True
+    weapon_id = hero.equipped.main_hand
+    if "thirsting_blade" not in ids or weapon_id is None:
+        return False
+    registry = engine.registry
+    return registry.has("weapon", weapon_id) and pact_blade(hero, registry.get("weapon", weapon_id))
 
 
 def spend_attack(engine, ref) -> None:
@@ -711,9 +733,7 @@ def spend_attack(engine, ref) -> None:
     turn = engine.part(ref).turn
     if turn.attacks_left <= 0 and turn.action:
         turn.action = False
-        if engine.is_hero(ref) and "extra_attack" in hero_feature_ids(
-            engine.heroes[ref], engine.registry
-        ):
+        if engine.is_hero(ref) and extra_attack(engine, ref):
             turn.attacks_left = 1
     else:
         turn.attacks_left -= 1

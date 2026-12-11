@@ -10,6 +10,7 @@ casting_time: 1m
 duration: 10d
 ritual: true
 classes:
+- warlock
 - bard
 - wizard
 effect_text: Запись читают только названные магом читатели; остальным она кажется иной или нечитаемой.

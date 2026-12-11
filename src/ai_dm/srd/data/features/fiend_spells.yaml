@@ -1,0 +1,14 @@
+id: fiend_spells
+name: Заклинания Исчадия
+description: Огненные ладони, Приказ, Палящий луч и Внушение у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: burning_hands
+- type: spell_access
+  spell: command
+- type: spell_access
+  spell: scorching_ray
+- type: spell_access
+  spell: suggestion

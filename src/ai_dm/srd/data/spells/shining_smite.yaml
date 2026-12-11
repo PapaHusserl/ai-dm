@@ -1,0 +1,25 @@
+id: shining_smite
+name: Сияющая кара
+description: "Бонусным действием сразу после попадания рукопашной атакой оружием или безоружным ударом: цель получает ещё 2d6 урона излучением. Пока держится концентрация (до минуты), цель излучает яркий свет в 5 фт., атаки по ней совершаются с преимуществом, и она не может быть невидимой. На каждый уровень ячейки выше 2-го — +1d6."
+source: srd-5.2
+license: CC-BY-4.0
+level: 2
+school: transmutation
+range_kind: self
+casting_time: bonus_action
+duration: 1m
+concentration: true
+classes:
+- paladin
+# применение после попадания -- К6 П3 (вместе с Божественной карой)
+effects:
+- type: smite
+  dice: 2d6
+  damage_type: radiant
+- type: modifier
+  target: attack_roll
+  mode: advantage
+  side: target
+upcast:
+  per_slot_level:
+    dice: 1d6

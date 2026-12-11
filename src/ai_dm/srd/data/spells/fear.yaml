@@ -9,6 +9,7 @@ range_kind: self
 duration: 1m
 concentration: true
 classes:
+- warlock
 - bard
 - sorcerer
 - wizard

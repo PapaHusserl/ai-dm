@@ -9,6 +9,7 @@ range_kind: touch
 duration: 1h
 concentration: true
 classes:
+- warlock
 - sorcerer
 - wizard
 effects:

@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ai_dm.content.models.common import ABILITIES, SKILLS
+from ai_dm.rules import invocation_create
 from ai_dm.rules.derived import (
     ability_modifier,
     cantrip_bonus,
@@ -11,6 +12,7 @@ from ai_dm.rules.derived import (
     weapon_proficient,
 )
 from ai_dm.rules.inventory import InventoryError, add_catalog_item, equip, find_item
+from ai_dm.rules.picks import level1_allowed, level1_list_features
 from ai_dm.rules.progression import expertise_total, option_features_at, sync_resources
 from ai_dm.rules.triggers_eval import validate_refs
 from ai_dm.rules.uniqueness import name_taken
@@ -261,14 +263,23 @@ def chosen_options(choices, registry) -> list[str]:
 
 
 def feature_choice_problem(choices, char_class, registry) -> str | None:
-    # умения 1 уровня с вариантами (Божественный порядок): ровно один допустимый вариант на умение
+    # умения 1 уровня с вариантами (Божественный порядок, первое воззвание колдуна): ровно один
+    # допустимый вариант на умение
     wanted = option_features_at(registry, char_class.features, 1)
-    given = choices.feature_choices
+    wanted |= level1_list_features(registry, char_class)
+    # подвыборы Договора тома и имя/облик покровителя (К6 П4) -- отдельной проверкой
+    extra = invocation_create.extra_keys(choices.feature_choices)
+    given = {k: v for k, v in choices.feature_choices.items() if k not in extra}
+    problem = invocation_create.creation_problem(registry, choices.feature_choices)
+    if problem is not None:
+        return problem
     if set(given) != wanted:
         return f"выбор умений 1 уровня: нужны {', '.join(sorted(wanted)) or 'никакие'}"
     for feature_id in wanted:
         picks = given[feature_id]
-        if len(picks) != 1 or picks[0] not in registry.get("feature", feature_id).options:
+        if len(picks) != 1 or picks[0] not in level1_allowed(
+            registry, registry.get("feature", feature_id)
+        ):
             return f"выбор умения {feature_id}: один вариант из списка умения"
     return None
 

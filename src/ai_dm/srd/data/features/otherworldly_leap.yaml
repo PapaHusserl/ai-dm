@@ -1,0 +1,9 @@
+id: otherworldly_leap
+name: Потусторонний прыжок
+description: "Воззвание (колдун 2+): вы накладываете на себя Прыжок без траты ячейки."
+source: srd-5.2
+license: CC-BY-4.0
+min_level: 2
+effects:
+- type: spell_access
+  spell: jump

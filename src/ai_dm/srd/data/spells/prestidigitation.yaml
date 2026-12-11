@@ -9,6 +9,7 @@ range_kind: ranged
 range_ft: 10
 duration: 1h
 classes:
+- warlock
 - bard
 - sorcerer
 - wizard

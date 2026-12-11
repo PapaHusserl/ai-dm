@@ -9,6 +9,7 @@ range_kind: touch
 duration: 1m
 concentration: true
 classes:
+- paladin
 - bard
 effects:
 - type: temp_hp

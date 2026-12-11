@@ -10,6 +10,7 @@ range_ft: 120
 duration: 10m
 concentration: true
 classes:
+- warlock
 - bard
 - sorcerer
 - wizard

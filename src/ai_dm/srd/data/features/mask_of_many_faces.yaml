@@ -1,0 +1,9 @@
+id: mask_of_many_faces
+name: Маска многих лиц
+description: "Воззвание (колдун 2+): вы накладываете Маскировку без траты ячейки."
+source: srd-5.2
+license: CC-BY-4.0
+min_level: 2
+effects:
+- type: spell_access
+  spell: disguise_self

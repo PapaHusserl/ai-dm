@@ -27,7 +27,7 @@ from ai_dm.persistence.store import load_slot
 ALL_COMMANDS = [
     "help", "save", "load", "model", "cost", "key", "sheet", "inv", "shop", "go", "where", "lore",
     "spells", "abilities", "map", "quit", "report", "tone", "retire", "music", "difficulty",
-    "fight", "debug", "dialog",
+    "fight", "debug", "dialog", "cunning",
 ]
 
 

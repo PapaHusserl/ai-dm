@@ -113,7 +113,8 @@ def test_hero_sheet_tool_has_all_top_fields():
     assert set(props) == {
         "type", "name", "gender", "pronouns", "species_id", "class_id", "ability_method",
         "ability_scores", "bonus_plus2", "bonus_plus1", "class_skills", "weapon_masteries",
-        "expertise", "fighting_style", "divine_order", "class_kit", "spells", "prepared",
+        "expertise", "fighting_style", "divine_order", "tome_cantrips", "tome_rituals",
+        "patron_name", "patron_look", "class_kit", "spells", "prepared",
         "species_skill", "species_feat", "feat_skills", "species_feat_skills", "background",
         "background_gear", "motive", "means", "opportunity",
     }
@@ -638,3 +639,34 @@ def test_background_spec_in_sheet_mode_is_not_available(registry, cfg):
     result = apply(ctx, request)
     assert isinstance(result, Invalid)
     assert result.code == "not_available_in_mode"
+
+
+# К6 доделка в: колдун через инструмент -- Книга теней и покровитель
+
+WARLOCK = {
+    "class_id": "warlock", "class_skills": ["arcana", "deception"], "weapon_masteries": [],
+    "fighting_style": "", "divine_order": "pact_of_the_tome",
+    "spells": ["eldritch_blast", "chill_touch", "hex", "hellish_rebuke"],
+    "prepared": ["hex", "hellish_rebuke"],
+    "tome_cantrips": ["fire_bolt", "light", "sacred_flame"],
+    "tome_rituals": ["detect_magic", "alarm"],
+}
+
+
+def test_warlock_with_tome_and_patron_is_accepted(registry, cfg):
+    ctx, result = run(registry, cfg, **WARLOCK, patron_name="Мефрис", patron_look="дым")
+    assert isinstance(result, Decision), result
+    choices = ctx.sheet.choices.feature_choices
+    assert choices["eldritch_invocations"] == ["pact_of_the_tome"]
+    assert choices["tome_rituals"] == ["detect_magic", "alarm"]
+    assert choices["patron"] == ["Мефрис", "дым"]
+
+
+def test_warlock_tome_without_picks_is_invalid(registry, cfg):
+    _, result = run(registry, cfg, **{**WARLOCK, "tome_cantrips": [], "tome_rituals": []})
+    assert isinstance(result, Invalid)
+
+
+def test_empty_patron_is_left_to_engine(registry, cfg):
+    ctx, _ = run(registry, cfg, **WARLOCK)
+    assert "patron" not in ctx.sheet.choices.feature_choices

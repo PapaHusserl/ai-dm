@@ -1,6 +1,7 @@
 from ai_dm.combat import minions
 from ai_dm.game import difficulty, inv_actions, shop_actions, tone, travel_actions
 from ai_dm.game.battle_map import battle_map_lines
+from ai_dm.game.class_commands import cmd_cunning
 from ai_dm.game.debug_view import cmd_debug
 from ai_dm.game.dialog import cmd_dialog
 from ai_dm.game.fight_debug import HELP_TEXT, cmd_fight
@@ -16,6 +17,7 @@ from ai_dm.game.sheet_text import (
     hooks_lines,
     hp_text,
     inv_lines,
+    patron_line,
     rows,
     sheet_stat_lines,
     slots_lines,
@@ -60,6 +62,7 @@ HELP = {
     "debug": "[on|off] отладка: скрытые ловушки и засады локации",
     "dialog": "[on|off] короткие ответы в разговоре",
     "music": "[on|off|0–100|ambient on|off] музыка и эмбиент (только в TUI)",
+    "cunning": "Магическая хитрость колдуна: минута обряда — вернуть ячейки договора",
     "retire": "завершить героя",
 }
 
@@ -195,6 +198,9 @@ def cmd_sheet(app, arg):
     equipment = equipment_text(hero, app.registry)
     lines += rows("Экипировка:", equipment[len("Экипировка: "):].split("; "), width, "; ")
     lines += sheet_stat_lines(hero, app.registry, width)
+    patron = patron_line(app.bundle.world, hero)
+    if patron is not None:
+        lines.append(patron)
     summoned = minions.texts(hero, app.registry, now_s)
     if summoned:
         lines.append("Призванные: " + "; ".join(summoned))
@@ -365,5 +371,6 @@ COMMANDS = {
     "debug": cmd_debug,
     "dialog": cmd_dialog,
     "music": cmd_music,
+    "cunning": cmd_cunning,
     "retire": stub(9),
 }

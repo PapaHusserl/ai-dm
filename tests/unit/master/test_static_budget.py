@@ -99,7 +99,11 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # (замер 29635: rules 15317, tools 14318; 29540 -> 29670).
 # Му2: метки scene_mood sea/sorrow/feast -- значения enum и строка правила
 # (замер 29716; 29670 -> 29750).
-STATIC_MAX = 30190
+# К6 П1: строка о покровителе колдуна (`patron`) в правилах (замер 30226: rules 15714,
+# tools 14512; 30190 -> 30260).
+# К6 доделки: `rest` `cunning` (Магическая хитрость, решение 10) -- значение enum и строка правила
+# (замер 30304; 30260 -> 30340).
+STATIC_MAX = 30340
 
 MODES = sorted(MODE_TOOLS)
 

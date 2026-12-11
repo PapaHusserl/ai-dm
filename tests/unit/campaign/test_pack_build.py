@@ -899,3 +899,24 @@ def test_preset_hero_on_pack_without_heroes_is_unknown(tmp_path, registry, cfg):
         new_world_from_pack(
             registry, cfg, pack, hero="arn", seed=1, world_id="w1", saved_at=SAVED_AT
         )
+
+
+# К6 П1 (К7): покровитель колдуна -- NPC мира со старта
+
+
+def test_warlock_hero_gets_patron_npc(tmp_path, registry, cfg):
+    from ai_dm.devtools.grid_heroes import warlock_choices
+    from ai_dm.rules.patron import patron_of
+
+    files = default_files()
+    files["heroes/arn.yaml"]["choices"] = warlock_choices().model_dump(
+        mode="json", exclude={"hero_id"}
+    )
+    bundle = build(tmp_path, registry, cfg, files)
+    npc = patron_of(bundle.world, bundle.heroes[0])
+    assert npc is not None and npc.id == "patron_hero"
+
+
+def test_fighter_hero_gets_no_patron(tmp_path, registry, cfg):
+    world = build(tmp_path, registry, cfg).world
+    assert not [n for n in world.npcs.values() if "patron" in n.tags]

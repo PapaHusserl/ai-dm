@@ -18,6 +18,7 @@ from ai_dm.rules.healing import grant_max_hp, heal
 from ai_dm.rules.inventory import add_catalog_item
 from ai_dm.rules.spellcasting import (
     add_spell_duration,
+    beam_count,
     defense_effect,
     effect_line,
     effect_of,
@@ -61,7 +62,7 @@ def save_riders(engine, ref, spell, target_ref) -> None:
 def cast_rays(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     # Палящий луч: каждый луч -- своя атака заклинанием по одной цели
     effect = effect_of(spell, "damage")
-    count = effect.count
+    count = beam_count(spell, effect, engine.heroes[ref].sheet.level)
     if upcast_steps(spell, circle) > 0:
         count += upcast_steps(spell, circle) * (spell.upcast.per_slot_level.count or 0)
     events = []
@@ -77,7 +78,15 @@ def cast_rays(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
         dealt = hit_damage(engine, (ref, target_ref), spell, damage, crit)
         events.append(attack_event(ref, target_ref, spell.id, "spell", result.outcome, dealt.final))
         events += downed.after_damage(engine, target_ref, dealt, ref, crit=crit)
+        events += repel(engine, ref, spell, target_ref)
     return events
+
+
+def repel(engine, ref, spell, target_ref) -> list[DomainEvent]:
+    # локальный импорт: warlock импортирует этот модуль
+    from ai_dm.combat.actions import warlock
+
+    return warlock.repel(engine, ref, spell, target_ref)
 
 
 def cast_temp_hp(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:

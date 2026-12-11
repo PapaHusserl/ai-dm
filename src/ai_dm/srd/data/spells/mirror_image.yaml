@@ -8,6 +8,7 @@ school: illusion
 range_kind: self
 duration: 1m
 classes:
+- warlock
 - bard
 - sorcerer
 - wizard

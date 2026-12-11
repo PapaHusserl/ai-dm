@@ -260,7 +260,11 @@ def heal_refs(engine, ref, spell, circle) -> list[str]:
 
 
 def buff_refs(engine, ref, spell, circle) -> list[str]:
-    return groups_of(ally_refs(engine, ref, spell), targets_limit(spell, circle, "modifier"))
+    limit = targets_limit(spell, circle, "modifier")
+    # «на себя» на одну цель -- только сам (Божественное благоволение)
+    if spell.range_kind == "self" and limit == 1:
+        return [ref]
+    return groups_of(ally_refs(engine, ref, spell), limit)
 
 
 # вид заклинания -> кто может быть целью (engine, ref, spell, circle); цель "" -- без цели
@@ -315,6 +319,7 @@ def cast_attack(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
         events.append(attack_event(ref, target_ref, spell.id, "spell", result.outcome, dealt.final))
         events += downed.after_damage(engine, target_ref, dealt, ref, crit=crit)
         cast_effects.attack_riders(engine, ref, target_ref, spell, dealt)
+        events += cast_effects.repel(engine, ref, spell, target_ref)
     else:
         events.append(attack_event(ref, target_ref, spell.id, "spell", "miss", 0))
         if is_potent(engine, hero, spell):
@@ -550,8 +555,10 @@ def perform(engine, ref, option) -> list[DomainEvent]:
     free = spell.level > 0 and option.params.get("free", False)
     circle = option.params["circle"]
     if free:
-        # бесплатное использование тратится первым, ячейка остаётся
-        hero.creature.resources[free_cast_pool(hero, engine.registry, spell.id)].current -= 1
+        # бесплатное использование тратится первым, ячейка остаётся; без пула -- сколько угодно
+        pool_id = free_cast_pool(hero, engine.registry, spell.id)
+        if pool_id is not None:
+            hero.creature.resources[pool_id].current -= 1
     elif spell.level > 0:
         hero.creature.resources[f"spell_slot:{circle}"].current -= 1
     higher = ""

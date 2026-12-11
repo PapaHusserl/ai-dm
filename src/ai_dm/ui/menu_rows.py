@@ -6,6 +6,10 @@ BACK_LABEL = "← Назад"
 # чем меньше, тем позже строку вытесняют в «Ещё…» при нехватке места; оружие вытесняется последним
 RANK_BY_KIND = {
     "escape": -2,
+    # вопрос кары после попадания (решение 1 К6) -- первыми, их нельзя вытеснить
+    **dict.fromkeys(("smite", "smite_skip", "eldritch_smite", "eldritch_smite_skip"), -3),
+    **dict.fromkeys(("lay_on_hands", "divine_sense", "sacred_weapon", "find_steed"), 2),
+    "rebuke_toggle": 5,
     "end_turn": -1,
     **dict.fromkeys(("attack", "stabilize", "multiattack"), 0),
     **dict.fromkeys(("offhand_attack", "horde_breaker", "cleave"), 0),

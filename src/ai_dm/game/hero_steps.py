@@ -4,6 +4,14 @@ from typing import NamedTuple
 
 from ai_dm.content.models.common import ABILITIES, SKILLS
 from ai_dm.game.hero_create import split_list
+from ai_dm.game.warlock_steps import (
+    needs_patron,
+    needs_tome,
+    patron_put,
+    tome_count,
+    tome_options,
+    warlock_choices,
+)
 from ai_dm.rules.builder import (
     ABILITY_MESSAGES,
     CharacterChoices,
@@ -31,6 +39,7 @@ from ai_dm.rules.hero_options import (
     kit_label,
     kit_options,
     level1_option_feature,
+    level1_option_ids,
     mastery_weapons,
     order_choices,
     origin_feats,
@@ -85,6 +94,11 @@ class Draft:
     pronouns: str = ""
     motive: str = ""
     means: list = field(default_factory=list)
+    # Договор тома первым воззванием и покровитель колдуна (К6 П4, решения 5 и 8)
+    tome_cantrips: list = field(default_factory=list)
+    tome_rituals: list = field(default_factory=list)
+    patron_name: str = ""
+    patron_look: str = ""
     # занятые имена мира: служебное поле шага имени, не выбор игрока и не сбрасывается clear_from
     taken_names: list = field(default_factory=list)
 
@@ -307,8 +321,8 @@ def needs_divine_order(draft, registry):
 
 
 def options_divine_order(draft, registry):
-    feature = level1_option_feature(registry, draft_class(draft, registry))
-    return [Option(o, registry.get("feature", o).name) for o in feature.options]
+    options = level1_option_ids(registry, draft_class(draft, registry))
+    return [Option(o, registry.get("feature", o).name) for o in options]
 
 
 def label_divine_order(draft, registry):
@@ -505,6 +519,15 @@ STEPS = (
         options=options_cantrips, count=count_cantrips,
     ),
     StepDef(
+        "tome_cantrips", "tome_cantrips", "multi", "Книга теней: заговоры", needs=needs_tome,
+        options=tome_options("tome_cantrips", "cantrips", Option),
+        count=tome_count("tome_cantrips"),
+    ),
+    StepDef(
+        "tome_rituals", "tome_rituals", "multi", "Книга теней: ритуалы", needs=needs_tome,
+        options=tome_options("tome_rituals", "spells", Option), count=tome_count("tome_rituals"),
+    ),
+    StepDef(
         "spells", "spells", "multi", "Заклинания 1 круга", needs=needs_spells,
         options=options_spells, count=count_spells,
     ),
@@ -535,6 +558,14 @@ STEPS = (
     ),
     StepDef("kit", "kit", "pick", "Набор класса", needs=needs_kit, options=options_kit),
     StepDef("gear", "gear", "pick", "Снаряжение предыстории", options=options_gear),
+    StepDef(
+        "patron_name", "patron_name", "text", "Имя покровителя («-» — придумает мир)",
+        needs=needs_patron, put=patron_put("patron_name"),
+    ),
+    StepDef(
+        "patron_look", "patron_look", "text", "Облик покровителя («-» — придумает мир)",
+        needs=needs_patron, put=patron_put("patron_look"),
+    ),
     StepDef("name", "name", "text", "Имя героя", put=put_name),
     StepDef("gender", "gender", "pick", "Пол героя", options=options_gender),
     StepDef(
@@ -620,6 +651,13 @@ def clear_from(draft, key) -> None:
         setattr(draft, step.attr, getattr(fresh, step.attr))
 
 
+def creation_choices(draft, registry) -> dict[str, list[str]]:
+    # порядок 1 уровня, Книга теней, имя и облик покровителя
+    result = order_choices(registry, draft.class_id, draft.divine_order)
+    result.update(warlock_choices(draft, registry))
+    return result
+
+
 def to_sheet(draft, registry) -> HeroSheet:
     species_choices = {}
     if draft.species_skill:
@@ -642,7 +680,7 @@ def to_sheet(draft, registry) -> HeroSheet:
         spells=draft.cantrips + draft.spells, prepared=list(draft.prepared),
         feat_choices=feat_choices, background_gear=draft.gear or "equipment",
         class_kit=draft.kit,
-        feature_choices=order_choices(registry, draft.class_id, draft.divine_order),
+        feature_choices=creation_choices(draft, registry),
     )
     return HeroSheet(choices=choices, motive=draft.motive, means=list(draft.means), opportunity=[])
 

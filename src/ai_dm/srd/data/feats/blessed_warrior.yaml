@@ -1,0 +1,14 @@
+id: blessed_warrior
+name: Благословенный воин
+description: Вы изучаете два заговора жреца — Указание и Священное пламя; они считаются для вас заклинаниями
+  паладина, заклинательная характеристика — Харизма. Только для паладина.
+source: srd-5.2
+license: CC-BY-4.0
+category: fighting_style
+classes:
+- paladin
+effects:
+- type: spell_access
+  spell: guidance
+- type: spell_access
+  spell: sacred_flame

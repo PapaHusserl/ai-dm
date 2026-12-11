@@ -1,6 +1,6 @@
 # Выборы-списки с числом по уровню (picks_by_level умения): Метамагия чародея, формы Дикого облика
-# друида, навыки Коллегии знаний. Выбор копится: метамагия и формы -- в feature_choices[ключ],
-# навыки -- в skill_proficiencies.
+# друида, навыки Коллегии знаний, воззвания колдуна. Выбор копится: метамагия, формы и воззвания --
+# в feature_choices[ключ], навыки -- в skill_proficiencies.
 from fractions import Fraction
 
 from ai_dm.content.models.common import SKILLS
@@ -11,20 +11,68 @@ LIST_PICKS = {
     "metamagic": "metamagic",
     "wild_shape_forms": "wild_shape",
     "lore_skills": "bonus_proficiencies",
+    "eldritch_invocations": "eldritch_invocations",
 }
 LIST_WORDS = {
     "metamagic": "вариант Метамагии",
     "wild_shape_forms": "форма Дикого облика",
     "lore_skills": "навык Коллегии знаний",
+    "eldritch_invocations": "таинственное воззвание",
 }
 # заголовки шагов меню повышения уровня («выберите …»)
 LIST_TITLES = {
     "metamagic": "вариант Метамагии",
     "wild_shape_forms": "форму Дикого облика",
     "lore_skills": "навык Коллегии знаний",
+    "eldritch_invocations": "таинственное воззвание",
 }
 # ключи, которые копятся в feature_choices (навыки уходят во владения)
-STORED = ("metamagic", "wild_shape_forms")
+STORED = ("metamagic", "wild_shape_forms", "eldritch_invocations")
+
+
+def damage_cantrips(hero, registry) -> list[str]:
+    # известные заговоры класса героя с уроном (предусловие Мучительного взрыва и др.)
+    class_id = hero.sheet.class_id
+    result = []
+    for spell_id in hero.sheet.spells_known.get(class_id, []):
+        spell = registry.get("spell", spell_id) if registry.has("spell", spell_id) else None
+        if spell is not None and spell.level == 0 and class_id in spell.classes and any(
+            e.type == "damage" for e in spell.effects
+        ):
+            result.append(spell_id)
+    return result
+
+
+def has_prerequisite(feature) -> bool:
+    return feature.min_level is not None or bool(feature.requires) or feature.requires_cantrip
+
+
+def prerequisites_met(hero, registry, option_id, owned) -> bool:
+    # предусловия варианта: уровень класса, другие варианты (owned), заговор с уроном
+    feature = registry.get("feature", option_id)
+    level = hero.sheet.class_level(hero.sheet.class_id)
+    if feature.min_level is not None and level < feature.min_level:
+        return False
+    if any(required not in owned for required in feature.requires):
+        return False
+    return not feature.requires_cantrip or bool(damage_cantrips(hero, registry))
+
+
+def level1_list_features(registry, char_class) -> set[str]:
+    # умения-списки с ровно одним выбором на 1 уровне (первое воззвание колдуна): выбор при создании
+    result = set()
+    for ref in char_class.features:
+        feature = registry.get("feature", ref.feature)
+        if ref.level == 1 and feature.picks_by_level and by_level(feature.picks_by_level, 1) == 1:
+            result.add(ref.feature)
+    return result
+
+
+def level1_allowed(registry, feature) -> list[str]:
+    # варианты умения при создании героя; у списка -- только без предусловий
+    if feature.picks_by_level is None:
+        return list(feature.options)
+    return [o for o in feature.options if not has_prerequisite(registry.get("feature", o))]
 # с какого уровня друида форма Дикого облика может летать
 WILD_SHAPE_FLY_LEVEL = 8
 
@@ -61,17 +109,23 @@ def wild_shape_beasts(hero, registry) -> list[str]:
     )
 
 
+def list_candidates(hero, registry, key, owned) -> list[str]:
+    # все варианты ключа, чьи предусловия выполнены при известных вариантах owned
+    if key == "lore_skills":
+        return [s for s in SKILLS if s not in hero.sheet.skill_proficiencies]
+    if key == "wild_shape_forms":
+        return wild_shape_beasts(hero, registry)
+    return [
+        o for o in registry.get("feature", LIST_PICKS[key]).options
+        if prerequisites_met(hero, registry, o, owned)
+    ]
+
+
 def list_options(hero, registry, key, choices=None) -> list[str]:
     # варианты ключа без уже известных и выбранных в этих выборах
     picked = choices.feature_choices.get(key, []) if choices is not None else []
     taken = set(hero.sheet.feature_choices.get(key, [])) | set(picked)
-    if key == "lore_skills":
-        candidates = [s for s in SKILLS if s not in hero.sheet.skill_proficiencies]
-    elif key == "wild_shape_forms":
-        candidates = wild_shape_beasts(hero, registry)
-    else:
-        candidates = list(registry.get("feature", LIST_PICKS[key]).options)
-    return [c for c in candidates if c not in taken]
+    return [c for c in list_candidates(hero, registry, key, taken) if c not in taken]
 
 
 def list_count(hero, registry, key, subclass_id=None) -> int:
@@ -106,7 +160,10 @@ def list_errors(hero, registry, choices) -> list[tuple[str, str]]:
         if count == 0:
             errors.append(("option_invalid", f"{word}: на этом уровне не выбирается"))
             continue
-        allowed = list_options(hero, registry, key)
+        known = set(hero.sheet.feature_choices.get(key, []))
+        # предусловие может выполнить другой вариант из этих же выборов (Договор клинка)
+        allowed = [c for c in list_candidates(hero, registry, key, known | set(picks))
+                   if c not in known]
         if len(picks) > count or len(set(picks)) != len(picks):
             errors.append(("option_invalid", f"{word}: не больше {count}, без повторов"))
         bad = [p for p in picks if p not in allowed]

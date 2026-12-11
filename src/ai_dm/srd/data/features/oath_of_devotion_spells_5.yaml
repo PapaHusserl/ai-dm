@@ -1,0 +1,10 @@
+id: oath_of_devotion_spells_5
+name: Заклинания Клятвы преданности (5 уровень)
+description: Помощь и Область истины у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: aid
+- type: spell_access
+  spell: zone_of_truth

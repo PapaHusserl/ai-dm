@@ -28,9 +28,10 @@ from ai_dm.state.hero import BackgroundSpec  # noqa: E402
 
 KEYS = [
     "species", "class", "background", "method", "scores", "bonus_scheme", "bonus", "class_skills",
-    "masteries", "style", "divine_order", "cantrips", "spells", "prepared", "species_skill",
-    "species_feat", "feat_picks_bg", "feat_picks_species", "expertise", "kit", "gear", "name",
-    "gender", "pronouns", "motive", "means",
+    "masteries", "style", "divine_order", "cantrips", "tome_cantrips", "tome_rituals", "spells",
+    "prepared", "species_skill", "species_feat", "feat_picks_bg", "feat_picks_species",
+    "expertise", "kit", "gear", "patron_name", "patron_look", "name", "gender", "pronouns",
+    "motive", "means",
 ]
 
 
@@ -258,9 +259,10 @@ def test_species_options_are_the_four_species_with_russian_labels(registry):
     assert "Человек" in labels("species", current, registry)
 
 
-def test_class_options_are_the_ten_classes_with_russian_labels(registry):
+def test_class_options_are_the_twelve_classes_with_russian_labels(registry):
     current = draft()
-    assert len(values("class", current, registry)) == 10
+    assert len(values("class", current, registry)) == 12
+    assert {"Паладин", "Колдун"} <= set(labels("class", current, registry))
     assert "Воин" in labels("class", current, registry)
     assert {"Бард", "Друид", "Чародей"} <= set(labels("class", current, registry))
 

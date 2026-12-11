@@ -1,0 +1,17 @@
+id: faithful_steed
+name: Верный скакун
+description: Заклинание «Призыв скакуна» у вас всегда подготовлено. Раз за продолжительный отдых вы можете
+  наложить его без траты ячейки.
+source: srd-5.2
+license: CC-BY-4.0
+# бесплатный призыв -- пул faithful_steed у spell_access
+effects:
+- type: resource
+  pool: faithful_steed
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all
+- type: spell_access
+  spell: find_steed
+  pool: faithful_steed

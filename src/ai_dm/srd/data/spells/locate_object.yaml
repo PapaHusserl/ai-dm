@@ -9,6 +9,7 @@ range_kind: self
 duration: 10m
 concentration: true
 classes:
+- paladin
 - bard
 - cleric
 - druid

@@ -46,6 +46,8 @@ class Spell(Behavior):
     upcast: Upcast | None = None
     # уровень героя -> кости заговора
     cantrip_scaling: dict[int, str] | None = None
+    # уровень героя -> число лучей заговора (Мистический заряд)
+    cantrip_beams: dict[int, int] | None = None
     # типы существ-целей (humanoid, beast); пусто -- любые (BACKLOG 308)
     target_types: list[str] = []
 

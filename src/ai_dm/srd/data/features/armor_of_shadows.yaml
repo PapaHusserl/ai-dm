@@ -1,0 +1,9 @@
+id: armor_of_shadows
+name: Доспех теней
+description: "Воззвание: вы накладываете на себя Доспехи мага без траты ячейки."
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: mage_armor
+  at_will: true

@@ -323,13 +323,13 @@ def armor_class(hero, registry, now_s=None, pierce=False, ignore_magic=False) ->
 
 
 def weapon_ability_mod(hero, weapon) -> int:
-    str_mod = ability_mod(hero, "str")
-    dex_mod = ability_mod(hero, "dex")
-    if "finesse" in weapon.properties:
-        return max(str_mod, dex_mod)
-    if weapon.kind == "ranged":
-        return dex_mod
-    return str_mod
+    return ability_mod(hero, weapon_ability(hero, weapon))
+
+
+def pact_blade(hero, weapon) -> bool:
+    # Договор клинка (К6 К4): оружие ближнего боя колдуна -- оружие договора
+    invocations = hero.sheet.feature_choices.get("eldritch_invocations", [])
+    return weapon.kind == "melee" and "pact_of_the_blade" in invocations
 
 
 def weapon_proficient(char_class, weapon, extra=()) -> bool:
@@ -345,14 +345,17 @@ def weapon_proficient(char_class, weapon, extra=()) -> bool:
 
 
 def weapon_ability(hero, weapon) -> str:
-    # характеристика оружия: та, чей модификатор берёт weapon_ability_mod
+    # характеристика оружия: та, чей модификатор берёт weapon_ability_mod; оружие договора --
+    # Харизма, если она выше
+    ability = "str"
     if "finesse" in weapon.properties:
-        if ability_mod(hero, "str") >= ability_mod(hero, "dex"):
-            return "str"
-        return "dex"
-    if weapon.kind == "ranged":
-        return "dex"
-    return "str"
+        if ability_mod(hero, "str") < ability_mod(hero, "dex"):
+            ability = "dex"
+    elif weapon.kind == "ranged":
+        ability = "dex"
+    if pact_blade(hero, weapon) and ability_mod(hero, "cha") > ability_mod(hero, ability):
+        return "cha"
+    return ability
 
 
 def attack_parts(hero, registry, weapon_id: str) -> list[tuple[str, int]]:
@@ -432,7 +435,13 @@ def spell_attack_bonus(hero, registry) -> int:
 
 
 def spell_slots_for(registry, progression: str, level: int) -> dict[int, int]:
-    # таблицы spell_slots_full / spell_slots_half: ключ "уровень:круг" -> ячейки
+    # таблицы spell_slots_full / spell_slots_half: ключ "уровень:круг" -> ячейки;
+    # pact (колдун): pact_slots "уровень:count" и "уровень:circle" -> {круг: ячейки}
+    if progression == "pact":
+        rows = registry.get("table", "pact_slots").rows
+        if f"{level}:count" not in rows:
+            return {}
+        return {rows[f"{level}:circle"]: rows[f"{level}:count"]}
     rows = registry.get("table", f"spell_slots_{progression}").rows
     result = {}
     for key, count in rows.items():
@@ -594,6 +603,9 @@ def spell_access_effects(hero, registry) -> list:
 def always_prepared(hero, registry) -> list[str]:
     # заклинания, подготовленные всегда (Метка охотника у следопыта); в лимит не входят
     result = [e.spell for e in spell_access_effects(hero, registry) if e.spell is not None]
+    # Книга теней (Договор тома, К6 П4): 3 заговора и 2 ритуала выбора колдуна
+    for key in ("tome_cantrips", "tome_rituals"):
+        result += hero.sheet.feature_choices.get(key, [])
     return result + [g.spell_id for g in hero.sheet.spells_always_prepared]
 
 
@@ -603,6 +615,14 @@ def free_cast_pool(hero, registry, spell_id: str) -> str | None:
         if effect.spell == spell_id and effect.pool is not None:
             return effect.pool
     return None
+
+
+def at_will_cast(hero, registry, spell_id: str) -> bool:
+    # заклинание на себя без ячейки сколько угодно (Доспехи теней -> Доспехи мага)
+    return any(
+        effect.spell == spell_id and effect.at_will
+        for effect in spell_access_effects(hero, registry)
+    )
 
 
 # пулы длинного отдыха, восстанавливаемые полностью (по имени или префиксу)

@@ -8,6 +8,7 @@ school: abjuration
 range_kind: touch
 casting_time: bonus_action
 classes:
+- paladin
 - bard
 - cleric
 - druid

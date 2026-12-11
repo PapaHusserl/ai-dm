@@ -30,13 +30,17 @@ LEVEL1 = {
     "bard": (14, 10, "leather_armor", None),
     "druid": (15, 11, "leather_armor", "shield"),
     "sorcerer": (13, 8, None, None),
+    # К6 П4: паладин -- кольчуга 16 + щит 2; колдун 11 + Лов(3) в кожаном
+    "paladin": (18, 12, "chain_mail", "shield"),
+    # Доспехи теней: сетка снимает кожаный доспех (К6 доделки)
+    "warlock": (13, 10, None, None),
 }
 
 
-def test_classes_are_the_ten_srd_classes():
+def test_classes_are_the_twelve_srd_classes():
     assert CLASSES == (
         "fighter", "rogue", "cleric", "wizard", "ranger", "barbarian", "monk", "bard", "druid",
-        "sorcerer",
+        "sorcerer", "paladin", "warlock",
     )
 
 
@@ -88,12 +92,12 @@ def test_fighter_wizard_ranger_use_the_starter_choices():
 
 def test_unknown_class_raises():
     with pytest.raises(ValueError):
-        level1_choices("warlock")
+        level1_choices("artificer")
 
 
 def test_build_hero_with_unknown_class_raises(registry):
     with pytest.raises(ValueError):
-        build_hero("warlock", 1, registry)
+        build_hero("artificer", 1, registry)
 
 
 # К5 П1: бард, друид, чародей собираются для сетки (в CLASSES сетки -- с П4)

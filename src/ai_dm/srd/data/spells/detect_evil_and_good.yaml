@@ -9,6 +9,7 @@ range_kind: self
 duration: 10m
 concentration: true
 classes:
+- paladin
 - cleric
 effect_text: Жрец чует поблизости нежить, исчадий, фей, небожителей и освящённые места.
 effects:

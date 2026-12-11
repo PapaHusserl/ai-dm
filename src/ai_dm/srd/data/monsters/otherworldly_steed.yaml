@@ -1,0 +1,28 @@
+id: otherworldly_steed
+name: Потусторонний скакун
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: celestial
+speed_ft: 60
+# блок Призыва скакуна ячейкой 2 круга (К6 П3): КД 10 + 2, хиты 5 + 10 × 2; природа -- небожитель
+ac: 12
+hp: 25
+hp_dice: 5d10-2
+cr: '0'
+abilities:
+  str: 18
+  dex: 12
+  con: 14
+  int: 6
+  wis: 12
+  cha: 8
+actions:
+# бонус атаки -- модификатор атаки заклинаниями паладина 2–4 ур. с Хар 16 (+5); урон 1d8 + круг
+- name: Потусторонний удар
+  kind: melee
+  attack_bonus: 5
+  reach_ft: 5
+  damage_dice: 1d8+2
+  damage_type: radiant
+# без движка: Целительное касание (бонусным, 2d8 + круг, раз за долгий отдых) -- рассказчик

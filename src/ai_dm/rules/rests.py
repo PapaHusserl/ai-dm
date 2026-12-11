@@ -5,6 +5,9 @@ from ai_dm.rules.healing import heal
 from ai_dm.rules.time_ops import long_rest_seconds, short_rest_seconds
 from ai_dm.state.creature import ResourcePool
 
+# Магическая хитрость: минута обряда
+CUNNING_S = 60
+
 
 def recover_pools(hero, registry, rest: str) -> None:
     # пулы с recover из умений героя: +amount (не выше max) или all;
@@ -43,6 +46,35 @@ def sorcerous_restoration(hero) -> None:
     points.current = min(points.max, points.current + back)
 
 
+def pact_slots_recover(hero, registry) -> None:
+    # Магия договора (К6 К2): ячейки договора колдуна восстанавливаются и коротким отдыхом
+    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
+    if spellcasting is None or spellcasting.progression != "pact":
+        return
+    for name, pool in hero.creature.resources.items():
+        if name.startswith("spell_slot:"):
+            pool.current = pool.max
+
+
+def magical_cunning(hero, registry) -> list[str]:
+    # Магическая хитрость (К6 К5): минута обряда -- потраченные ячейки договора, не больше
+    # половины их числа (вверх); раз за долгий отдых; пусто -- нечего возвращать или пул потрачен
+    charge = hero.creature.resources.get("magical_cunning")
+    slots = sorted(
+        (int(n.split(":")[1]), p) for n, p in hero.creature.resources.items()
+        if n.startswith("spell_slot:") and p.max > 0
+    )
+    if charge is None or charge.current <= 0 or not slots:
+        return []
+    pool = slots[-1][1]
+    back = min(pool.max - pool.current, (pool.max + 1) // 2)
+    if back <= 0:
+        return []
+    charge.current -= 1
+    pool.current += back
+    return [f"Магическая хитрость: ячейки договора +{back} ({pool.current}/{pool.max})"]
+
+
 def hit_dice_pools(creature) -> list[tuple[str, ResourcePool, int]]:
     # пулы костей хитов (ключ, пул, грани) по убыванию граней
     result = []
@@ -66,6 +98,7 @@ def short_rest(hero, registry, rng, clock, cfg, *, hit_dice: int = 0) -> int:
         healed += heal(hero, amount)
         pool.current -= 1
     recover_pools(hero, registry, "short_rest")
+    pact_slots_recover(hero, registry)
     sorcerous_restoration(hero)
     if "tireless" in hero_feature_ids(hero, registry):
         remove_exhaustion(hero.creature)

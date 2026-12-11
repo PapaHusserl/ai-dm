@@ -53,6 +53,9 @@ CATEGORY_BY_KIND = {
     **dict.fromkeys(("innate_sorcery", "font_of_magic"), "free"),
     **dict.fromkeys(("wild_shape_end", "lands_aid", "wild_resurgence"), "free"),
     **dict.fromkeys(("multiattack", "end_turn", "escape"), "free"),
+    **dict.fromkeys(("smite", "smite_skip", "lay_on_hands", "divine_sense"), "free"),
+    **dict.fromkeys(("sacred_weapon", "find_steed", "rebuke_toggle"), "free"),
+    **dict.fromkeys(("eldritch_smite", "eldritch_smite_skip"), "free"),
 }
 SPECIAL_FREE = ("end_turn", "escape")
 AMMO_PREFIX = re.compile(r"^Атака: .*? — ")

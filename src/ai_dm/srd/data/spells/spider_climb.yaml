@@ -9,6 +9,7 @@ range_kind: touch
 duration: 1h
 concentration: true
 classes:
+- warlock
 - sorcerer
 - wizard
 effect_text: Цель лазает по стенам и потолкам руками вниз со своей скоростью, пока длится концентрация.

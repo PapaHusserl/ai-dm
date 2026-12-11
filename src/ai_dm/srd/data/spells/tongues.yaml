@@ -8,6 +8,7 @@ school: divination
 range_kind: touch
 duration: 1h
 classes:
+- warlock
 - bard
 - cleric
 - sorcerer

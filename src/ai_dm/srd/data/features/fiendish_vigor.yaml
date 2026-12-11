@@ -1,0 +1,10 @@
+id: fiendish_vigor
+name: Демоническая живучесть
+description: "Воззвание (колдун 2+): вы накладываете на себя Ложную жизнь без траты ячейки; кость временных хитов
+  не бросается — берётся максимум."
+source: srd-5.2
+license: CC-BY-4.0
+min_level: 2
+effects:
+- type: spell_access
+  spell: false_life

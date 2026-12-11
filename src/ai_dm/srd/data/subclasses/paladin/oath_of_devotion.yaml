@@ -1,0 +1,15 @@
+id: oath_of_devotion
+name: Клятва преданности
+description: "Паладин, поклявшийся в честности, отваге, милосердии, чести и долге — образ рыцаря в сияющих доспехах."
+source: srd-5.2
+license: CC-BY-4.0
+class_id: paladin
+features:
+- level: 3
+  feature: oath_of_devotion_spells
+- level: 3
+  feature: sacred_weapon
+- level: 3
+  feature: tenets_of_devotion
+- level: 5
+  feature: oath_of_devotion_spells_5

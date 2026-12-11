@@ -126,6 +126,9 @@ EffectType = Literal[
     # существа и воскрешение (К3б П4): resource у conjure -- id монстра, variants -- на выбор
     "conjure",
     "revive",
+    # кара после попадания (vs -- доп. кости по тегам) и скакун-спутник паладина (К6, бой -- П3)
+    "smite",
+    "steed",
 ]
 
 # Закрытые значения полей эффектов: то, что читает движок. Новое значение = правка Literal.
@@ -230,6 +233,8 @@ class EffectSpec(ContentModel):
     max_by_level: dict[int, int] | None = None
     # id заклинания (spell_access: всегда подготовлено, бесплатные касты из pool)
     spell: str | None = None
+    # spell_access: на себя без ячейки сколько угодно (Доспехи теней колдуна)
+    at_will: bool = False
     # spell_access: с какого уровня героя действует (заклинания Круга земли 5 уровня); None = сразу
     level: int | None = None
     recover: list[Recover] = []

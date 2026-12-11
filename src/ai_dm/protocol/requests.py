@@ -589,7 +589,10 @@ class Rest(Request):
     """Отдых героя."""
 
     type: Literal["rest"]
-    kind: Literal["short", "long"] = Field(description="short: короткий, long: длинный.")
+    kind: Literal["short", "long", "cunning"] = Field(
+        description="short: короткий, long: длинный, cunning: Магическая хитрость колдуна "
+        "(минута обряда, не отдых)."
+    )
     hit_dice: int = Field(0, description="Сколько костей хитов потратить (короткий); 0 = нет.")
     prepared_swap: PreparedSwapSpec = Field(
         default_factory=PreparedSwapSpec,
@@ -1120,8 +1123,16 @@ class HeroSheetRequest(Request):
     fighting_style: str = Field("", description="id боевого стиля, если он есть у класса.")
     divine_order: str = Field(
         "", description="id порядка 1 уровня из divine_order_ids класса (жрец: protector или "
-        "thaumaturge, друид: magician или warden); иначе пусто."
+        "thaumaturge, друид: magician или warden, колдун: воззвание); иначе пусто."
     )
+    tome_cantrips: list[str] = Field(
+        [], description="Колдун с pact_of_the_tome: id трёх заговоров любых классов; иначе пусто."
+    )
+    tome_rituals: list[str] = Field(
+        [], description="Колдун с pact_of_the_tome: id двух ритуалов 1 круга; иначе пусто."
+    )
+    patron_name: str = Field("", description="Колдун: имя покровителя; пусто = придумает движок.")
+    patron_look: str = Field("", description="Колдун: облик покровителя; пусто = придумает движок.")
     class_kit: str = Field(description="id стартового набора класса из kits класса.")
     spells: list[str] = Field(description="id заговоров и заклинаний 1 круга класса; пусто = нет.")
     prepared: list[str] = Field(description="id подготовленных заклинаний из spells; пусто = нет.")
@@ -1144,7 +1155,7 @@ class HeroSheetRequest(Request):
     )
     NEUTRAL: ClassVar[dict] = {"fighting_style": "", "species_feat": "", "species_skill": "none",
                                "bonus_plus2": "none", "gender": "none", "pronouns": "",
-                               "divine_order": ""}
+                               "divine_order": "", "patron_name": "", "patron_look": ""}
 
 
 class SecretSpec(Request):

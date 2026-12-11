@@ -1,0 +1,10 @@
+id: fiend_spells_5
+name: Заклинания Исчадия (5 уровень)
+description: Огненный шар и Зловонное облако у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: fireball
+- type: spell_access
+  spell: stinking_cloud

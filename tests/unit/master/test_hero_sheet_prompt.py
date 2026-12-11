@@ -64,10 +64,18 @@ def test_tools_are_the_sheet_set(registry, cfg):
     assert [t.name for t in build(registry, cfg).tools] == ["hero_sheet"]
 
 
-def test_reference_has_all_ten_classes(registry, cfg):
+def test_reference_has_all_twelve_classes(registry, cfg):
     assert sorted(classes(build(registry, cfg))) == [
-        "barbarian", "bard", "cleric", "druid", "fighter", "monk", "ranger", "rogue", "sorcerer",
-        "wizard",
+        "barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue",
+        "sorcerer", "warlock", "wizard",
+    ]
+
+
+def test_reference_warlock_lists_invocations_without_prerequisite(registry, cfg):
+    warlock = classes(build(registry, cfg))["warlock"]
+    assert sorted(warlock["divine_order_ids"]) == [
+        "armor_of_shadows", "eldritch_mind", "pact_of_the_blade", "pact_of_the_chain",
+        "pact_of_the_tome",
     ]
 
 

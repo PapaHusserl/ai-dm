@@ -8,6 +8,7 @@ level: 1
 school: abjuration
 range_kind: touch
 classes:
+- paladin
 - bard
 - cleric
 - druid

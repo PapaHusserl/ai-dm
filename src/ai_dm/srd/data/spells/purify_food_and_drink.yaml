@@ -9,6 +9,7 @@ range_kind: ranged
 range_ft: 10
 ritual: true
 classes:
+- paladin
 - cleric
 - druid
 effect_text: Еда и питьё вокруг очищены от яда и порчи.

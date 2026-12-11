@@ -41,12 +41,15 @@ from ai_dm.rules.derived import (
     hero_speed,
     martial_arts_die,
     speed_bonuses,
+    spell_slots,
 )
 from ai_dm.rules.inventory import entry_name, find_item
+from ai_dm.rules.invocations import SUB_PICKS
 from ai_dm.rules.journey import journey_left_s, road_ends
 from ai_dm.rules.knowledge import prompt_entries
 from ai_dm.rules.npc_memory import goals_data, memory_data, memory_last
 from ai_dm.rules.npc_names import name_hidden
+from ai_dm.rules.patron import patron_data
 from ai_dm.rules.rests import hit_dice_pools
 from ai_dm.rules.secrets import hidden_secrets
 from ai_dm.rules.services import haggle_slot, kinds_of
@@ -328,6 +331,48 @@ def caster_extras(hero, registry):
     form = wild_shape.form_id(hero)
     if form is not None:
         data["wild_shape_form"] = form
+    data.update(oath_pact_extras(hero, registry))
+    return data
+
+
+# пулы паладина и колдуна (К6): наложение рук, канал, бесплатные кара и скакун, хитрость
+K6_POOLS = (
+    "lay_on_hands", "channel_divinity", "paladins_smite", "faithful_steed", "magical_cunning",
+)
+
+
+def oath_pact_extras(hero, registry):
+    # пулы К6; ячейки договора (круг и число); воззвания -- названиями
+    data = {}
+    resources = hero.creature.resources
+    for pool_id in K6_POOLS:
+        if pool_id in resources:
+            pool = resources[pool_id]
+            data[pool_id] = {"current": pool.current, "max": pool.max}
+    spellcasting = registry.get("class", hero.sheet.class_id).spellcasting
+    slots = spell_slots(hero, registry)
+    if spellcasting is not None and spellcasting.progression == "pact" and slots:
+        circle = max(slots)
+        pool = resources.get(f"spell_slot:{circle}")
+        current = pool.current if pool is not None else 0
+        data["pact_slots"] = {"circle": circle, "current": current, "max": slots[circle]}
+    invocations = hero.sheet.feature_choices.get("eldritch_invocations", [])
+    if invocations:
+        data["eldritch_invocations"] = [registry.get("feature", f).name for f in invocations]
+    data.update(invocation_picks(hero, registry))
+    return data
+
+
+def invocation_picks(hero, registry):
+    # подвыборы воззваний (заговор взрыва, черта Уроков Первых, Книга теней) -- названиями,
+    # как в /sheet; ключи feature_choices из SUB_PICKS
+    data = {}
+    for key in SUB_PICKS:
+        picks = hero.sheet.feature_choices.get(key, [])
+        kind = "feat" if key == "first_ones_feat" else "spell"
+        names = [registry.get(kind, p).name if registry.has(kind, p) else p for p in picks]
+        if names:
+            data[key] = names
     return data
 
 
@@ -845,6 +890,10 @@ class PromptBuilder:
             "xp": hero.sheet.xp,
         }
         hero_data.update(self.sheet_data(hero, ctx.registry, world.clock.now_s))
+        # покровитель колдуна -- NPC мира (К6, решение 3): рассказчик выводит его на связь
+        patron = patron_data(world, hero)
+        if patron is not None:
+            hero_data["patron"] = patron
         hero_data.update(identity_data(hero))
         boons = boons_data(hero, world.clock.now_s)
         if boons:

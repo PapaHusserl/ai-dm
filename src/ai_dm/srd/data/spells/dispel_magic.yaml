@@ -8,6 +8,8 @@ school: abjuration
 range_kind: ranged
 range_ft: 120
 classes:
+- paladin
+- warlock
 - bard
 - cleric
 - druid

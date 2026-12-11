@@ -2616,3 +2616,54 @@ def test_stay_repeated_is_the_old_already_here_rejection(registry, cfg):
     assert d.status == "rejected"
     assert d.reason == "герой уже в «Чернолесье»"
     assert "Герой уже в «Чернолесье»" in d.signal_to_master
+
+
+# rest cunning: Магическая хитрость колдуна (К6 решение 10)
+
+def cunning_ctx(registry, cfg, charge=1, slot_current=0):
+    from ai_dm.state.creature import ResourcePool
+
+    ctx = make_ctx(registry, cfg)
+    resources = ctx.hero.creature.resources
+    for name in [n for n in resources if n.startswith("spell_slot:")]:
+        del resources[name]
+    resources["spell_slot:2"] = ResourcePool(current=slot_current, max=2)
+    resources["magical_cunning"] = ResourcePool(current=charge, max=1)
+    ctx.bundle.world.clock.now_s = 1000
+    return ctx
+
+
+def test_cunning_returns_pact_slot_and_takes_a_minute(registry, cfg):
+    ctx = cunning_ctx(registry, cfg)
+    d = apply(ctx, req("rest", kind="cunning"))
+    resources = ctx.hero.creature.resources
+    assert d.status == "accepted"
+    assert d.result == {"now_s": 1060}
+    assert ctx.bundle.world.clock.now_s == 1060
+    assert d.log == ["Магическая хитрость: ячейки договора +1 (1/2)"]
+    assert resources["spell_slot:2"].current == 1
+    assert resources["magical_cunning"].current == 0
+
+
+def test_cunning_is_not_a_rest(registry, cfg):
+    ctx = cunning_ctx(registry, cfg)
+    apply(ctx, req("rest", kind="cunning"))
+    assert ctx.rested is False
+
+
+def test_cunning_without_charge_is_rejected_and_keeps_time(registry, cfg):
+    ctx = cunning_ctx(registry, cfg, charge=0)
+    d = apply(ctx, req("rest", kind="cunning"))
+    assert d.status == "rejected"
+    assert d.reason == "магическая хитрость недоступна"
+    assert "обряд ничего не дал" in d.signal_to_master
+    assert ctx.bundle.world.clock.now_s == 1000
+    assert ctx.hero.creature.resources["spell_slot:2"].current == 0
+
+
+def test_cunning_with_full_pact_slots_is_rejected(registry, cfg):
+    ctx = cunning_ctx(registry, cfg, slot_current=2)
+    d = apply(ctx, req("rest", kind="cunning"))
+    assert d.status == "rejected"
+    assert ctx.hero.creature.resources["magical_cunning"].current == 1
+    assert ctx.bundle.world.clock.now_s == 1000

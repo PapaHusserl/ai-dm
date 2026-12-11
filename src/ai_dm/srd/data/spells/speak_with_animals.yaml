@@ -10,6 +10,7 @@ casting_time: action
 duration: 10m
 ritual: true
 classes:
+- warlock
 - bard
 - druid
 - ranger

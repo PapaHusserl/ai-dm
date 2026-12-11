@@ -2,6 +2,7 @@ import copy
 from typing import Literal
 
 from ai_dm.content.models.common import ABILITIES, SKILLS
+from ai_dm.rules import invocations
 from ai_dm.rules.derived import (
     always_prepared,
     by_level,
@@ -86,7 +87,16 @@ def can_level_up(hero, registry) -> bool:
 def sync_resources(hero, registry) -> None:
     # заводит недостающие пулы ресурсов; у выросшего максимума текущее растёт на разницу
     resources = hero.creature.resources
-    for pool, new_max in resource_maxes(hero, registry).items():
+    maxes = resource_maxes(hero, registry)
+    # ячейки круга, которого больше нет (договор колдуна: 1-й круг -> 2-й на 3 уровне);
+    # созданные сверх таблицы (Источник магии, max 0) остаются до отдыха
+    stale = [
+        p for p, pool in resources.items()
+        if p.startswith("spell_slot:") and p not in maxes and pool.max > 0
+    ]
+    for pool in stale:
+        del resources[pool]
+    for pool, new_max in maxes.items():
         if pool not in resources:
             resources[pool] = ResourcePool(current=new_max, max=new_max)
             continue
@@ -282,7 +292,7 @@ def missing_choices(hero, registry, choices) -> list[str]:
     for feature_id in sorted(needed - FIXED_CHOICES):
         if feature_id not in choices.feature_choices:
             result.append(f"не выбран вариант умения {feature_id}")
-    return result
+    return result + invocations.missing(hero, registry, choices)
 
 
 def next_choice(hero, registry, choices) -> str | None:
@@ -314,7 +324,8 @@ def next_choice(hero, registry, choices) -> str | None:
         return "asi_or_feat"
     if spell_candidates(hero, registry, choices) and spells_left(hero, registry, choices) > 0:
         return "spells"
-    return None
+    # подвыборы воззваний и замена воззвания -- в конце (решения 7 и 8)
+    return invocations.next_key(hero, registry, choices)
 
 
 def spells_left(hero, registry, choices) -> int:
@@ -373,6 +384,7 @@ def choice_options(hero, registry, key, choices=None) -> list[str]:
         return [
             f.id for f in registry.all("feat")
             if f.category == "fighting_style" and f.id not in sheet.feats
+            and (not f.classes or sheet.class_id in f.classes)
         ]
     if key == "expertise":
         taken = sheet.skill_expertise + (choices.expertise if choices else [])
@@ -411,6 +423,8 @@ def choice_options(hero, registry, key, choices=None) -> list[str]:
         return result
     if key == "spells":
         return spell_candidates(hero, registry, choices or LevelChoices(level=sheet.level))
+    if key in invocations.ALL_KEYS:
+        return invocations.options(hero, registry, key, choices or LevelChoices(level=sheet.level))
     return list(registry.get("feature", key).options)
 
 
@@ -471,6 +485,8 @@ def choice_errors(hero, registry, choices) -> list[tuple[str, str]]:
             errors.append(("fighting_style_invalid", f"не боевой стиль: {style}"))
         elif style in sheet.feats:
             errors.append(("fighting_style_invalid", f"стиль уже есть: {style}"))
+        elif feat.classes and sheet.class_id not in feat.classes:
+            errors.append(("fighting_style_invalid", f"стиль не для этого класса: {style}"))
     # экспертиза
     picks = choices.expertise
     if picks and "expertise" not in needed:
@@ -493,8 +509,11 @@ def choice_errors(hero, registry, choices) -> list[tuple[str, str]]:
     errors += primal_errors(hero, registry, choices, needed)
     errors += book_errors(hero, registry, choices, needed)
     errors += list_errors(hero, registry, choices)
+    errors += invocations.errors(hero, registry, choices)
     for feature_id, picks in choices.feature_choices.items():
-        if feature_id in ("weapon_mastery", PRIMAL, *LIST_PICKS) or feature_id in PICK_KEYS:
+        if feature_id in ("weapon_mastery", PRIMAL, *LIST_PICKS, *invocations.ALL_KEYS):
+            continue
+        if feature_id in PICK_KEYS:
             continue
         if feature_id not in needed - FIXED_CHOICES:
             errors.append(("option_invalid", f"умение {feature_id} на этом уровне не выбирается"))
@@ -600,10 +619,12 @@ def apply_level_choices(hero, registry, choices):
     sheet.skill_proficiencies += choices.feature_choices.get(PRIMAL, [])
     options = {
         k: v for k, v in choices.feature_choices.items()
-        if k not in ("weapon_mastery", PRIMAL, *LIST_PICKS) and k not in PICK_KEYS
+        if k not in ("weapon_mastery", PRIMAL, *LIST_PICKS, *invocations.ALL_KEYS)
+        and k not in PICK_KEYS
     }
     sheet.feature_choices.update(copy.deepcopy(options))
     apply_list_picks(hero, choices)
+    invocations.apply(hero, choices)
     if choices.asi is not None:
         for ability, value in choices.asi.items():
             sheet.abilities[ability] += value

@@ -835,7 +835,10 @@ def test_druid_order_step_label_and_sheet(registry):
 def test_protocol_level1_choices_for_druid(registry):
     from ai_dm.protocol.handlers.hero import level1_choices
 
-    request = SimpleNamespace(class_id="druid", divine_order="magician")
+    request = SimpleNamespace(
+        class_id="druid", divine_order="magician", tome_cantrips=[], tome_rituals=[],
+        patron_name="", patron_look="",
+    )
     assert level1_choices(request, registry) == {"primal_order": ["magician"]}
     assert level1_choices(request, None) == {"divine_order": ["magician"]}
     empty = SimpleNamespace(class_id="druid", divine_order="")

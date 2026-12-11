@@ -10,6 +10,7 @@ duration: 10m
 concentration: true
 ritual: true
 classes:
+- paladin
 - cleric
 - druid
 - ranger

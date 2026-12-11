@@ -1,0 +1,13 @@
+id: fiend_patron
+name: Покровитель Исчадие
+description: "Колдун, заключивший договор с исчадием Нижних планов — демоном, дьяволом или иной тварью преисподней."
+source: srd-5.2
+license: CC-BY-4.0
+class_id: warlock
+features:
+- level: 3
+  feature: dark_ones_blessing
+- level: 3
+  feature: fiend_spells
+- level: 5
+  feature: fiend_spells_5

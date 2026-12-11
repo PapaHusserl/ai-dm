@@ -1,0 +1,89 @@
+id: warlock
+name: Колдун
+description: Заклинатель, получивший силу по договору с потусторонним покровителем.
+source: srd-5.2
+license: CC-BY-4.0
+hit_die: 8
+saving_throws:
+- wis
+- cha
+skill_choices:
+  count: 2
+  options:
+  - arcana
+  - deception
+  - history
+  - intimidation
+  - investigation
+  - nature
+  - religion
+armor_training:
+- light
+weapon_training:
+- simple
+spellcasting:
+  ability: cha
+  # магия договора: ячейки одного круга по таблице pact_slots
+  progression: pact
+  cantrips: 2
+  cantrips_by_level:
+    1: 2
+    4: 3
+    10: 4
+  spells: 2
+  prepared: 2
+  prepared_by_level:
+    1: 2
+    2: 3
+    3: 4
+    4: 5
+    5: 6
+    6: 7
+    7: 8
+    8: 9
+    9: 10
+    10: 10
+    11: 11
+    12: 11
+    13: 12
+    14: 12
+    15: 13
+    16: 13
+    17: 14
+    18: 14
+    19: 15
+    20: 15
+features:
+- level: 1
+  feature: pact_magic
+- level: 1
+  feature: eldritch_invocations
+- level: 2
+  feature: magical_cunning
+- level: 4
+  feature: ability_score_improvement
+- level: 8
+  feature: ability_score_improvement
+- level: 12
+  feature: ability_score_improvement
+- level: 16
+  feature: ability_score_improvement
+- level: 19
+  feature: ability_score_improvement
+starting_kits:
+- id: a
+  items:
+  - leather_armor
+  - sickle
+  - dagger
+  - dagger
+  - arcane_focus
+  - occult_book
+  - scholars_pack
+  equip:
+  - leather_armor
+  - sickle
+  gold_cp: 1500
+- id: b
+  items: []
+  gold_cp: 10000

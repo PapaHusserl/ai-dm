@@ -1,0 +1,38 @@
+id: eldritch_invocations
+name: Таинственные воззвания
+description: Вы знаете таинственные воззвания — одно на 1 уровне, три со 2, пять с 5 (шесть с 7, семь с 9, восемь
+  с 12, девять с 15, десять с 18). У воззвания может быть предусловие — уровень колдуна, другое воззвание или
+  заговор колдуна, наносящий урон. Повторно одно воззвание не берётся.
+source: srd-5.2
+license: CC-BY-4.0
+picks_by_level:
+  1: 1
+  2: 3
+  5: 5
+  7: 6
+  9: 7
+  12: 8
+  15: 9
+  18: 10
+options:
+- agonizing_blast
+- armor_of_shadows
+- devils_sight
+- eldritch_mind
+- eldritch_smite
+- eldritch_spear
+- fiendish_vigor
+- gaze_of_two_minds
+- gift_of_the_depths
+- investment_of_the_chain_master
+- lessons_of_the_first_ones
+- mask_of_many_faces
+- master_of_myriad_forms
+- misty_visions
+- one_with_shadows
+- otherworldly_leap
+- pact_of_the_blade
+- pact_of_the_chain
+- pact_of_the_tome
+- repelling_blast
+- thirsting_blade

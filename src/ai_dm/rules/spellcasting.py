@@ -6,6 +6,7 @@ from ai_dm.rules.derived import (
     ability_mod,
     ability_part,
     always_prepared,
+    at_will_cast,
     effect_amount,
     free_cast_pool,
     hero_feature_ids,
@@ -77,8 +78,20 @@ KIND_BY_EFFECT = (
 )
 
 
+def beam_count(spell, effect, hero_level) -> int:
+    # число лучей: count эффекта, у заговора с cantrip_beams -- по уровню героя (Мистический заряд)
+    count = effect.count
+    for level, beams in sorted((spell.cantrip_beams or {}).items()):
+        if level <= hero_level:
+            count = beams
+    return count
+
+
 def spell_kind(spell) -> str | None:
     # вид заклинания по его данным; неизвестный вид в бою не используется
+    # кара после попадания и скакун -- не из меню заклинаний (К6 П3)
+    if has_effect(spell, "smite", "steed"):
+        return None
     if has_effect(spell, "rider"):
         return "rider"
     if has_effect(spell, "extra_damage"):
@@ -123,7 +136,9 @@ def effect_line(spell) -> str:
 
 
 def free_cast_left(hero, registry, spell) -> bool:
-    # есть бесплатное использование (Избранный враг для Метки охотника)
+    # есть бесплатное использование (Избранный враг для Метки охотника, Доспехи теней)
+    if at_will_cast(hero, registry, spell.id):
+        return True
     pool_id = free_cast_pool(hero, registry, spell.id)
     pool = hero.creature.resources.get(pool_id)
     return pool is not None and pool.current > 0
@@ -240,7 +255,9 @@ def spend_cast(hero, registry, spell, free, circle) -> None:
     if spell.level == 0:
         return
     if free:
-        hero.creature.resources[free_cast_pool(hero, registry, spell.id)].current -= 1
+        pool_id = free_cast_pool(hero, registry, spell.id)
+        if pool_id is not None:
+            hero.creature.resources[pool_id].current -= 1
     else:
         hero.creature.resources[f"spell_slot:{circle}"].current -= 1
 

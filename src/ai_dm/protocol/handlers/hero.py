@@ -9,6 +9,7 @@ from ai_dm.rules.builder import (
 )
 from ai_dm.rules.derived import hero_feature_ids
 from ai_dm.rules.hero_options import order_choices, order_value
+from ai_dm.rules.invocation_create import PATRON
 from ai_dm.state.hero import BackgroundSpec, Companion
 from ai_dm.state.triggers import Trigger
 
@@ -46,7 +47,19 @@ def level1_choices(request, registry) -> dict[str, list[str]]:
     # поле divine_order -> вариант умения 1 уровня класса (жрец, друид); без registry -- жрец
     if registry is None:
         return {"divine_order": [request.divine_order]} if request.divine_order else {}
-    return order_choices(registry, request.class_id, request.divine_order)
+    result = order_choices(registry, request.class_id, request.divine_order)
+    return result | warlock_choices(request)
+
+
+def warlock_choices(request) -> dict[str, list[str]]:
+    # Книга теней и покровитель колдуна (К6 П4) -- ключи feature_choices, как у меню создания
+    result = {}
+    if request.tome_cantrips or request.tome_rituals:
+        result["tome_cantrips"] = list(request.tome_cantrips)
+        result["tome_rituals"] = list(request.tome_rituals)
+    if request.patron_name or request.patron_look:
+        result[PATRON] = [request.patron_name, request.patron_look]
+    return result
 
 
 def sheet_from_request(request, registry=None) -> HeroSheet:
@@ -124,6 +137,10 @@ def request_from_sheet(sheet) -> dict:
         "class_skills": list(c.class_skills), "weapon_masteries": list(c.weapon_masteries),
         "expertise": list(c.expertise), "fighting_style": c.fighting_style or "",
         "divine_order": order_value(c.feature_choices),
+        "tome_cantrips": list(c.feature_choices.get("tome_cantrips", [])),
+        "tome_rituals": list(c.feature_choices.get("tome_rituals", [])),
+        "patron_name": c.feature_choices.get(PATRON, ["", ""])[0],
+        "patron_look": c.feature_choices.get(PATRON, ["", ""])[-1],
         "class_kit": c.class_kit or "",
         "spells": list(c.spells), "prepared": list(c.prepared),
         "species_skill": c.species_choices.get("skill", "none"),

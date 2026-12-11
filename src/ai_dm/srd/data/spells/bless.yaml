@@ -11,6 +11,7 @@ range_ft: 30
 duration: 1m
 concentration: true
 classes:
+- paladin
 - cleric
 effects:
 - type: modifier
