@@ -475,20 +475,66 @@ def companion_due(hero, registry) -> bool:
     return "beast_companion" in hero_feature_ids(hero, registry) and not hero.companions
 
 
-def hero_feature_ids(hero, registry) -> list[str]:
-    # умения класса/подкласса/вида по уровню героя и выбранные варианты умений
-    char_class = registry.get("class", hero.sheet.class_id)
-    feature_ids = [r.feature for r in char_class.features if r.level <= hero.sheet.level]
-    if hero.sheet.subclass_id is not None and registry.has("subclass", hero.sheet.subclass_id):
-        subclass = registry.get("subclass", hero.sheet.subclass_id)
-        feature_ids += [r.feature for r in subclass.features if r.level <= hero.sheet.level]
+# Защита без доспехов: второй раз от другого класса не даётся (SRD 5.2, мультикласс)
+UNARMORED_DEFENSE = ("unarmored_defense", "monk_unarmored_defense")
+# умения, которые каждый класс даёт заново (SRD 5.2): ПХ и экспертиза по строкам каждого класса
+REPEATABLE = ("ability_score_improvement", "expertise")
+
+
+def hero_feature_levels(hero, registry) -> list[tuple[str, int]]:
+    # умения героя с уровнем источника: класса/подкласса -- уровень этого класса (К-мульти, КМ6),
+    # вида -- уровень персонажа; умение второго класса, уже данное первым, не повторяется (кроме
+    # REPEATABLE)
+    result: list[tuple[str, int]] = []
+    seen: set[str] = set()  # умения прежних классов
+    mine: set[str] = set()  # умения текущего класса: повтор строк внутри класса законен
+
+    def add(feature_id: str, level: int) -> None:
+        if feature_id in seen and feature_id not in REPEATABLE:
+            return
+        if feature_id in UNARMORED_DEFENSE and seen.intersection(UNARMORED_DEFENSE) - {feature_id}:
+            return
+        mine.add(feature_id)
+        result.append((feature_id, level))
+
+    for entry in hero.sheet.classes:
+        seen |= mine
+        mine = set()
+        for row in registry.get("class", entry.class_id).features:
+            if row.level <= entry.level:
+                add(row.feature, entry.level)
+        if entry.subclass_id is not None and registry.has("subclass", entry.subclass_id):
+            for row in registry.get("subclass", entry.subclass_id).features:
+                if row.level <= entry.level:
+                    add(row.feature, entry.level)
+    seen |= mine
+    mine = set()
     if registry.has("species", hero.sheet.species_id):
-        feature_ids += registry.get("species", hero.sheet.species_id).traits
-    for options in hero.sheet.feature_choices.values():
+        for trait in registry.get("species", hero.sheet.species_id).traits:
+            add(trait, hero.sheet.level)
+    # вариант умения -- уровень умения-родителя (ключ feature_choices), иначе персонажа
+    levels = dict(result)
+    for key, options in hero.sheet.feature_choices.items():
         for option_id in options:
             if registry.has("feature", option_id):
-                feature_ids.append(option_id)
-    return feature_ids
+                add(option_id, levels.get(key, hero.sheet.level))
+    return result
+
+
+def hero_feature_ids(hero, registry) -> list[str]:
+    # умения класса/подкласса/вида по уровню их источника и выбранные варианты умений
+    return [feature_id for feature_id, _ in hero_feature_levels(hero, registry)]
+
+
+def hero_effect_levels(hero, registry) -> list[tuple[object, int]]:
+    # эффекты умений с уровнем источника и эффекты черт (уровень персонажа)
+    result = []
+    for feature_id, level in hero_feature_levels(hero, registry):
+        result += [(e, level) for e in registry.get("feature", feature_id).effects]
+    for feat_id in hero.sheet.feats:
+        if registry.has("feat", feat_id):
+            result += [(e, hero.sheet.level) for e in registry.get("feat", feat_id).effects]
+    return result
 
 
 def hero_speed(hero, registry) -> int:
@@ -607,8 +653,8 @@ def cantrip_limit(hero, registry) -> int:
 def spell_access_effects(hero, registry) -> list:
     # spell_access героя; с level -- только с этого уровня (Круг земли, 5 уровень)
     return [
-        e for e in hero_effects(hero, registry)
-        if e.type == "spell_access" and (e.level is None or hero.sheet.level >= e.level)
+        e for e, level in hero_effect_levels(hero, registry)
+        if e.type == "spell_access" and (e.level is None or level >= e.level)
     ]
 
 
@@ -647,15 +693,15 @@ def resource_maxes(hero, registry) -> dict[str, int]:
     for entry in hero.sheet.classes:
         key = f"hit_dice:d{registry.get('class', entry.class_id).hit_die}"
         result[key] = result.get(key, 0) + entry.level
-    for effect in hero_effects(hero, registry):
+    for effect, level in hero_effect_levels(hero, registry):
         if effect.type == "resource" and effect.pool is not None:
-            result[effect.pool] = (effect.max or 0) + add_amount(
-                hero, registry, effect.max_add, effect.class_id
-            )
+            value = (effect.max or 0) + add_amount(hero, registry, effect.max_add, effect.class_id)
             if effect.max_add is not None:
-                result[effect.pool] = max(1, result[effect.pool])
+                value = max(1, value)
             if effect.max_by_level is not None:
-                result[effect.pool] = by_level(effect.max_by_level, hero.sheet.level)
+                value = by_level(effect.max_by_level, level)
+            # общий пул двух классов (Канал божественности) -- наибольший максимум, не сумма
+            result[effect.pool] = max(value, result.get(effect.pool, 0))
     pool_id = pact_id if is_pact_caster(hero, registry) else slot_id
     for circle, count in spell_slots(hero, registry).items():
         result[pool_id(circle)] = count

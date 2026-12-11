@@ -317,6 +317,7 @@ def test_mastery_candidates_skip_world_weapons_even_with_mastery():
             class_id="fighter", weapon_masteries=[], level=1, feature_choices={},
             subclass_id=None, species_id="human", feats=[],
             leveled=SimpleNamespace(class_id="fighter", level=1, subclass_id=None),
+            classes=[SimpleNamespace(class_id="fighter", level=1, subclass_id=None)],
         ),
         inventory=[],
     )
