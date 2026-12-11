@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from ai_dm.content.models.common import SKILLS
 from ai_dm.core.clock import DAY
 from ai_dm.rules import rage, wild_shape
@@ -333,6 +335,26 @@ def pact_blade(hero, weapon) -> bool:
     return weapon.kind == "melee" and "pact_of_the_blade" in invocations
 
 
+def hero_training(hero, registry) -> SimpleNamespace:
+    # владения доспехом и оружием героя (SRD 5.2, мультикласс): полный набор стартового класса
+    # и урезанные наборы остальных; поля -- как у класса, чтобы weapon_proficient принял любой
+    classes = hero.sheet.classes or []
+    first = registry.get("class", hero.sheet.class_id)
+    armor = list(first.armor_training)
+    weapons = list(first.weapon_training)
+    for entry in classes[1:]:
+        if not registry.has("class", entry.class_id):
+            continue
+        extra = registry.get("class", entry.class_id).multiclass_training
+        armor += [a for a in extra.armor if a not in armor]
+        weapons += [w for w in extra.weapons if w not in weapons]
+    return SimpleNamespace(
+        armor_training=armor,
+        weapon_training=weapons,
+        weapon_training_properties=list(first.weapon_training_properties),
+    )
+
+
 def weapon_proficient(char_class, weapon, extra=()) -> bool:
     # extra: владения от умений героя (proficiency_extras): martial_weapons у Защитника
     if weapon.category in char_class.weapon_training:
@@ -362,8 +384,7 @@ def weapon_ability(hero, weapon) -> str:
 def attack_parts(hero, registry, weapon_id: str) -> list[tuple[str, int]]:
     weapon = registry.get("weapon", weapon_id)
     parts = [ability_part(hero, weapon_ability(hero, weapon))]
-    char_class = registry.get("class", hero.sheet.class_id)
-    if weapon_proficient(char_class, weapon, proficiency_extras(hero, registry)):
+    if weapon_proficient(hero_training(hero, registry), weapon, proficiency_extras(hero, registry)):
         parts.append(("мастерство", proficiency(hero, registry)))
     for feat_id in hero.sheet.feats:
         if not registry.has("feat", feat_id):
@@ -583,8 +604,7 @@ def proficiency_extras(hero, registry) -> set[str]:
 
 def armor_allowed(hero, registry, armor) -> bool:
     # доспех (не щит) по владению класса и умений героя
-    char_class = registry.get("class", hero.sheet.class_id)
-    if armor.category in char_class.armor_training:
+    if armor.category in hero_training(hero, registry).armor_training:
         return True
     return f"{armor.category}_armor" in proficiency_extras(hero, registry)
 

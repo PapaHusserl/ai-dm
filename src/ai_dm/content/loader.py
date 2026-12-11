@@ -124,6 +124,9 @@ def check_refs(items, paths):
         for tool in char_class.tool_training:
             if not (has("item", tool) and items["item"][tool].tool):
                 bad("class", id, "tool_training", f"'{tool}' не инструмент")
+        for tool in char_class.multiclass_training.tools:
+            if not (has("item", tool) and items["item"][tool].tool):
+                bad("class", id, "multiclass_training", f"'{tool}' не инструмент")
     for id, feature in items["feature"].items():
         for option in feature.options:
             if not has("feature", option):

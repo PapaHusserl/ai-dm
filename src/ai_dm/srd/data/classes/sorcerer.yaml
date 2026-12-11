@@ -9,6 +9,8 @@ saving_throws:
 - cha
 # SRD 5.2, мультикласс: 13+ в каждой группе, в группе -- любая из
 multiclass_requires: [[cha]]
+# SRD 5.2, мультикласс: владений при входе в класс не первым нет
+multiclass_training: {}
 skill_choices:
   count: 2
   options:

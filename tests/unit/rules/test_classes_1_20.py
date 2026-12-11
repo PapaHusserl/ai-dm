@@ -308,6 +308,7 @@ def weapon(weapon_id, source="srd-5.2", mastery="cleave"):
 def test_mastery_candidates_skip_world_weapons_even_with_mastery():
     char_class = SimpleNamespace(
         weapon_training=["martial"], weapon_training_properties=[], features=[],
+        armor_training=[],
     )
     stub = StubRegistry(
         char_class=char_class, weapons=[weapon("axe"), weapon("blaster", source="world")],

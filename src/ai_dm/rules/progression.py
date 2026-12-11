@@ -7,6 +7,7 @@ from ai_dm.rules.derived import (
     always_prepared,
     by_level,
     hero_feature_ids,
+    hero_training,
     hp_per_level,
     mastery_limit,
     prepared_limit,
@@ -393,7 +394,7 @@ def spell_candidates(hero, registry, choices) -> list[str]:
 def mastery_candidates(hero, registry, choices) -> list[str]:
     # оружие с мастерством, которым герой владеет и которого нет среди его мастерств;
     # огнестрел (world_only) — только если лежит в инвентаре
-    char_class = leveled_class(hero, registry)
+    training = hero_training(hero, registry)
     picked = choices.feature_choices.get("weapon_mastery", []) if choices else []
     taken = hero.sheet.weapon_masteries + picked
     owned = {entry.item_id for entry in hero.inventory}
@@ -403,7 +404,7 @@ def mastery_candidates(hero, registry, choices) -> list[str]:
             continue
         if weapon.world_only and weapon.id not in owned:
             continue
-        if weapon_proficient(char_class, weapon, proficiency_extras(hero, registry)):
+        if weapon_proficient(training, weapon, proficiency_extras(hero, registry)):
             result.append(weapon.id)
     return result
 

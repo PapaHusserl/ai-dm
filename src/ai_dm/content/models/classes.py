@@ -8,6 +8,16 @@ class SkillChoices(ContentModel):
     options: list[Skill]
 
 
+class MulticlassTraining(ContentModel):
+    # владения при входе в класс не первым (SRD 5.2, мультикласс): урезанный набор
+    armor: list[Literal["light", "medium", "heavy", "shield"]] = []
+    weapons: list[Literal["simple", "martial"]] = []
+    tools: list[str] = []
+    # навыков из списка класса (skill_choices.options) и музыкальных инструментов на выбор
+    skills: int = 0
+    instruments: int = 0
+
+
 class Spellcasting(ContentModel):
     ability: Ability
     # pact -- магия договора колдуна: ячейки одного круга по таблице pact_slots
@@ -40,6 +50,7 @@ class CharacterClass(ContentObject):
     saving_throws: list[Ability]
     # мультикласс (SRD 5.2): 13+ в каждой группе, в группе -- любая из; пусто = без требований
     multiclass_requires: list[list[Ability]] = []
+    multiclass_training: MulticlassTraining = MulticlassTraining()
     skill_choices: SkillChoices = SkillChoices(count=0, options=[])
     armor_training: list[Literal["light", "medium", "heavy", "shield"]] = []
     weapon_training: list[Literal["simple", "martial"]] = []
