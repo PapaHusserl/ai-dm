@@ -448,5 +448,17 @@
   Решено без вопроса: промпты (`prompts/*.md`) состав данных не описывают — строки не добавлял; золотые
   снимки не изменились (ключа листа в них нет). Тест `tests/unit/master/test_sheet_data_multiclass.py` (4).
   Проверка: ruff чистый; master, golden без slow — 2290 passed (3 мин, `taskpolicy -b`, `-n 2`).
+  Коммит: 7b6ebd9.
+- КМ15 (2026-12-12): `campaign.build.preset_class` — класс уровня пресета из `level_choices[i].class_id`
+  (нет — стартовый), закрытый по `multiclass.closed_reason` или неизвестный — `StartRefused` «героя 'arn',
+  уровень 2: нужно Инт 13: у героя 8»; `build_hero` передаёт класс в `level_up`; `check_hero` загрузчика —
+  неизвестный класс в `level_choices` ошибкой пака. Решено без вопроса: пакет не выключает мультикласс
+  (решение 5 — только команда), требования проверяются всегда; `merge.preset_choices` и
+  `grid_heroes.build_hero` не правил — ключ уже по стартовому классу, поведение то же; пакет «воин 3 /
+  плут 2» собирается в тесте из `default_files`, отдельной фикстуры в tests/fixtures/packs нет (вход в плута
+  требует экспертизу и навык плута — по SRD, в пресете заданы). Тест
+  `tests/unit/campaign/test_multiclass_preset.py` (4).
+  Проверка: ruff чистый; campaign, devtools без slow — 1621 passed, 3 skipped (12 мин, `taskpolicy -b`,
+  `-n 2`).
 
 (по критериям, после раскладки)

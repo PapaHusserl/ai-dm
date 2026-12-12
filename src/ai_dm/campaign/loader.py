@@ -392,6 +392,12 @@ def check_hero(pack, preset, registry) -> list[str]:
     for entry in preset.inventory_extra:
         if find_item(registry, entry.item_id) is None:
             errors.append(f"{where}: поле inventory_extra: неизвестный предмет {entry.item_id!r}")
+    for chosen in preset.level_choices:
+        if chosen.class_id is not None and not registry.has("class", chosen.class_id):
+            errors.append(
+                f"{where}: поле level_choices: уровень {chosen.level}, "
+                f"неизвестный класс {chosen.class_id!r}"
+            )
     locations = {location.id for location in pack.locations}
     if preset.location_id is not None and preset.location_id not in locations:
         errors.append(f"{where}: поле location_id: неизвестная локация {preset.location_id!r}")

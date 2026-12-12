@@ -7,6 +7,7 @@ from ai_dm.core.rng import Rng
 from ai_dm.persistence.migrations import CURRENT_SCHEMA_VERSION
 from ai_dm.rules.builder import HeroSheet, ValidationErrors, build_character
 from ai_dm.rules.inventory import add_catalog_item
+from ai_dm.rules.multiclass import closed_reason
 from ai_dm.rules.patron import ensure_patron
 from ai_dm.rules.progression import apply_level_choices, level_up, missing_choices
 from ai_dm.rules.triggers_eval import KnownIds
@@ -83,10 +84,11 @@ def build_hero(pack, preset, registry):
         hero.money_cp = preset.money_cp
     hero.location_id = preset.location_id or pack.manifest.start.hero_location
     while hero.sheet.level < preset.level:
-        level_up(hero, registry, hp_method="average")
-        level = hero.sheet.level
+        level = hero.sheet.level + 1
         given = [c for c in preset.level_choices if c.level == level]
         chosen = given[0] if given else LevelChoices(level=level)
+        class_id = preset_class(preset, chosen, hero, registry)
+        level_up(hero, registry, hp_method="average", class_id=class_id)
         problems = missing_choices(hero, registry, chosen)
         refused = apply_level_choices(hero, registry, chosen)
         if refused is not None:
@@ -111,6 +113,19 @@ def build_hero(pack, preset, registry):
     if preset.birth_date is not None:
         hero.birth_s = GameClock.from_date(preset.birth_date, pack.manifest.calendar).now_s
     return hero
+
+
+def preset_class(preset, chosen, hero, registry) -> str:
+    # класс уровня пресета: class_id выборов уровня, нет -- стартовый;
+    # закрытый или неизвестный -- отказ с причиной (К-мульти, КМ15)
+    class_id = chosen.class_id or hero.sheet.class_id
+    if not registry.has("class", class_id):
+        reason = f"неизвестный класс {class_id!r}"
+    else:
+        reason = closed_reason(hero, registry, class_id)
+    if reason is not None:
+        raise StartRefused([f"героя {preset.id!r}, уровень {chosen.level}: {reason}"])
+    return class_id
 
 
 def refusal_lines(pack, preset, hero, world) -> list[str]:
