@@ -490,5 +490,11 @@
   stage2_flow, stage2_done, stage5_tui — модульная, trophies).
   Проверка: ruff чистый; game, ui, scenarios без slow — 5431 passed, 6 упали (путь «сразу HP», см. выше),
   1 xfailed (47 мин, `taskpolicy -b`, `-n 2`); перепрогон 3 файлов + новый — зелёные.
+  Коммит: 7ae27f3.
+- КМ19 (2026-12-12): BACKLOG 302 сверен с SRD 5.2 — расхождения нет. Ускорение даёт доп. действие только
+  на один удар (`attacks_left += 1` в начале хода), Всплеск — ещё одно действие Атака (2 удара с Доп.
+  атакой); воин 5 под Ускорением со Всплеском — 5 ударов, шестого нет. Код не менялся; тест
+  `test_hasted_fighter_5_gets_five_attacks_with_the_surge` в `tests/unit/combat/test_fighter_actions.py`.
+  Проверка: ruff чистый; combat без slow — 3992 passed (9 мин, `taskpolicy -b`, `-n 2`).
 
 (по критериям, после раскладки)

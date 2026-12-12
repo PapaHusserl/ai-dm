@@ -24,10 +24,12 @@ from combat_kit import (
     turn,
 )
 
+from ai_dm.combat import tempo
 from ai_dm.rules.derived import attack_parts
 from ai_dm.rules.inventory import add_item, count_item, remove_item
 from ai_dm.rules.progression import sync_resources
 from ai_dm.rules.rests import recover_pools
+from ai_dm.state.creature import ActiveEffect
 
 SURGE = "action_surge"
 
@@ -439,3 +441,22 @@ def test_fighter_hits_with_a_pistol_on_the_same_roll(registry, cfg):
     engine = shooter(registry, cfg, ScriptedRng(d20=[13], d10=[5]), weapon="pistol")
     engine.perform("hero", "attack:pistol:goblin_1")
     assert hp(engine, "goblin_1") < 100
+
+
+def test_hasted_fighter_5_gets_five_attacks_with_the_surge(registry, cfg):
+    # КМ19, BACKLOG 302 (SRD 5.2): Атака -- 2 удара (Доп. атака), действие Ускорения -- только один
+    # удар, Всплеск -- ещё одно действие Атака на 2 удара; итого 5, шестого нет
+    rng = ScriptedRng(d20=[15] * 5, d8=[2] * 5)
+    engine = duel(registry, cfg, fighter_at(registry, level=5), rng)
+    hero = engine.heroes["hero"].creature
+    hero.active_effects.append(
+        ActiveEffect(id="haste", source="hero", kind="tempo", params={"mode": "haste"})
+    )
+    tempo.start_turn(engine, "hero")
+    for _ in range(3):
+        engine.perform("hero", "attack:longsword:goblin_1")
+    engine.perform("hero", SURGE)
+    for _ in range(2):
+        engine.perform("hero", "attack:longsword:goblin_1")
+    assert hp(engine, "goblin_1") == 40 - 5 * 5
+    assert "attack:longsword:goblin_1" not in option_ids(engine, "hero")
