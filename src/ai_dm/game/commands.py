@@ -1,5 +1,5 @@
 from ai_dm.combat import minions
-from ai_dm.game import difficulty, inv_actions, shop_actions, tone, travel_actions
+from ai_dm.game import difficulty, inv_actions, multiclass, shop_actions, tone, travel_actions
 from ai_dm.game.battle_map import battle_map_lines
 from ai_dm.game.class_commands import cmd_cunning
 from ai_dm.game.debug_view import cmd_debug
@@ -58,6 +58,7 @@ HELP = {
     "report": "<что не так> записать репорт об ошибке",
     "tone": "настроить тон мира",
     "difficulty": "[easy|normal|hard] сложность боёв (бюджет врагов)",
+    "multiclass": "[on|off] мультикласс в этом мире (второй класс при повышении)",
     "fight": HELP_TEXT,
     "debug": "[on|off] отладка: скрытые ловушки и засады локации",
     "dialog": "[on|off] короткие ответы в разговоре",
@@ -270,6 +271,19 @@ def cmd_difficulty(app, arg):
     return app.reply([line])
 
 
+def cmd_multiclass(app, arg):
+    if not arg:
+        return app.reply([multiclass.show_line(app.bundle.world)])
+    if hero_of(app.bundle).status == "dead":
+        return app.reply(["Сначала нужно сделать выбор в меню."])
+    value, error = multiclass.parse(arg)
+    if error is not None:
+        return app.reply([error])
+    line = multiclass.apply(app.bundle, value)
+    app.save_current("auto")
+    return app.reply([line])
+
+
 def cmd_inv(app, arg):
     if arg:
         return inv_actions.run(app, arg)
@@ -367,6 +381,7 @@ COMMANDS = {
     "report": cmd_report,
     "tone": cmd_tone,
     "difficulty": cmd_difficulty,
+    "multiclass": cmd_multiclass,
     "fight": cmd_fight,
     "debug": cmd_debug,
     "dialog": cmd_dialog,
