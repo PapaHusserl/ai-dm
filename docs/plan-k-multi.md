@@ -460,5 +460,14 @@
   `tests/unit/campaign/test_multiclass_preset.py` (4).
   Проверка: ruff чистый; campaign, devtools без slow — 1621 passed, 3 skipped (12 мин, `taskpolicy -b`,
   `-n 2`).
+  Коммит: 7a44196.
+- КМ16 (2026-12-12): mutmut по `build_hero`, `preset_class`, `check_hero` (TESTS tests/unit/campaign) —
+  первый прогон 18 выживших; kaban-doeba дописал 11 тестов в `tests/unit/campaign/test_multiclass_preset.py`
+  (отказ — нехватка выбора и ошибка выбора вместе, выборы уровня вне 2..N, неизвестный класс в `build_hero`,
+  календарь пака у `birth_date`, тексты ошибок пака с путём `heroes/<id>.yaml`). Повтор — 184 убиты,
+  2 выжили, оба эквивалентные: `build_hero` mutmut_53 (убран `hp_method="average"` — это умолчание
+  `level_up`), `check_hero` mutmut_13 (`errors +=` → `=` — список ещё пуст). Выживших по функциям нет.
+  Проверка: ruff чистый; файл — 15 passed; mutmut — 2 прогона (~2 ч 20 мин и ~1 ч 15 мин, `taskpolicy -b`,
+  `MUT_CHILDREN=2`).
 
 (по критериям, после раскладки)
