@@ -31,9 +31,20 @@ from ui_kit import (  # noqa: E402
     scripted_from_yaml,
 )
 
+from ai_dm.rules import multiclass  # noqa: E402
 from ai_dm.ui.session import PlaySession  # noqa: E402
 from ai_dm.ui.simple import run  # noqa: E402
 from ai_dm.ui.tui.app import AiDmApp  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def multiclass_off():
+    # старый путь окна повышения «сразу HP» на весь модуль (stories -- модульная);
+    # шаг класса (КМ18) -- test_game_level_class.py
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(multiclass, "enabled", lambda world: False)
+        yield
+
 
 KICK = "Опрокидываю бочку на ближнего гоблина"
 IMPROVISE = {

@@ -48,6 +48,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "unit" / "ui"))
 
+import pytest
 from slots_kit import list_slots  # noqa: E402
 from ui_kit import (  # noqa: E402
     DESCEND,
@@ -66,7 +67,15 @@ from ui_kit import (  # noqa: E402
 )
 
 from ai_dm.persistence.store import load_slot  # noqa: E402
+from ai_dm.rules import multiclass  # noqa: E402
 from ai_dm.ui.cli import main  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def multiclass_off(monkeypatch):
+    # старый путь окна повышения «сразу HP»; шаг класса (КМ18) -- test_game_level_class.py
+    monkeypatch.setattr(multiclass, "enabled", lambda world: False)
+
 
 SCRIPT = Path(__file__).resolve().parents[1] / "fixtures" / "scripts" / "talk_check_fight.yaml"
 KICK = "Опрокидываю бочку на ближнего гоблина"

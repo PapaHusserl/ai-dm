@@ -4,6 +4,7 @@
 import contextlib
 import copy
 
+import pytest
 from game_kit import (
     BAD_CHECK,
     SAVED_AT,
@@ -23,7 +24,15 @@ from slots_kit import list_slots
 
 from ai_dm.core.rng import Rng
 from ai_dm.persistence.store import load_slot, save_auto
+from ai_dm.rules import multiclass
 from ai_dm.rules.progression import level_up, xp_for_level
+
+
+@pytest.fixture(autouse=True)
+def multiclass_off(monkeypatch):
+    # старый путь окна повышения «сразу HP»; шаг класса (КМ18) -- test_game_level_class.py
+    monkeypatch.setattr(multiclass, "enabled", lambda world: False)
+
 
 ERROR_MENU = ["retry", "switch_model", "save_and_quit"]
 FATAL = [{"error": "fatal", "message": "ключ отозван"}]

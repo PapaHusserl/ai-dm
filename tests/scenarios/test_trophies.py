@@ -10,12 +10,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "unit" / "game"))
 
+import pytest
 from test_stage2_flow import victory_story  # noqa: E402
 
 from ai_dm.game.scene import hero_of  # noqa: E402
 from ai_dm.game.sheet_text import inv_lines  # noqa: E402
+from ai_dm.rules import multiclass
 from ai_dm.rules.inventory import count_item  # noqa: E402
 from ai_dm.ui.screen import gains_lines, loot_snapshot  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def multiclass_off(monkeypatch):
+    # старый путь окна повышения «сразу HP»; шаг класса (КМ18) -- test_game_level_class.py
+    monkeypatch.setattr(multiclass, "enabled", lambda world: False)
+
 
 LOOT = {
     "tool_calls": [{

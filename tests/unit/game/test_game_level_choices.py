@@ -7,13 +7,22 @@
 #   "beast_master"); опция Добычи охотника -> "colossus_slayer" | "horde_breaker".
 #   Когда все выборы сделаны (и опыта на следующий уровень нет) pending -> None, выборы
 #   применены к листу героя. Герой без выборов на уровне (воин) -- как раньше: menu после HP нет.
+import pytest
 from game_kit import ReactiveAdapter, make_app
 from protocol_kit import make_bundle
 
 from ai_dm.game.starter import fighter_choices, ranger_choices
+from ai_dm.rules import multiclass
 from ai_dm.rules.builder import build_character
 from ai_dm.rules.progression import apply_level_choices, level_up, xp_for_level
 from ai_dm.state.hero import LevelChoices
+
+
+@pytest.fixture(autouse=True)
+def multiclass_off(monkeypatch):
+    # старый путь окна повышения «сразу HP»; шаг класса (КМ18) -- test_game_level_class.py
+    monkeypatch.setattr(multiclass, "enabled", lambda world: False)
+
 
 # предел шагов меню выборов: зависший мутант должен падать, а не крутить цикл
 MAX_CHOICE_STEPS = 30

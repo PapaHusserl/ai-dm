@@ -30,7 +30,7 @@ from ai_dm.llm.keys import redact
 from ai_dm.persistence.migrations import MigrationContext, SaveTooNew
 from ai_dm.persistence.store import load_slot, save_auto, save_slot
 from ai_dm.reports.writer import trim_issues, write_report
-from ai_dm.rules import invocations
+from ai_dm.rules import invocations, multiclass
 from ai_dm.rules.derived import companion_due
 from ai_dm.rules.knowledge import ensure_journal
 from ai_dm.rules.level_up import (
@@ -201,6 +201,8 @@ class GameApp:
         # меню при старте и /load: выбор уровня, затем догон экспертизы (в сейв не пишется)
         hero = hero_of(self.bundle)
         self.expertise_picks = []
+        # класс нового уровня, выбранный первым шагом окна повышения (КМ18); не в сейве
+        self.level_class = None
         if hero.pending_level is not None:
             return "level_up"
         if expertise_owed(hero, self.registry) > 0:
@@ -213,6 +215,8 @@ class GameApp:
         if pending == "level_up":
             if hero_of(self.bundle).pending_level is not None:
                 return step_options(hero_of(self.bundle), self.registry)
+            if self.class_step():
+                return [class_id for class_id, reason in self.class_choices() if reason is None]
             return list(LEVEL_MENU)
         if pending == "model_choice":
             return self.model_options()
@@ -283,7 +287,7 @@ class GameApp:
             if hero.pending_level is not None:
                 lines.append(f"Выберите: {self.step_title(current_step(hero, self.registry))}.")
             else:
-                lines.append("Опыта хватает на новый уровень: выберите, как прибавить HP.")
+                lines += self.level_prompt()
         return self.reply(lines, narration=turn.narration, turn=turn)
 
     def chain_turn(self, turn):
@@ -364,7 +368,7 @@ class GameApp:
 
     def menu_label(self, key) -> str:
         # подпись пункта меню выбора уровня: название из контента, навыка или характеристики
-        for kind in ("feat", "subclass", "feature", "spell", "weapon", "monster", "item"):
+        for kind in ("class", "feat", "subclass", "feature", "spell", "weapon", "monster", "item"):
             if self.registry.has(kind, key):
                 return self.registry.get(kind, key).name
         if key in WORD_LABELS:
@@ -403,18 +407,46 @@ class GameApp:
         hero = hero_of(self.bundle)
         if hero.pending_level is not None:
             return self.choose_level_choice(hero, key)
+        if self.class_step():
+            self.level_class = key
+            name = self.registry.get("class", key).name
+            return self.reply([f"Класс нового уровня: {name}. Выберите, как прибавить HP."])
+        allowed = multiclass.enabled(self.bundle.world)
+        options = {"class_id": self.level_class, "multiclass": allowed}
+        self.level_class = None
         if key == "roll":
             rng = Rng.from_state(self.bundle.world.rng)
-            begin_level_up(hero, self.registry, hp_method="roll", rng=rng)
+            begin_level_up(hero, self.registry, hp_method="roll", rng=rng, **options)
             self.bundle.world.rng = rng.state
         else:
-            begin_level_up(hero, self.registry, hp_method="average")
+            begin_level_up(hero, self.registry, hp_method="average", **options)
         step = current_step(hero, self.registry)
         if step is None:
             commit_level_up(hero, self.registry)
             return self.finish_level_up(hero)
         level = hero.sheet.level + 1
         return self.reply([f"Опыта хватает на уровень {level}: выберите {self.step_title(step)}."])
+
+    def class_choices(self):
+        # [(класс, причина закрытия или None)]; при выключенной настройке -- пусто
+        if not multiclass.enabled(self.bundle.world):
+            return []
+        return multiclass.class_options(hero_of(self.bundle), self.registry)
+
+    def class_step(self) -> bool:
+        # шаг «какой класс поднять»: класс не выбран и открыт не один (решение 8)
+        open_ids = [class_id for class_id, reason in self.class_choices() if reason is None]
+        return self.level_class is None and len(open_ids) > 1
+
+    def level_prompt(self) -> list[str]:
+        # закрытые классы -- строками над меню, с причиной (решение 2), и при пропуске шага класса
+        lines = ["Опыта хватает на новый уровень: выберите, как прибавить HP."]
+        if self.class_step():
+            lines = ["Опыта хватает на новый уровень: выберите, какой класс поднять."]
+        for class_id, reason in self.class_choices():
+            if reason is not None:
+                lines.append(f"закрыт: {self.registry.get('class', class_id).name} — {reason}")
+        return lines
 
     def choose_expertise(self, key) -> Reply:
         # догон экспертизы: выбор сразу пишется в лист

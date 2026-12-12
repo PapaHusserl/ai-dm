@@ -39,7 +39,15 @@ from slots_kit import list_slots, saved_close_reason  # noqa: E402
 from ai_dm.llm.replay import ReplayAdapter, ReplayDivergence  # noqa: E402
 from ai_dm.persistence.store import load_slot  # noqa: E402
 from ai_dm.protocol.schema import tool_set  # noqa: E402
+from ai_dm.rules import multiclass
 from ai_dm.rules.xp import combat_xp  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def multiclass_off(monkeypatch):
+    # старый путь окна повышения «сразу HP»; шаг класса (КМ18) -- test_game_level_class.py
+    monkeypatch.setattr(multiclass, "enabled", lambda world: False)
+
 
 SEED = 7
 TALK = "Спрашиваю трактирщика, что слышно в округе"

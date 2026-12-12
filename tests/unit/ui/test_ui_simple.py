@@ -3,6 +3,7 @@
 # Сид 3, герой Арн, мир «Вейл»: бросок инициативы «Арн: инициатива d20 (9) + 1 = 10» известен.
 import re
 
+import pytest
 from slots_kit import list_slots
 from ui_kit import (
     DESCEND,
@@ -21,6 +22,14 @@ from ui_kit import (
 
 from ai_dm.art import art_for_event
 from ai_dm.game.scene import hero_of
+from ai_dm.rules import multiclass  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def multiclass_off(monkeypatch):
+    # старый путь окна повышения «сразу HP»; шаг класса (КМ18) -- test_game_level_class.py
+    monkeypatch.setattr(multiclass, "enabled", lambda world: False)
+
 
 COST = {"input": 1500, "output": 60}
 PAID = {"text": "Рассказ.", "usage": COST}
