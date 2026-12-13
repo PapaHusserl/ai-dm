@@ -784,6 +784,32 @@ class CompanionUpdate(Request):
     NEUTRAL: ClassVar[dict] = {"name": "", "kind": "", "notes": ""}
 
 
+class GrowthMark(Request):
+    """Отметить отыгранное героем без броска: характеристику, навык, черту или заклинание.
+    Черта и заклинание -- только после удачной проверки героя Сл 20+ в этом ходу (roll_ref)."""
+
+    type: Literal["growth_mark"]
+    kind: Literal["ability", "skill", "feat", "spell"] = Field(
+        description="ability = характеристика; skill = навык; feat = черта; spell = заклинание."
+    )
+    id: str = Field(description="id из правил: cha, persuasion, alert, fire_bolt.")
+    reason: str = Field(description="Что герой сделал в сюжете, коротко.")
+    roll_ref: str = Field(
+        "", description="Для feat/spell: ref удачной проверки героя Сл 20+ этого хода."
+    )
+    NEUTRAL: ClassVar[dict] = {"roll_ref": ""}
+
+
+class SpellLearned(Request):
+    """Герой узнал заклинание в сюжете: от учителя, из свитка, книги или увидел у другого."""
+
+    type: Literal["spell_learned"]
+    spell_id: str = Field(description="id заклинания из правил.")
+    source: Literal["teacher", "scroll", "book", "seen"] = Field(
+        description="teacher = учитель; scroll = свиток; book = книга; seen = увидел."
+    )
+
+
 class KnowledgeNote(Request):
     """Записать в журнал знаний героя, что он узнал: слова NPC, слух, записка, вывод."""
 
@@ -1342,6 +1368,8 @@ REQUEST_MODELS = {
     "pray": Pray,
     "change_deity": ChangeDeity,
     "companion_update": CompanionUpdate,
+    "growth_mark": GrowthMark,
+    "spell_learned": SpellLearned,
     "reveal_secret": RevealSecret,
     "knowledge_note": KnowledgeNote,
     "scene_mood": SceneMood,
@@ -1400,7 +1428,8 @@ MasterRequest = Annotated[
     | AdvanceTime | Rest
     | WarnDanger
     | SetFlag | NpcCreate | LocationCreate | NpcUpdate | FavorChange | Pray | ChangeDeity
-    | CompanionUpdate | RevealSecret | KnowledgeNote | SceneMood | Wash | EventStart | EventEnd
+    | CompanionUpdate | GrowthMark | SpellLearned
+    | RevealSecret | KnowledgeNote | SceneMood | Wash | EventStart | EventEnd
     | OfferChoices | EndScene | EndChapter | AfterlifeAction | UnsupportedAction,
     Field(discriminator="type"),
 ]

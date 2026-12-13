@@ -130,6 +130,10 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    `apply.py`, `protocol/handlers/growth.py` (новый), `tests/unit/protocol/test_apply_growth.py` (новый),
    `tests/unit/master/test_static_budget.py` — проверка:
    `uv run pytest -q tests/unit/protocol tests/unit/master/test_static_budget.py` → все зелёные — после: 150.1
+   Сделано 2026-12-13: решение 5 — `growth_mark` для feat/spell требует `roll_ref` удачной проверки героя Сл ≥ 20
+   этого хода (`ctx.rolls`/`roll_actors`, ссылка не тратится); источники `spell_learned` — teacher/scroll/book/seen
+   (Literal схемы). `STATIC_MAX` 30340 → 30920 (замер 30883). Счётчики типов в test_requests/test_schema 45/47 →
+   47/49. Ворота: protocol + master 6959 зелёных, ruff чисто, smells 199. Коммит — ждёт «коммить».
 6. 150.6 Вызов мастера «внешность героя» (критерий 8 — запись в лист). Запрос `hero_appearance` (текст) по тому же
    образцу пишет `hero.appearance`; пустой текст — `Invalid`. Строка «Внешность: …» в `/sheet` — по образцу шрамов
    (`game/commands.py:227-228`) и в листе героя для мастера (`master/prompt.py:682 sheet_data`) — только когда

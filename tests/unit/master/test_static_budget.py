@@ -103,7 +103,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # tools 14512; 30190 -> 30260).
 # К6 доделки: `rest` `cunning` (Магическая хитрость, решение 10) -- значение enum и строка правила
 # (замер 30304; 30260 -> 30340).
-STATIC_MAX = 30340
+# 150.5: вызовы growth_mark и spell_learned всегда в схеме (решение 6 plan-150.md)
+# (замер 30883; 30340 -> 30920).
+STATIC_MAX = 30920
 
 MODES = sorted(MODE_TOOLS)
 

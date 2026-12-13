@@ -2,6 +2,7 @@ from ai_dm.protocol.decision import Invalid
 from ai_dm.protocol.handlers import (
     checks,
     combat,
+    growth,
     hero,
     knowledge,
     offscreen,
@@ -54,6 +55,8 @@ HANDLERS = {
     "pray": world.pray,
     "change_deity": world.change_deity,
     "companion_update": hero.companion_update,
+    "growth_mark": growth.growth_mark,
+    "spell_learned": growth.spell_learned,
     "wash": hero.wash,
     "offer_choices": world.offer_choices,
     "end_scene": world.end_scene,
