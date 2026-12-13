@@ -94,6 +94,9 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    не зависит — файлы: `src/ai_dm/rules/growth.py` (новый), `src/ai_dm/rules/roll_pipeline.py`,
    `tests/unit/rules/test_growth.py` (новый) — проверка:
    `uv run pytest -q tests/unit/rules tests/unit/protocol/test_apply_checks.py` → все зелёные — после: 150.1
+   Сделано 2026-12-13: ключ проверки без навыка — `check:<хар>`; `note_roll` после `roll_d20`. Два старых теста
+   «бросок не меняет героя» (`test_apply_checks`, `test_apply_haggle`) — теперь «меняет только счёт». Ворота:
+   `make test-fast` 29598 зелёных + 1 поправленный, ruff чисто. Коммит — ждёт «коммить».
 3. 150.3 Счёт атак (критерий 3 — атаки). `roll_attack` (`combat/actions/attack.py:347`) получает характеристику
    атаки и кладёт её в `RollRequest.ability` (сейчас не заполняется — `attack.py:360-365`); `note_roll` считает
    `kind="attack"`. Вызовы `roll_attack`: `attack.py:654` (оружие — `rules/derived.py:424 weapon_ability`),

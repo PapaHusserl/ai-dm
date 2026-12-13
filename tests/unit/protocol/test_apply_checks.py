@@ -151,10 +151,13 @@ def test_saving_throw_roll_is_a_save(registry, cfg):
     assert ctx.rolls["r1"].kind == "save"
 
 
-def test_check_does_not_change_hero_or_world(registry, cfg):
+def test_check_changes_only_growth_count(registry, cfg):
+    # шаг 150.2: проверка меняет только счёт отыгранного героя
     ctx = make_ctx(registry, cfg, ScriptedRng(d20=[10]))
     before = dump(ctx)
     apply(ctx, req("skill_check", skill="athletics", category="easy"))
+    assert ctx.hero.growth.rolls == {"check:str:athletics": 1}
+    ctx.hero.growth.rolls.clear()
     assert dump(ctx) == before
 
 

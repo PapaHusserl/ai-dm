@@ -6,6 +6,7 @@ from ai_dm.content.models.common import DAMAGE_TYPE_WORDS
 from ai_dm.core.dice import roll_damage_dice, roll_dice
 from ai_dm.rules.creatures import D20_KINDS, creature_of, is_hero, live_effects
 from ai_dm.rules.derived import feat_effects
+from ai_dm.rules.growth import note_roll
 from ai_dm.rules.modifiers import default_modifier_registry
 from ai_dm.rules.modifiers.species import species_effects
 from ai_dm.rules.names import ABILITY_SHORT, SKILL_NAMES
@@ -203,7 +204,9 @@ def roll(request, rng, registry, *, modifiers=None, rerollers=None) -> RollResul
     if rerollers is None:
         rerollers = REROLLERS
     mods = modifiers.collect(request, registry)
-    return roll_d20(request, rng, registry, mods, rerollers)
+    result = roll_d20(request, rng, registry, mods, rerollers)
+    note_roll(request.actor, request)
+    return result
 
 
 def resolve_advantage(request, mods) -> str:

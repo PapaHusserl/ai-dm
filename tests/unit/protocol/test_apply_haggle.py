@@ -393,6 +393,9 @@ def test_failed_haggle_does_not_change_money_or_inventory(registry, cfg):
     ctx = total_ctx(registry, cfg, 14)
     inventory = ctx.hero.model_dump_json()
     haggle(ctx)
+    # шаг 150.2: торг — проверка, она копит счёт отыгранного
+    assert sum(ctx.hero.growth.rolls.values()) == 1
+    ctx.hero.growth.rolls.clear()
     assert ctx.hero.model_dump_json() == inventory
 
 
