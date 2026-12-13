@@ -423,6 +423,17 @@ def test_sheet_shows_transport_line(registry, tmp_path):
     assert "Транспорт: ялик (водный)" in app.handle("/sheet").lines
 
 
+def test_sheet_shows_appearance_line(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    app.bundle.heroes[0].appearance = "Рыжая борода"
+    assert "Внешность: Рыжая борода" in app.handle("/sheet").lines
+
+
+def test_sheet_without_appearance_has_no_appearance_line(registry, tmp_path):
+    app = new_app(registry, tmp_path)
+    assert not any(line.startswith("Внешность") for line in app.handle("/sheet").lines)
+
+
 def test_sheet_without_transport_has_no_transport_line(registry, tmp_path):
     app = new_app(registry, tmp_path)
     assert not any(line.startswith("Транспорт") for line in app.handle("/sheet").lines)

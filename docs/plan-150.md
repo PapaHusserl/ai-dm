@@ -133,7 +133,7 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    Сделано 2026-12-13: решение 5 — `growth_mark` для feat/spell требует `roll_ref` удачной проверки героя Сл ≥ 20
    этого хода (`ctx.rolls`/`roll_actors`, ссылка не тратится); источники `spell_learned` — teacher/scroll/book/seen
    (Literal схемы). `STATIC_MAX` 30340 → 30920 (замер 30883). Счётчики типов в test_requests/test_schema 45/47 →
-   47/49. Ворота: protocol + master 6959 зелёных, ruff чисто, smells 199. Коммит — ждёт «коммить».
+   47/49. Ворота: protocol + master 6959 зелёных, ruff чисто, smells 199. Коммит 447f2d2.
 6. 150.6 Вызов мастера «внешность героя» (критерий 8 — запись в лист). Запрос `hero_appearance` (текст) по тому же
    образцу пишет `hero.appearance`; пустой текст — `Invalid`. Строка «Внешность: …» в `/sheet` — по образцу шрамов
    (`game/commands.py:227-228`) и в листе героя для мастера (`master/prompt.py:682 sheet_data`) — только когда
@@ -142,6 +142,9 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    `tests/unit/game/` — проверка:
    `uv run pytest -q tests/unit/protocol tests/unit/game/test_game_commands.py tests/unit/master` → все зелёные
    — после: 150.5
+   Сделано 2026-12-13: `hero_appearance{text}` заменяет внешность (обрезка краёв, пустое — Invalid); ключ
+   `sheet_data["appearance"]`, строка «Внешность:» в `/sheet` после шрамов. `STATIC_MAX` 30920 → 31080 (замер 31042).
+   Ворота: protocol + master + game 10453 зелёных, ruff чисто, smells 199. Коммит — ждёт «коммить».
 7. 150.7 Правила «отыграно» и порядок вариантов (критерий 6 — логика, 10). Чистые функции в `rules/growth.py`, без
    подключения к окну: `note_for(hero, registry, step, key)` → пометка или `None`; `ordered(hero, registry, step,
    options)` → отыгранное по убыванию счёта, затем прочее в прежнем порядке. Шаги: `asi_or_feat` (ключи `cha+2`,

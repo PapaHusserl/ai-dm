@@ -170,3 +170,53 @@ def test_spell_learned_accepted_when_growth_setting_is_off(registry, cfg):
     ctx.bundle.world.settings["growth"] = False
     assert learned(ctx).status == "accepted"
     assert len(ctx.hero.growth.learned) == 1
+
+
+# Шаг 150.6: hero_appearance{text} пишет hero.appearance (замена, текст обрезается по краям);
+# пустой текст -- Invalid; принимается и при выключенной настройке мира growth.
+def look(ctx, text):
+    return apply(ctx, req("hero_appearance", text=text))
+
+
+def test_hero_appearance_valid_writes_text(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    decision = look(ctx, "Рыжая борода, шрам через бровь")
+    assert isinstance(decision, Decision)
+    assert decision.status == "accepted"
+    assert ctx.hero.appearance == "Рыжая борода, шрам через бровь"
+
+
+def test_hero_appearance_replaces_previous_text(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    look(ctx, "Рыжая борода")
+    look(ctx, "Седые виски")
+    assert ctx.hero.appearance == "Седые виски"
+
+
+def test_hero_appearance_strips_edges(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    look(ctx, "  Седые виски \n")
+    assert ctx.hero.appearance == "Седые виски"
+
+
+def test_hero_appearance_empty_is_invalid_and_keeps_hero(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    look(ctx, "Рыжая борода")
+    before = dump(ctx)
+    assert isinstance(look(ctx, ""), Invalid)
+    assert dump(ctx) == before
+
+
+def test_hero_appearance_whitespace_is_invalid_and_keeps_hero(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    look(ctx, "Рыжая борода")
+    before = dump(ctx)
+    assert isinstance(look(ctx, "   \n "), Invalid)
+    assert dump(ctx) == before
+
+
+def test_hero_appearance_accepted_when_growth_setting_is_off(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    ctx.bundle.world.settings["growth"] = False
+    assert look(ctx, "Седые виски").status == "accepted"
+    assert ctx.hero.appearance == "Седые виски"

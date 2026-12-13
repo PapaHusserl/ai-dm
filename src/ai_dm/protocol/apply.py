@@ -57,6 +57,7 @@ HANDLERS = {
     "companion_update": hero.companion_update,
     "growth_mark": growth.growth_mark,
     "spell_learned": growth.spell_learned,
+    "hero_appearance": growth.hero_appearance,
     "wash": hero.wash,
     "offer_choices": world.offer_choices,
     "end_scene": world.end_scene,

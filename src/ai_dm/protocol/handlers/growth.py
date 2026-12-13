@@ -40,6 +40,14 @@ def growth_mark(ctx, request):
     return Decision(status="accepted", log=[f"Отыграно: {request.id} — {reason}"])
 
 
+def hero_appearance(ctx, request):
+    text = request.text.strip()
+    if not text:
+        return Invalid(code="empty_text", message="нужен текст внешности")
+    ctx.hero.appearance = text
+    return Decision(status="accepted", log=[f"Внешность: {text}"])
+
+
 def spell_learned(ctx, request):
     if request.spell_id not in ctx.registry.ids("spell"):
         return Invalid(

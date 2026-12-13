@@ -39,6 +39,17 @@ def test_single_class_hero_gets_classes_key(registry):
     assert "spells_prepared" not in data
 
 
+def test_sheet_data_has_appearance_when_set(registry):
+    hero = build_character(fighter_choices("hero"), registry)
+    hero.appearance = "Рыжая борода"
+    assert sheet_data(hero, registry)["appearance"] == "Рыжая борода"
+
+
+def test_sheet_data_has_no_appearance_when_empty(registry):
+    hero = build_character(fighter_choices("hero"), registry)
+    assert "appearance" not in sheet_data(hero, registry)
+
+
 def test_two_classes_with_subclass_and_levels(registry):
     hero = hero_of(registry, [("fighter", 3, "champion"), ("rogue", 2, None)])
     data = sheet_data(hero, registry)

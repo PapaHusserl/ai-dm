@@ -719,6 +719,8 @@ class PromptBuilder:
             }
         if hero.companions:
             data["companion"] = hero.companions[0].model_dump(mode="json")
+        if hero.appearance:
+            data["appearance"] = hero.appearance
         if companion_due(hero, registry):
             data["companion_due"] = True
         summoned = minions.texts(hero, registry, now_s) if now_s is not None else []

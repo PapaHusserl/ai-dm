@@ -105,7 +105,8 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # (замер 30304; 30260 -> 30340).
 # 150.5: вызовы growth_mark и spell_learned всегда в схеме (решение 6 plan-150.md)
 # (замер 30883; 30340 -> 30920).
-STATIC_MAX = 30920
+# 150.6: вызов hero_appearance (решение 6) (замер 31042; 30920 -> 31080).
+STATIC_MAX = 31080
 
 MODES = sorted(MODE_TOOLS)
 

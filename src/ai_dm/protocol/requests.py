@@ -810,6 +810,13 @@ class SpellLearned(Request):
     )
 
 
+class HeroAppearance(Request):
+    """Записать внешность героя целиком (заменяет прежнюю): перемена на повышении уровня."""
+
+    type: Literal["hero_appearance"]
+    text: str = Field(description="Внешность героя коротко, целиком.")
+
+
 class KnowledgeNote(Request):
     """Записать в журнал знаний героя, что он узнал: слова NPC, слух, записка, вывод."""
 
@@ -1370,6 +1377,7 @@ REQUEST_MODELS = {
     "companion_update": CompanionUpdate,
     "growth_mark": GrowthMark,
     "spell_learned": SpellLearned,
+    "hero_appearance": HeroAppearance,
     "reveal_secret": RevealSecret,
     "knowledge_note": KnowledgeNote,
     "scene_mood": SceneMood,
@@ -1428,7 +1436,7 @@ MasterRequest = Annotated[
     | AdvanceTime | Rest
     | WarnDanger
     | SetFlag | NpcCreate | LocationCreate | NpcUpdate | FavorChange | Pray | ChangeDeity
-    | CompanionUpdate | GrowthMark | SpellLearned
+    | CompanionUpdate | GrowthMark | SpellLearned | HeroAppearance
     | RevealSecret | KnowledgeNote | SceneMood | Wash | EventStart | EventEnd
     | OfferChoices | EndScene | EndChapter | AfterlifeAction | UnsupportedAction,
     Field(discriminator="type"),

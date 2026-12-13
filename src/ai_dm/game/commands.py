@@ -235,6 +235,8 @@ def cmd_sheet(app, arg):
     lines += hooks_lines(hero)
     if hero.scars:
         lines.append("Шрамы: " + ", ".join(hero.scars))
+    if hero.appearance:
+        lines.append("Внешность: " + hero.appearance)
     # отношение всех богов пантеона -- приблизительно, без чисел; не тронутый бог -- безразличие
     pantheon = app.bundle.world.pantheon
     gods = sorted(set(pantheon) | set(hero.favor))
