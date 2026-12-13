@@ -93,15 +93,25 @@ def note_for(hero, registry, step, key) -> str | None:
     return other or UNPLAYED
 
 
+def asi_weight(hero, key) -> tuple[int, int]:
+    # вес варианта ASI: броски и отметки, умноженные на прибавку (+2 весит вдвое, пара -- по +1)
+    abilities = asi_abilities(key) or []
+    bonus = 2 if len(abilities) == 1 else 1
+    marked = {m.id for m in hero.growth.marks if m.kind == "ability"}
+    rolls = sum(bonus * ability_rolls(hero, a) for a in abilities)
+    return rolls, sum(bonus for a in abilities if a in marked)
+
+
 def ordered(hero, registry, step, options) -> list:
     def rank(item):
         state = played(hero, step, item[1])
         if state is None:
             return (2, 0, item[0])
         count, _, other = state
+        rolls, marks = asi_weight(hero, item[1]) if step == ASI_STEP else (count, 0)
         if count:
-            return (0, -count, item[0])
-        return (1 if other else 2, 0, item[0])
+            return (0, -rolls, item[0])
+        return (1 if other else 2, -marks, item[0])
 
     return [key for _, key in sorted(enumerate(options), key=rank)]
 

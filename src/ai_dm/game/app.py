@@ -30,7 +30,7 @@ from ai_dm.llm.keys import redact
 from ai_dm.persistence.migrations import MigrationContext, SaveTooNew
 from ai_dm.persistence.store import load_slot, save_auto, save_slot
 from ai_dm.reports.writer import trim_issues, write_report
-from ai_dm.rules import invocations, multiclass
+from ai_dm.rules import growth, invocations, multiclass
 from ai_dm.rules.derived import companion_due
 from ai_dm.rules.knowledge import ensure_journal
 from ai_dm.rules.level_up import (
@@ -226,7 +226,11 @@ class GameApp:
         # окно повышения: выборы начатого уровня, иначе шаг класса (КМ18), иначе способ HP
         hero = hero_of(self.bundle)
         if hero.pending_level is not None:
-            return step_options(hero, self.registry)
+            options = step_options(hero, self.registry)
+            if growth.enabled(self.bundle.world):
+                step = current_step(hero, self.registry)
+                return growth.ordered(hero, self.registry, step, options)
+            return options
         if self.class_step():
             return [class_id for class_id, reason in self.class_choices() if reason is None]
         return list(LEVEL_MENU)
@@ -372,7 +376,16 @@ class GameApp:
         return self.choose_dead(key)
 
     def menu_label(self, key) -> str:
-        # подпись пункта меню выбора уровня: название из контента, навыка или характеристики
+        # подпись пункта меню выбора уровня; при росте по отыгранному -- с пометкой (шаг 150.8)
+        label = self.plain_label(key)
+        hero = hero_of(self.bundle)
+        if hero.pending_level is None or not growth.enabled(self.bundle.world):
+            return label
+        note = growth.note_for(hero, self.registry, current_step(hero, self.registry), key)
+        return f"{label} — {note}" if note else label
+
+    def plain_label(self, key) -> str:
+        # название из контента, навыка или характеристики
         for kind in ("class", "feat", "subclass", "feature", "spell", "weapon", "monster", "item"):
             if self.registry.has(kind, key):
                 return self.registry.get(kind, key).name

@@ -393,13 +393,24 @@ def test_ordered_keeps_original_order_of_unplayed(registry):
     ]
 
 
-def test_ordered_pair_ranks_by_summed_count(registry):
+def test_ordered_asi_weighs_rolls_by_increase(registry):
+    # вес = броски × прибавка: dex+2 = 4×2 = 8, str+con = 2+3 = 5
     from ai_dm.rules.growth import ordered
 
     hero = make_hero()
     hero.growth.rolls = {"check:str": 2, "save:con": 3, "check:dex": 4}
-    options = ["dex+2", "str+con", "wis+2"]
-    assert ordered(hero, registry, "asi_or_feat", options) == ["str+con", "dex+2", "wis+2"]
+    options = ["wis+2", "str+con", "dex+2"]
+    assert ordered(hero, registry, "asi_or_feat", options) == ["dex+2", "str+con", "wis+2"]
+
+
+def test_ordered_pair_of_played_abilities_beats_plus_two_of_less_played(registry):
+    # str+con = 1+5 = 6, str+2 = 1×2 = 2: пара выше
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 1, "save:con": 5}
+    options = ["str+2", "str+con"]
+    assert ordered(hero, registry, "asi_or_feat", options) == ["str+con", "str+2"]
 
 
 def test_ordered_mark_without_rolls_goes_after_played_by_rolls(registry):
