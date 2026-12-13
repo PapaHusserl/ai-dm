@@ -2,7 +2,7 @@
 #   rules.growth.ordered (отыгранное выше), подпись -- «<прежняя подпись> — <пометка>»
 #   (GameApp.menu_label); при выкл. порядок и подписи прежние; шаг класса и меню HP не меняются;
 #   мультикласс -- общий счёт героя.
-from game_kit import ReactiveAdapter, make_app
+from game_kit import ReactiveAdapter, make_app, scripted, state_of
 from protocol_kit import make_bundle
 
 from ai_dm.game.starter import ranger_choices
@@ -265,3 +265,65 @@ def test_multiclass_second_class_sees_same_growth_data_on_cantrip_step(registry,
     assert app.menu_label("sacred_flame") == f"{name}{SEP}узнано: увидено"
     light = registry.get("spell", "light").name
     assert app.menu_label("light") == f"{light}{SEP}нужно обоснование мастера"
+
+
+# 150.10: ход после повышения -- owed/scene уходят в контекст мастера (state.growth) и очищаются
+
+FATAL = [{"error": "fatal", "message": "ключ отозван"}]
+
+
+def turn_state(app, text):
+    # ход игрока; state первого запроса мастера в этом ходу (а не первого хода игры)
+    start = len(app.adapter.requests)
+    app.handle(text)
+    return state_of(app.adapter.requests[start])
+
+
+def test_on_next_turn_gives_master_justify_and_scene_then_clears(registry, tmp_path):
+    app = asi_app(registry, tmp_path, growth=True)
+    choose_asi_and_finish(app, "str+2")
+    owed = list(hero(app).growth.owed)
+    scene = hero(app).growth.scene
+    assert owed and scene
+    growth = turn_state(app, "Иду дальше")["growth"]
+    assert growth["justify"] == owed
+    assert growth["scene"] == scene
+    assert hero(app).growth.owed == []
+    assert hero(app).growth.scene == ""
+
+
+def test_on_second_turn_has_no_justify_or_scene(registry, tmp_path):
+    app = asi_app(registry, tmp_path, growth=True)
+    choose_asi_and_finish(app, "str+2")
+    app.handle("Иду дальше")
+    app.handle("Иду ещё")
+    growth = state_of(app.adapter.requests[-1])["growth"]
+    assert "justify" not in growth
+    assert "scene" not in growth
+
+
+def test_on_played_choice_turn_has_scene_but_no_justify(registry, tmp_path):
+    app = asi_app(registry, tmp_path, growth=True)
+    hero(app).growth.rolls["save:wis"] = 2
+    choose_asi_and_finish(app, "wis+2")
+    growth = turn_state(app, "Иду дальше")["growth"]
+    assert "justify" not in growth
+    assert "Мудрость" in growth["scene"]
+
+
+def test_off_next_turn_has_no_growth_key(registry, tmp_path):
+    app = asi_app(registry, tmp_path)
+    choose_asi_and_finish(app, "str+2")
+    assert "growth" not in turn_state(app, "Иду дальше")
+
+
+def test_on_failed_turn_keeps_owed_and_scene(registry, tmp_path):
+    app = asi_app(registry, tmp_path, growth=True)
+    choose_asi_and_finish(app, "str+2")
+    app.runner.set_adapter(scripted(FATAL))
+    owed = list(hero(app).growth.owed)
+    scene = hero(app).growth.scene
+    reply = app.handle("Иду дальше")
+    assert reply.turn.committed is False
+    assert hero(app).growth.owed == owed
+    assert hero(app).growth.scene == scene

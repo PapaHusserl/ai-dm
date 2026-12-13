@@ -335,6 +335,9 @@ class TurnRunner:
         note_presence(
             hero_of(work), work.world, f"{player_input}\n{narration}", self.cfg.knowledge
         )
+        # шаг 150.10: долг обоснования и сцену мастер получил в этом ходу
+        hero_of(work).growth.owed = []
+        hero_of(work).growth.scene = ""
         result.committed = True
         result.narration = narration
         result.hero_dead = hero_of(work).status == "dead"

@@ -183,7 +183,7 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    в меню>», `scene` — «<Класс>, уровень N. Выбрано: …. Отыграно: <имя> <число>, …. Отметки мастера: ….». Поправлены
    тесты: интеграционные доеба (у следопыта 4 после ASI шаг заклинаний), подмена `commit_level_up` в
    test_game_level_choices (новый параметр). Ворота: rules + game + world_sim 8851 зелёных, ruff чисто, smells 199.
-   Коммит — ждёт «коммить».
+   Коммит 79eff68.
 10. 150.10 Контекст мастера (критерии 4 — правило, 7, 8 — сцена). В `PromptBuilder.state_data`
     (`master/prompt.py:842`) при вкл. режиме — блок `growth`: короткое правило (когда звать `growth_mark`,
     `spell_learned`, `hero_appearance`), узнанные заклинания, а при непустых `owed`/`scene` — задача «обоснуй в
@@ -192,6 +192,10 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
     `src/ai_dm/master/prompt.py`, `src/ai_dm/game/app.py`, `tests/unit/master/test_prompt_growth.py` (новый), тест в
     `tests/unit/game/test_game_level_growth.py` — проверка: `uv run pytest -q tests/unit/master tests/unit/game`
     → все зелёные — после: 150.6, 150.9
+    Сделано 2026-12-13: блок собирает `rules/growth.py:prompt_block` (правило `PROMPT_RULE` с проверкой Сл 20 по
+    решению 5, `learned`, `justify`/`scene` — только непустые); очистка `owed`/`scene` — в `TurnRunner.commit`
+    (`game/turn.py`), только при успешном ходе. Тест доеба брал запрос первого хода — заменён помощником
+    `turn_state`. Ворота: `make test-fast` 29786 зелёных, ruff чисто, smells 199. Коммит — следующий после 79eff68.
 11. 150.11 Закрытие (все критерии, тестовые сценарии плана целиком). Сверка сценариев раздела «Тестовые сценарии» с
     тестами, недостающие — дописать; `make cov` (≥ 94 %), `make smells` (≤ 200, сейчас 199), `make dead`,
     `make mutate FUNCS=… TESTS=…` по изменённым функциям и `make mutate-diff` (гонит основная сессия — handoff);

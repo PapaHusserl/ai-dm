@@ -194,6 +194,33 @@ def close_level(hero, registry, enabled_now: bool) -> None:
     hero.growth.learned = [item for item in hero.growth.learned if item.spell_id not in chosen]
 
 
+PROMPT_RULE = (
+    "Рост по отыгранному. Сюжетный поступок героя без броска, развивший характеристику или навык, "
+    "-- growth_mark. По ходу уровня сам подкидывай герою возможности освоить черту или заклинание "
+    "(учитель, свиток, книга, увиденное у другого): проверка Сл 20, при успехе -- growth_mark с "
+    "roll_ref этой проверки. Герой узнал заклинание в сюжете -- spell_learned. justify -- выборы "
+    "повышения, которые обоснуй в сюжете; scene -- опиши перемену в герое, внешность можно "
+    "дописать hero_appearance."
+)
+
+
+def prompt_block(hero, registry) -> dict:
+    # блок контекста мастера при вкл. росте (шаг 150.10); justify/scene -- только непустые
+    block = {
+        "rule": PROMPT_RULE,
+        "learned": [
+            registry.get("spell", i.spell_id).name if registry.has("spell", i.spell_id)
+            else i.spell_id
+            for i in hero.growth.learned
+        ],
+    }
+    if hero.growth.owed:
+        block["justify"] = list(hero.growth.owed)
+    if hero.growth.scene:
+        block["scene"] = hero.growth.scene
+    return block
+
+
 def note_roll(hero, request) -> None:
     # счёт копится при любом положении настройки мира growth (критерий 3)
     if not isinstance(hero, HeroState):

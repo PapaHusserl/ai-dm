@@ -27,7 +27,7 @@ from ai_dm.master.relevance import (
 )
 from ai_dm.master.season_view import episode_data, season_data, wrap_up_data
 from ai_dm.protocol.schema import tool_set
-from ai_dm.rules import divine, tension, wild_shape
+from ai_dm.rules import divine, growth, tension, wild_shape
 from ai_dm.rules.aims import aims_data
 from ai_dm.rules.attitude import tier_of
 from ai_dm.rules.boons import BOONS
@@ -976,6 +976,8 @@ class PromptBuilder:
         data.update(items_trail_data(world, session, ctx.registry))
         data.update(trade_data(world, scene_npcs, ctx, hero.sheet.level))
         data.update(services_data(world, scene_npcs, ctx.cfg))
+        if growth.enabled(world):
+            data["growth"] = growth.prompt_block(hero, ctx.registry)
         if session.current_scene is not None and session.current_scene.full_text:
             data["full_text"] = True
         return data
