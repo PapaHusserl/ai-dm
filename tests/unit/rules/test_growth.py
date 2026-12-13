@@ -176,3 +176,293 @@ def test_pipeline_roll_does_not_count_hero_attack_without_ability(registry):
     hero = make_hero()
     roll(request(hero, "attack"), Rng(1), registry)
     assert hero.growth.rolls == {}
+
+
+# пометки и порядок вариантов окна повышения (шаг 150.7)
+
+def mark(hero, kind, ident, reason="спас караван"):
+    from ai_dm.state.hero import GrowthMark
+
+    hero.growth.marks.append(GrowthMark(kind=kind, id=ident, reason=reason))
+
+
+def learn(hero, spell_id, source):
+    from ai_dm.state.hero import LearnedSpell
+
+    hero.growth.learned.append(LearnedSpell(spell_id=spell_id, source=source))
+
+
+def test_note_ability_counts_rolls_of_that_ability(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:cha:persuasion": 2, "save:cha": 1, "check:str": 5}
+    assert note_for(hero, registry, "asi_or_feat", "cha+2") == "отыграно: 3 бросков Харизма"
+
+
+def test_note_ability_counts_attack_rolls(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"attack:str": 4}
+    assert note_for(hero, registry, "asi_or_feat", "str+2") == "отыграно: 4 бросков Сила"
+
+
+def test_note_ability_without_rolls_needs_master_justification(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 5}
+    assert note_for(hero, registry, "asi_or_feat", "cha+2") == "нужно обоснование мастера"
+
+
+def test_note_ability_mark_gives_master_reason(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    mark(hero, "ability", "cha", "убедил совет")
+    assert note_for(hero, registry, "asi_or_feat", "cha+2") == "отмечено мастером: убедил совет"
+
+
+def test_note_ability_rolls_win_over_mark(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"save:cha": 2}
+    mark(hero, "ability", "cha", "убедил совет")
+    assert note_for(hero, registry, "asi_or_feat", "cha+2") == "отыграно: 2 бросков Харизма"
+
+
+def test_note_ability_mark_of_other_ability_does_not_count(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    mark(hero, "ability", "str")
+    assert note_for(hero, registry, "asi_or_feat", "cha+2") == "нужно обоснование мастера"
+
+
+def test_note_pair_sums_rolls_of_both_abilities(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 2, "save:con": 3}
+    note = note_for(hero, registry, "asi_or_feat", "str+con")
+    assert note.startswith("отыграно: 5 бросков")
+    assert "Сила" in note
+    assert "Телосложение" in note
+
+
+def test_note_pair_with_one_ability_played_counts_that_one(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 2}
+    assert note_for(hero, registry, "asi_or_feat", "str+con").startswith("отыграно: 2 бросков")
+
+
+def test_note_pair_with_mark_on_one_ability_gives_reason(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    mark(hero, "ability", "con", "выжил в пустыне")
+    note = note_for(hero, registry, "asi_or_feat", "str+con")
+    assert note == "отмечено мастером: выжил в пустыне"
+
+
+def test_note_pair_without_play_needs_master_justification(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    assert note_for(hero, registry, "asi_or_feat", "str+con") == "нужно обоснование мастера"
+
+
+def test_note_feat_without_mark_needs_master_justification(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 9}
+    assert note_for(hero, registry, "asi_or_feat", "tough") == "нужно обоснование мастера"
+
+
+def test_note_feat_mark_gives_master_reason(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    mark(hero, "feat", "tough", "прошёл проверку Сл 20")
+    note = note_for(hero, registry, "asi_or_feat", "tough")
+    assert note == "отмечено мастером: прошёл проверку Сл 20"
+
+
+def test_note_expertise_counts_skill_check_rolls(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str:athletics": 3}
+    assert note_for(hero, registry, "expertise", "athletics") == "отыграно: 3 бросков Атлетика"
+
+
+def test_note_expertise_ignores_other_skill_and_plain_check(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 4, "check:cha:persuasion": 2}
+    assert note_for(hero, registry, "expertise", "athletics") == "нужно обоснование мастера"
+
+
+def test_note_expertise_mark_gives_master_reason(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    mark(hero, "skill", "athletics", "тренировался с гладиаторами")
+    assert note_for(hero, registry, "expertise", "athletics") == (
+        "отмечено мастером: тренировался с гладиаторами"
+    )
+
+
+def test_note_skill_pick_steps_use_skill_rolls(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:wis:survival": 1}
+    expected = "отыграно: 1 бросков Выживание"
+    assert note_for(hero, registry, "primal_skill", "survival") == expected
+    assert note_for(hero, registry, "multiclass_skill", "survival") == expected
+
+
+def test_note_spell_learned_shows_source(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    learn(hero, "fireball", "scroll")
+    assert note_for(hero, registry, "spells", "fireball") == "узнано: свиток"
+
+
+def test_note_spell_sources_in_russian(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    for spell_id, source in (("a", "teacher"), ("b", "book"), ("c", "seen")):
+        learn(hero, spell_id, source)
+    assert note_for(hero, registry, "spells", "a") == "узнано: учитель"
+    assert note_for(hero, registry, "spells", "b") == "узнано: книга"
+    assert note_for(hero, registry, "spells", "c") == "узнано: увидено"
+
+
+def test_note_spell_mark_gives_master_reason(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    mark(hero, "spell", "fireball", "прошёл проверку Сл 20")
+    note = note_for(hero, registry, "spells", "fireball")
+    assert note == "отмечено мастером: прошёл проверку Сл 20"
+
+
+def test_note_spell_unknown_needs_master_justification(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    learn(hero, "shield", "book")
+    assert note_for(hero, registry, "spells", "fireball") == "нужно обоснование мастера"
+
+
+def test_note_for_other_steps_is_none(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    assert note_for(hero, registry, "subclass", "champion") is None
+    assert note_for(hero, registry, "fighting_style", "archery") is None
+
+
+def test_ordered_puts_played_abilities_first_by_descending_count(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:cha:persuasion": 3, "save:cha": 1, "attack:str": 2}
+    options = ["str+2", "dex+2", "cha+2", "con+wis"]
+    assert ordered(hero, registry, "asi_or_feat", options) == ["cha+2", "str+2", "dex+2", "con+wis"]
+
+
+def test_ordered_keeps_original_order_of_unplayed(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"save:con": 1}
+    options = ["str+2", "dex+2", "con+2", "tough", "alert"]
+    assert ordered(hero, registry, "asi_or_feat", options) == [
+        "con+2", "str+2", "dex+2", "tough", "alert",
+    ]
+
+
+def test_ordered_pair_ranks_by_summed_count(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 2, "save:con": 3, "check:dex": 4}
+    options = ["dex+2", "str+con", "wis+2"]
+    assert ordered(hero, registry, "asi_or_feat", options) == ["str+con", "dex+2", "wis+2"]
+
+
+def test_ordered_mark_without_rolls_goes_after_played_by_rolls(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:cha": 1}
+    mark(hero, "ability", "str")
+    options = ["dex+2", "str+2", "cha+2", "wis+2"]
+    assert ordered(hero, registry, "asi_or_feat", options) == ["cha+2", "str+2", "dex+2", "wis+2"]
+
+
+def test_ordered_feat_with_mark_goes_before_unplayed(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    mark(hero, "feat", "tough")
+    options = ["str+2", "alert", "tough"]
+    assert ordered(hero, registry, "asi_or_feat", options) == ["tough", "str+2", "alert"]
+
+
+def test_ordered_skills_by_skill_rolls(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str:athletics": 1, "check:wis:survival": 4}
+    options = ["perception", "athletics", "survival"]
+    assert ordered(hero, registry, "expertise", options) == ["survival", "athletics", "perception"]
+
+
+def test_ordered_learned_spell_goes_first(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    learn(hero, "shield", "book")
+    options = ["fireball", "shield", "magic_missile"]
+    assert ordered(hero, registry, "spells", options) == ["shield", "fireball", "magic_missile"]
+
+
+def test_ordered_does_not_add_learned_spell_outside_options(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    learn(hero, "shield", "book")
+    options = ["fireball", "magic_missile"]
+    assert ordered(hero, registry, "spells", options) == options
+
+
+def test_ordered_keeps_option_set_and_does_not_mutate_input(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:cha": 2}
+    options = ["str+2", "cha+2", "tough"]
+    result = ordered(hero, registry, "asi_or_feat", options)
+    assert sorted(result) == sorted(options)
+    assert options == ["str+2", "cha+2", "tough"]
+
+
+def test_ordered_other_step_keeps_order(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:cha": 2}
+    options = ["champion", "battle_master"]
+    assert ordered(hero, registry, "subclass", options) == options
