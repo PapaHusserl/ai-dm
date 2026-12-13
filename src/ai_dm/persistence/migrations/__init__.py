@@ -26,8 +26,9 @@ from ai_dm.persistence.migrations.m0022_v21_to_v22 import migrate_v21_to_v22
 from ai_dm.persistence.migrations.m0023_v22_to_v23 import migrate_v22_to_v23
 from ai_dm.persistence.migrations.m0024_v23_to_v24 import migrate_v23_to_v24
 from ai_dm.persistence.migrations.m0025_v24_to_v25 import PACT_CLASSES, migrate_v24_to_v25
+from ai_dm.persistence.migrations.m0026_v25_to_v26 import migrate_v25_to_v26
 
-CURRENT_SCHEMA_VERSION = 25
+CURRENT_SCHEMA_VERSION = 26
 
 # {from_version: fn(bundle_dict, context) -> bundle_dict}
 MIGRATIONS = {
@@ -56,6 +57,7 @@ MIGRATIONS = {
     22: migrate_v22_to_v23,
     23: migrate_v23_to_v24,
     24: migrate_v24_to_v25,
+    25: migrate_v25_to_v26,
 }
 
 @dataclass

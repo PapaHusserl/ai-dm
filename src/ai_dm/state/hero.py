@@ -270,6 +270,34 @@ class Journey(BaseModel):
     walked_s: int = 0
 
 
+class GrowthMark(BaseModel):
+    # отметка мастера об отыгранном без броска (шаг 150): характеристика, навык, черта, заклинание
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["ability", "skill", "feat", "spell"]
+    id: str
+    reason: str
+
+
+class LearnedSpell(BaseModel):
+    # заклинание, узнанное героем в сюжете (шаг 150)
+    model_config = ConfigDict(extra="forbid")
+    spell_id: str
+    source: str
+
+
+class GrowthState(BaseModel):
+    # рост по отыгранному за текущий уровень (шаг 150, docs/plan-150.md)
+    model_config = ConfigDict(extra="forbid")
+    # check:<хар>:<навык> / save:<хар> / attack:<хар> -> число бросков
+    rolls: dict[str, int] = Field(default_factory=dict)
+    marks: list[GrowthMark] = Field(default_factory=list)
+    learned: list[LearnedSpell] = Field(default_factory=list)
+    # неотыгранные выборы повышения, ждущие обоснования мастера
+    owed: list[str] = Field(default_factory=list)
+    # сводка для сцены повышения
+    scene: str = ""
+
+
 class HeroState(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
@@ -310,6 +338,9 @@ class HeroState(BaseModel):
     knowledge: list[KnowledgeEntry] = Field(default_factory=list)
     transport: Transport | None = None
     journey: Journey | None = None
+    growth: GrowthState = Field(default_factory=GrowthState)
+    # внешность, дописанная мастером (сцена повышения, шаг 150)
+    appearance: str = ""
 
     @field_validator("favor")
     @classmethod

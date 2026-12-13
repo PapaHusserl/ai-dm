@@ -73,15 +73,20 @@ def test_input_is_not_mutated():
     assert data == before
 
 
-def test_v25_fingerprint_equals_current_model():
+def test_v25_fingerprint_differs_from_v26_only_by_growth():
     import json
     from pathlib import Path
 
-    from ai_dm.state.save import SaveBundle
-
-    path = Path(__file__).resolve().parents[2] / "schema" / "save_v25.schema.json"
-    current = json.loads(json.dumps(SaveBundle.model_json_schema()))
-    assert json.loads(path.read_text(encoding="utf-8")) == current
+    schema_dir = Path(__file__).resolve().parents[2] / "schema"
+    v25, v26 = (
+        json.loads((schema_dir / f"save_v{n}.schema.json").read_text(encoding="utf-8"))
+        for n in (25, 26)
+    )
+    for name in ("GrowthMark", "LearnedSpell", "GrowthState"):
+        del v26["$defs"][name]
+    for name in ("growth", "appearance"):
+        del v26["$defs"]["HeroState"]["properties"][name]
+    assert v25 == v26
 
 
 def test_level_choices_class_id_defaults_to_none():
