@@ -4,6 +4,11 @@ from ai_dm.state.hero import HeroState
 COUNTED_KINDS = ("check", "save", "attack")
 
 
+def enabled(world) -> bool:
+    # ключа нет -- выключено (решение 4 plan-150.md)
+    return world.settings.get("growth", False) is True
+
+
 def roll_key(request) -> str | None:
     if request.kind not in COUNTED_KINDS or not request.ability:
         return None

@@ -117,6 +117,9 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    `src/ai_dm/rules/growth.py`, `tests/unit/game/test_game_growth_switch.py` (новый) — проверка:
    `uv run pytest -q tests/unit/game/test_game_growth_switch.py tests/unit/game/test_game_commands.py` → все зелёные
    — после: 150.2
+   Сделано 2026-12-13: вместо копии `cmd_multiclass` — общий `commands.world_switch(app, arg, module)`, `game/growth.py`
+   берёт `parse` у multiclass (без дублей, smells 199). Ворота: tests/unit/game 3473 зелёных (+ `ALL_COMMANDS`
+   дополнен `growth`), ui-тесты списка команд зелёные, ruff чисто. Коммит — ждёт «коммить».
 5. 150.5 Вызовы мастера «отметить отыгранное» и «герой узнал заклинание» (критерии 4 — вызов, 5). Два запроса по
    образцу `CompanionUpdate` (`protocol/requests.py:773-783`, реестр `:1344`, `protocol/schema.py:25`,
    `protocol/apply.py:56`, обработчик `protocol/handlers/hero.py:203`): `growth_mark` (вид: характеристика / навык /
