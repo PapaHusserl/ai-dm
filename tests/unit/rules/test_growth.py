@@ -477,3 +477,164 @@ def test_ordered_other_step_keeps_order(registry):
     hero.growth.rolls = {"check:cha": 2}
     options = ["champion", "battle_master"]
     assert ordered(hero, registry, "subclass", options) == options
+
+
+# owed_of / scene_of (шаг 150.9)
+#   owed_of(hero, registry) -> list[str]: по черновику hero.pending_level.draft,
+#       строки «<шаг>: <название>» для выборов с пометкой «нужно обоснование мастера»:
+#       asi_or_feat (Мудрость +2 / «Сила +1, Мудрость +1» / название черты),
+#       expertise (название навыка), spells (название заклинания); порядок -- как в черновике;
+#       отыгранные и отмеченные мастером выборы не входят; чужие шаги не входят.
+#   scene_of(hero, registry) -> str: «<Класс>, уровень <N>. Выбрано: <названия через «; »>.
+#       Отыграно: <хар. и навыки с числом бросков, по убыванию>. Отметки мастера: <причины>.»
+#       Блок «Отыграно:» -- только при бросках, «Отметки мастера:» -- только при отметках.
+
+def pending_hero(registry, **draft):
+    from ranger_kit import ranger_at
+
+    from ai_dm.rules.level_up import begin_level_up
+
+    hero = ranger_at(registry, 3)
+    begin_level_up(hero, registry)
+    for name, value in draft.items():
+        setattr(hero.pending_level.draft, name, value)
+    return hero
+
+
+def test_owed_unplayed_asi_is_listed_with_step_and_label(registry):
+    from ai_dm.rules.growth import owed_of
+
+    hero = pending_hero(registry, asi={"wis": 2})
+    assert owed_of(hero, registry) == ["asi_or_feat: Мудрость +2"]
+
+
+def test_owed_unplayed_pair_asi_names_both_abilities(registry):
+    from ai_dm.rules.growth import owed_of
+
+    hero = pending_hero(registry, asi={"str": 1, "wis": 1})
+    assert owed_of(hero, registry) == ["asi_or_feat: Сила +1, Мудрость +1"]
+
+
+def test_owed_played_asi_is_not_listed(registry):
+    from ai_dm.rules.growth import owed_of
+
+    hero = pending_hero(registry, asi={"wis": 2})
+    hero.growth.rolls = {"save:wis": 1}
+    assert owed_of(hero, registry) == []
+
+
+def test_owed_master_marked_asi_is_not_listed(registry):
+    from ai_dm.rules.growth import owed_of
+    from ai_dm.state.hero import GrowthMark
+
+    hero = pending_hero(registry, asi={"wis": 2})
+    hero.growth.marks.append(GrowthMark(kind="ability", id="wis", reason="убедил"))
+    assert owed_of(hero, registry) == []
+
+
+def test_owed_unplayed_feat_is_listed_by_registry_name(registry):
+    from ai_dm.rules.growth import owed_of
+
+    hero = pending_hero(registry, feat="alert")
+    assert owed_of(hero, registry) == [f"asi_or_feat: {registry.get('feat', 'alert').name}"]
+
+
+def test_owed_expertise_lists_only_unplayed_skills(registry):
+    from ai_dm.rules.growth import owed_of
+
+    hero = pending_hero(registry, expertise=["survival", "stealth"])
+    hero.growth.rolls = {"check:wis:survival": 2}
+    assert owed_of(hero, registry) == ["expertise: Скрытность"]
+
+
+def test_owed_spells_list_unplayed_by_name_and_skip_learned(registry):
+    from ai_dm.rules.growth import owed_of
+    from ai_dm.state.hero import LearnedSpell
+
+    hero = pending_hero(registry, spells_add=["cure_wounds", "alarm"])
+    hero.growth.learned.append(LearnedSpell(spell_id="alarm", source="book"))
+    assert owed_of(hero, registry) == [f"spells: {registry.get('spell', 'cure_wounds').name}"]
+
+
+def test_owed_ignores_foreign_steps(registry):
+    from ai_dm.rules.growth import owed_of
+
+    hero = pending_hero(registry, fighting_style="archery", subclass_id="beast_master")
+    assert owed_of(hero, registry) == []
+
+
+def test_owed_empty_draft_is_empty(registry):
+    from ai_dm.rules.growth import owed_of
+
+    assert owed_of(pending_hero(registry), registry) == []
+
+
+def test_owed_does_not_change_the_hero(registry):
+    from ai_dm.rules.growth import owed_of
+
+    hero = pending_hero(registry, asi={"wis": 2})
+    before = hero.model_dump_json()
+    owed_of(hero, registry)
+    assert hero.model_dump_json() == before
+
+
+def test_scene_names_class_and_new_level(registry):
+    from ai_dm.rules.growth import scene_of
+
+    scene = scene_of(pending_hero(registry, asi={"wis": 2}), registry)
+    assert registry.get("class", "ranger").name in scene
+    assert "уровень 4" in scene
+
+
+def test_scene_lists_the_chosen(registry):
+    from ai_dm.rules.growth import scene_of
+
+    scene = scene_of(pending_hero(registry, asi={"wis": 2}), registry)
+    assert "Выбрано:" in scene
+    assert "Мудрость +2" in scene
+
+
+def test_scene_shows_played_abilities_by_descending_rolls(registry):
+    from ai_dm.rules.growth import scene_of
+
+    hero = pending_hero(registry, asi={"wis": 2})
+    hero.growth.rolls = {"save:str": 1, "save:wis": 4}
+    played = scene_of(hero, registry).split("Отыграно:")[1]
+    assert played.index("Мудрость") < played.index("Сила")
+
+
+def test_scene_shows_played_skill(registry):
+    from ai_dm.rules.growth import scene_of
+
+    hero = pending_hero(registry, asi={"wis": 2})
+    hero.growth.rolls = {"check:wis:survival": 3}
+    assert "Выживание" in scene_of(hero, registry).split("Отыграно:")[1]
+
+
+def test_scene_shows_master_marks_with_reason(registry):
+    from ai_dm.rules.growth import scene_of
+    from ai_dm.state.hero import GrowthMark
+
+    hero = pending_hero(registry, asi={"cha": 2})
+    hero.growth.marks.append(GrowthMark(kind="ability", id="cha", reason="уговорил стражу"))
+    scene = scene_of(hero, registry)
+    assert "Отметки мастера:" in scene
+    assert "уговорил стражу" in scene
+
+
+def test_scene_without_play_has_no_played_or_marks_blocks(registry):
+    from ai_dm.rules.growth import scene_of
+
+    scene = scene_of(pending_hero(registry, asi={"wis": 2}), registry)
+    assert "Отыграно:" not in scene
+    assert "Отметки мастера:" not in scene
+
+
+def test_scene_does_not_change_the_hero(registry):
+    from ai_dm.rules.growth import scene_of
+
+    hero = pending_hero(registry, asi={"wis": 2})
+    hero.growth.rolls = {"save:wis": 2}
+    before = hero.model_dump_json()
+    scene_of(hero, registry)
+    assert hero.model_dump_json() == before

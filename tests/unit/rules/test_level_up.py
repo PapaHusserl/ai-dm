@@ -341,6 +341,99 @@ def test_pending_level_survives_json_round_trip(registry):
     assert current_step(again, registry) == current_step(hero, registry)
 
 
+# commit_level_up(hero, registry, growth=False): сброс счёта и данные для мастера (шаг 150.9)
+
+def growth_hero(registry):
+    from ai_dm.state.hero import GrowthMark, LearnedSpell
+
+    hero = started(registry)
+    hero.pending_level.draft.asi = {"wis": 2}
+    hero.growth.rolls = {"save:wis": 3}
+    hero.growth.marks.append(GrowthMark(kind="ability", id="cha", reason="уговорил стражу"))
+    hero.growth.learned.append(LearnedSpell(spell_id="alarm", source="book"))
+    return hero
+
+
+def test_commit_clears_rolls_and_marks_by_default(registry):
+    hero = growth_hero(registry)
+    assert commit_level_up(hero, registry) is None
+    assert hero.growth.rolls == {}
+    assert hero.growth.marks == []
+
+
+def test_commit_clears_rolls_and_marks_with_growth_on(registry):
+    hero = growth_hero(registry)
+    assert commit_level_up(hero, registry, growth=True) is None
+    assert hero.growth.rolls == {}
+    assert hero.growth.marks == []
+
+
+def test_commit_removes_chosen_spell_from_learned_and_keeps_others(registry):
+    from ai_dm.state.hero import LearnedSpell
+
+    hero = growth_hero(registry)
+    hero.growth.learned.append(LearnedSpell(spell_id="cure_wounds", source="scroll"))
+    hero.pending_level.draft.spells_add.append("cure_wounds")
+    assert commit_level_up(hero, registry) is None
+    assert [item.spell_id for item in hero.growth.learned] == ["alarm"]
+
+
+def test_commit_default_leaves_owed_and_scene_empty(registry):
+    hero = growth_hero(registry)
+    commit_level_up(hero, registry)
+    assert hero.growth.owed == []
+    assert hero.growth.scene == ""
+
+
+def test_commit_growth_false_explicit_leaves_owed_and_scene_empty(registry):
+    hero = growth_hero(registry)
+    commit_level_up(hero, registry, growth=False)
+    assert (hero.growth.owed, hero.growth.scene) == ([], "")
+
+
+def test_commit_growth_on_writes_owed_of_unplayed_choice(registry):
+    hero = growth_hero(registry)
+    hero.pending_level.draft.asi = {"str": 2}
+    commit_level_up(hero, registry, growth=True)
+    assert hero.growth.owed == ["asi_or_feat: Сила +2"]
+
+
+def test_commit_growth_on_played_choice_owes_nothing(registry):
+    hero = growth_hero(registry)
+    commit_level_up(hero, registry, growth=True)
+    assert hero.growth.owed == []
+
+
+def test_commit_growth_on_writes_scene_from_rolls_before_reset(registry):
+    hero = growth_hero(registry)
+    commit_level_up(hero, registry, growth=True)
+    scene = hero.growth.scene
+    assert "уровень 4" in scene
+    assert "Мудрость +2" in scene
+    assert "Мудрость" in scene.split("Отыграно:")[1]
+    assert "уговорил стражу" in scene
+
+
+def test_commit_growth_on_replaces_old_owed_and_scene(registry):
+    hero = growth_hero(registry)
+    hero.growth.owed = ["spells: старое"]
+    hero.growth.scene = "старая сцена"
+    commit_level_up(hero, registry, growth=True)
+    assert hero.growth.owed == []
+    assert "старая сцена" not in hero.growth.scene
+
+
+def test_failed_commit_keeps_growth_untouched(registry):
+    hero = growth_hero(registry)
+    hero.pending_level.draft.asi = {"dex": 5}
+    before = snapshot(hero)
+    assert isinstance(commit_level_up(hero, registry, growth=True), ValidationErrors)
+    assert snapshot(hero) == before
+    assert hero.growth.rolls == {"save:wis": 3}
+    assert hero.growth.owed == []
+    assert hero.growth.scene == ""
+
+
 def test_begin_one_level_below_the_top_is_allowed(registry):
     hero = ranger3(registry)
     set_level(hero, top_level(registry) - 1)

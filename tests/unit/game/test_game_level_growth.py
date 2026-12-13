@@ -193,6 +193,66 @@ def test_on_learned_spell_outside_step_options_does_not_appear(registry, tmp_pat
     assert menu(app) == order
 
 
+# 150.9: подтверждение повышения -- GameApp передаёт growth.enabled(world) в commit_level_up
+
+
+def choose_asi_and_finish(app, key):
+    # у следопыта 4 после ASI -- шаг заклинаний: доигрывается узнанным заклинанием,
+    # чтобы долг обоснования был только за ASI
+    app.choose(key)
+    while hero(app).pending_level is not None:
+        first = app.menu_for("level_up")[0]
+        hero(app).growth.learned.append(LearnedSpell(spell_id=first, source="book"))
+        app.choose(first)
+
+
+def test_on_confirm_writes_owed_and_scene_and_clears_rolls_and_marks(registry, tmp_path):
+    app = asi_app(registry, tmp_path, growth=True)
+    hero(app).growth.rolls["save:wis"] = 2
+    hero(app).growth.marks.append(GrowthMark(kind="skill", id="stealth", reason="прокрался"))
+    choose_asi_and_finish(app, "str+2")
+    assert hero(app).pending_level is None
+    assert hero(app).growth.owed == ["asi_or_feat: Сила +2"]
+    assert "уровень 4" in hero(app).growth.scene
+    assert "Сила +2" in hero(app).growth.scene
+    assert "прокрался" in hero(app).growth.scene
+    assert hero(app).growth.rolls == {}
+    assert hero(app).growth.marks == []
+
+
+def test_on_confirm_of_played_choice_owes_nothing(registry, tmp_path):
+    app = asi_app(registry, tmp_path, growth=True)
+    hero(app).growth.rolls["save:wis"] = 2
+    choose_asi_and_finish(app, "wis+2")
+    assert hero(app).growth.owed == []
+    assert "Мудрость" in hero(app).growth.scene
+
+
+def test_off_confirm_clears_rolls_and_marks_but_writes_no_owed_or_scene(registry, tmp_path):
+    app = asi_app(registry, tmp_path)
+    hero(app).growth.rolls["save:wis"] = 2
+    hero(app).growth.marks.append(GrowthMark(kind="skill", id="stealth", reason="прокрался"))
+    choose_asi_and_finish(app, "str+2")
+    assert hero(app).sheet.level == 4
+    assert hero(app).growth.rolls == {}
+    assert hero(app).growth.marks == []
+    assert hero(app).growth.owed == []
+    assert hero(app).growth.scene == ""
+
+
+def test_on_confirm_removes_chosen_spells_from_learned(registry, tmp_path):
+    app = spells_app(registry, tmp_path, growth=True)
+    spell = menu(app)[-1]
+    other = "magic_missile"
+    hero(app).growth.learned.extend(
+        [LearnedSpell(spell_id=spell, source="scroll"), LearnedSpell(spell_id=other, source="book")]
+    )
+    app.choose(spell)
+    while hero(app).pending_level is not None:
+        app.choose(menu(app)[0])
+    assert [item.spell_id for item in hero(app).growth.learned] == [other]
+
+
 def test_multiclass_second_class_sees_same_growth_data_on_cantrip_step(registry, tmp_path):
     app = ranger_app(registry, tmp_path, growth=True, multiclass=True)
     hero(app).growth.learned.append(LearnedSpell(spell_id="sacred_flame", source="seen"))

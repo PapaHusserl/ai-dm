@@ -116,6 +116,84 @@ def ordered(hero, registry, step, options) -> list:
     return [key for _, key in sorted(enumerate(options), key=rank)]
 
 
+def draft_picks(draft) -> list[tuple[str, str]]:
+    # выборы черновика повышения как (шаг, ключ варианта) -- в порядке шагов окна
+    picks = []
+    if draft.asi:
+        names = list(draft.asi)
+        picks.append((ASI_STEP, f"{names[0]}+2" if len(names) == 1 else "+".join(names)))
+    if draft.feat:
+        picks.append((ASI_STEP, draft.feat))
+    picks += [("expertise", key) for key in draft.expertise]
+    for step, keys in draft.feature_choices.items():
+        if step in SKILL_STEPS or step in SPELL_STEPS:
+            picks += [(step, key) for key in keys]
+    picks += [("spells", key) for key in draft.spells_add]
+    return picks
+
+
+def pick_label(registry, step, key) -> str:
+    # подпись выбора как в меню окна повышения
+    abilities = asi_abilities(key) if step == ASI_STEP else None
+    if abilities is not None:
+        if len(abilities) == 1:
+            return f"{ABILITY_NAMES[abilities[0]]} +2"
+        return ", ".join(f"{ABILITY_NAMES[a]} +1" for a in abilities)
+    if step in SKILL_STEPS:
+        return SKILL_NAMES.get(key, key)
+    kind = "feat" if step == ASI_STEP else "spell"
+    return registry.get(kind, key).name if registry.has(kind, key) else key
+
+
+def owed_of(hero, registry) -> list[str]:
+    # неотыгранные выборы черновика: «<шаг>: <подпись>» -- мастер обоснует их в сюжете
+    return [
+        f"{step}: {pick_label(registry, step, key)}"
+        for step, key in draft_picks(hero.pending_level.draft)
+        if note_for(hero, registry, step, key) == UNPLAYED
+    ]
+
+
+def played_summary(hero) -> list[str]:
+    # характеристики и навыки с числом бросков, по убыванию
+    counts = {}
+    for key, number in hero.growth.rolls.items():
+        parts = key.split(":")
+        name = ABILITY_NAMES[parts[1]]
+        counts[name] = counts.get(name, 0) + number
+        if len(parts) == 3:
+            skill = SKILL_NAMES.get(parts[2], parts[2])
+            counts[skill] = counts.get(skill, 0) + number
+    ranked = sorted(counts.items(), key=lambda item: -item[1])
+    return [f"{name} {number}" for name, number in ranked]
+
+
+def scene_of(hero, registry) -> str:
+    # сводка для сцены повышения: класс, уровень, выбранное, отыгранное, отметки мастера
+    pending = hero.pending_level
+    chosen = [pick_label(registry, step, key) for step, key in draft_picks(pending.draft)]
+    parts = [f"{registry.get('class', pending.class_id).name}, уровень {pending.draft.level}."]
+    if chosen:
+        parts.append("Выбрано: " + "; ".join(chosen) + ".")
+    played = played_summary(hero)
+    if played:
+        parts.append("Отыграно: " + ", ".join(played) + ".")
+    if hero.growth.marks:
+        parts.append("Отметки мастера: " + "; ".join(m.reason for m in hero.growth.marks) + ".")
+    return " ".join(parts)
+
+
+def close_level(hero, registry, enabled_now: bool) -> None:
+    # до применения выборов: долг и сцена (при вкл. режиме); счёт уровня -- всегда заново
+    if enabled_now:
+        hero.growth.owed = owed_of(hero, registry)
+        hero.growth.scene = scene_of(hero, registry)
+    chosen = {key for step, key in draft_picks(hero.pending_level.draft) if step in SPELL_STEPS}
+    hero.growth.rolls = {}
+    hero.growth.marks = []
+    hero.growth.learned = [item for item in hero.growth.learned if item.spell_id not in chosen]
+
+
 def note_roll(hero, request) -> None:
     # счёт копится при любом положении настройки мира growth (критерий 3)
     if not isinstance(hero, HeroState):

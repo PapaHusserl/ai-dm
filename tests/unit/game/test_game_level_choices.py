@@ -303,11 +303,11 @@ def refuse_once(monkeypatch):
     real = app_module.commit_level_up
     calls = []
 
-    def fake(hero, registry):
+    def fake(hero, registry, growth=False):
         calls.append(hero.pending_level.draft)
         if len(calls) == 1:
             return ValidationErrors(["bad"], ["Выбор не подошёл."])
-        return real(hero, registry)
+        return real(hero, registry, growth)
 
     monkeypatch.setattr(app_module, "commit_level_up", fake)
 

@@ -1,4 +1,5 @@
 from ai_dm.rules.builder import ValidationErrors
+from ai_dm.rules.growth import close_level
 from ai_dm.rules.multiclass import closed_reason
 from ai_dm.rules.progression import (
     apply_level,
@@ -49,8 +50,9 @@ def step_options(hero, registry) -> list[str]:
     return choice_options(preview, registry, next_choice(preview, registry, draft), draft)
 
 
-def commit_level_up(hero, registry) -> ValidationErrors | None:
-    # применяет уровень, HP и выборы; при ошибке герой не тронут
+def commit_level_up(hero, registry, growth=False) -> ValidationErrors | None:
+    # применяет уровень, HP и выборы; при ошибке герой не тронут; growth -- рост по отыгранному
+    # включён в мире (шаг 150.9): записать долг обоснования и сцену
     draft = hero.pending_level.draft
     preview = preview_hero(hero, registry)
     errors = choice_errors(preview, registry, draft)
@@ -61,6 +63,7 @@ def commit_level_up(hero, registry) -> ValidationErrors | None:
         messages.append(text)
     if codes:
         return ValidationErrors(codes, messages)
+    close_level(hero, registry, growth)
     apply_level(hero, registry, hero.pending_level.hp_gain, hero.pending_level.class_id)
     apply_level_choices(hero, registry, draft)
     hero.pending_level = None

@@ -169,7 +169,7 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    `ui/screen.py`). Находка тестов: без веса пара «Сила +1, Мудрость +1» вставала вровень с «Мудрость +2» —
    решено без вопроса: порядок ASI по весу «броски × прибавка» (+2 вдвое, пара по +1), отметки так же
    (`growth.asi_weight`); тексты пометок прежние. Ворота: game + rules + ui_screen 8517 зелёных, ruff чисто,
-   smells 199. Коммит — ждёт «коммить».
+   smells 199. Коммит 6776c0b.
 9. 150.9 Подтверждение повышения (критерии 3 — сброс, 7 и 8 — данные). `commit_level_up`
    (`rules/level_up.py:52-67`) получает параметр `growth=False`; до применения выборов считает по черновику
    неотыгранные выборы и сводку (`growth.owed_of`, `growth.scene_of` в `rules/growth.py`); после применения — всегда
@@ -179,6 +179,11 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    `src/ai_dm/rules/level_up.py`, `rules/growth.py`, `game/app.py`, `tests/unit/rules/test_level_up.py`,
    `tests/unit/game/test_game_level_growth.py` — проверка:
    `uv run pytest -q tests/unit/rules tests/unit/game tests/unit/world_sim` → все зелёные — после: 150.8
+   Сделано 2026-12-13: `growth.close_level` в `commit_level_up` до применения выборов; `owed` — «<шаг>: <подпись как
+   в меню>», `scene` — «<Класс>, уровень N. Выбрано: …. Отыграно: <имя> <число>, …. Отметки мастера: ….». Поправлены
+   тесты: интеграционные доеба (у следопыта 4 после ASI шаг заклинаний), подмена `commit_level_up` в
+   test_game_level_choices (новый параметр). Ворота: rules + game + world_sim 8851 зелёных, ruff чисто, smells 199.
+   Коммит — ждёт «коммить».
 10. 150.10 Контекст мастера (критерии 4 — правило, 7, 8 — сцена). В `PromptBuilder.state_data`
     (`master/prompt.py:842`) при вкл. режиме — блок `growth`: короткое правило (когда звать `growth_mark`,
     `spell_learned`, `hero_appearance`), узнанные заклинания, а при непустых `owed`/`scene` — задача «обоснуй в

@@ -439,7 +439,7 @@ class GameApp:
             begin_level_up(hero, self.registry, **options)
         step = current_step(hero, self.registry)
         if step is None:
-            commit_level_up(hero, self.registry)
+            commit_level_up(hero, self.registry, growth.enabled(self.bundle.world))
             return self.finish_level_up(hero)
         level = hero.sheet.level + 1
         return self.reply([f"Опыта хватает на уровень {level}: выберите {self.step_title(step)}."])
@@ -485,7 +485,7 @@ class GameApp:
         step = current_step(hero, self.registry)
         if step is not None:
             return self.reply([f"Выберите: {self.step_title(step)}."])
-        refused = commit_level_up(hero, self.registry)
+        refused = commit_level_up(hero, self.registry, growth.enabled(self.bundle.world))
         if refused is not None:
             # выборы не применились: начинаем заново с первого шага, pending остаётся
             reset_draft(hero)
