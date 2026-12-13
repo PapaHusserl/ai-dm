@@ -96,7 +96,7 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    `uv run pytest -q tests/unit/rules tests/unit/protocol/test_apply_checks.py` → все зелёные — после: 150.1
    Сделано 2026-12-13: ключ проверки без навыка — `check:<хар>`; `note_roll` после `roll_d20`. Два старых теста
    «бросок не меняет героя» (`test_apply_checks`, `test_apply_haggle`) — теперь «меняет только счёт». Ворота:
-   `make test-fast` 29598 зелёных + 1 поправленный, ruff чисто. Коммит — ждёт «коммить».
+   `make test-fast` 29598 зелёных + 1 поправленный, ruff чисто. Коммит f91be4e.
 3. 150.3 Счёт атак (критерий 3 — атаки). `roll_attack` (`combat/actions/attack.py:347`) получает характеристику
    атаки и кладёт её в `RollRequest.ability` (сейчас не заполняется — `attack.py:360-365`); `note_roll` считает
    `kind="attack"`. Вызовы `roll_attack`: `attack.py:654` (оружие — `rules/derived.py:424 weapon_ability`),
@@ -105,6 +105,10 @@ BACKLOG 150. Режим lite: план — эта сессия (family.md).
    `combat/disarm.py`, `combat/summons.py`, `rules/growth.py`, `tests/unit/rules/test_growth.py`, тест в
    `tests/unit/combat/` — проверка: `uv run pytest -q tests/unit/combat tests/unit/rules/test_growth.py` → все зелёные
    — после: 150.2
+   Сделано 2026-12-13: `attack.py:hero_attack_ability` (своя у атаки → по оружию → безоружный Сила), её же берёт
+   `strength_mark`; `disarm`/`summons` без характеристики — не считаются. Два теста доебы ошибочны (вторая атака за
+   ход, помеха у лука) — один снят, второй поправлен. Ворота: `make test-fast` 29612 зелёных, ruff чисто.
+   Коммит — ждёт «коммить».
 4. 150.4 Команда `/growth on|off` (критерии 1, 2 — выключатель). Точная копия образца: `game/multiclass.py`
    (`show_line`, `parse`, `apply` с `add_entry`), `game/commands.py:61` (строка `/help`), `:274` (`cmd_multiclass`),
    `:384` (реестр команд); автосейв — как в `cmd_multiclass`. `enabled(world)` — в `rules/growth.py`, умолчание

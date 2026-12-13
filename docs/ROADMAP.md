@@ -329,7 +329,7 @@ docs/plan-ferry-npcs.md «Для Р3», docs/plan-dogovor.md). Часы угро
 - 150 Предложения при повышении уровня по отыгранному ▶ (BACKLOG 150) — режим lite, 11 простых шагов; сейв v26; `apply_level_choices` не трогаем (230 остаётся) — docs/plan-150.md
   - 150.1 Сейв v26: `HeroState.growth`, `HeroState.appearance`, пустая миграция m0026 ✅
   - 150.2 Счёт проверок и спасбросков героя — `rules/growth.py`, `roll_pipeline.roll` ✅
-  - 150.3 Счёт атак по характеристике атаки — `RollRequest.ability` в `roll_attack`
+  - 150.3 Счёт атак по характеристике атаки — `RollRequest.ability` в `roll_attack` ✅
   - 150.4 Команда `/growth on|off` — настройка мира `settings["growth"]`, по умолчанию выкл.
   - 150.5 Вызовы мастера «отметить отыгранное» и «герой узнал заклинание»
   - 150.6 Вызов мастера «внешность героя» — запись в лист, строка в `/sheet`

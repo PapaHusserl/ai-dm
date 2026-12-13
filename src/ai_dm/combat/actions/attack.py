@@ -205,16 +205,22 @@ def action_infos(actions, all_lost, lost) -> list[AttackInfo]:
     return result
 
 
+def hero_attack_ability(engine, ref, info) -> str | None:
+    # характеристика атаки героя: своя у атаки, иначе по оружию; безоружный и подручное -- Сила
+    if ref not in engine.heroes:
+        return None
+    if info.ability is not None:
+        return info.ability
+    if info.weapon_id is None:
+        return "str"
+    return weapon_ability(engine.heroes[ref], engine.registry.get("weapon", info.weapon_id))
+
+
 def strength_mark(engine, ref, info) -> None:
     # атака Силой: оружие по своей характеристике, безоружный и подручное -- всегда; в ярости
     # к урону такой атаки -- бонус ярости
     hero = engine.heroes[ref]
-    if info.ability is not None:
-        info.strength = info.ability == "str"
-    else:
-        info.strength = info.weapon_id is None or weapon_ability(
-            hero, engine.registry.get("weapon", info.weapon_id)
-        ) == "str"
+    info.strength = hero_attack_ability(engine, ref, info) == "str"
     if info.strength and barbarian.raging(engine, ref):
         bonus = rage_damage_bonus(hero)
         info.damage_bonus += bonus
@@ -346,7 +352,7 @@ def spell_disadvantage(engine, ref, target_ref) -> list[str]:
 
 def roll_attack(
     engine, ref, target_ref, bonus, base_adv, label="", parts=None, dc=None, dc_note="",
-    base_note="", strength=False
+    base_note="", strength=False, ability=None
 ):
     if dc is None:
         dc = engine.armor_class(target_ref)
@@ -362,6 +368,7 @@ def roll_attack(
         target_id=target_ref, tags=tags, base_adv=base_adv,
         bonus=bonus, dc=dc, now_s=engine.world.clock.now_s,
         label=label, bonus_parts=parts or [], dc_note=dc_note, base_adv_label=base_note,
+        ability=ability,
     )
     result = roll(request, engine.rng, engine.registry, modifiers=engine.modifiers)
     engine.log(f"{engine.name(ref)} -> {engine.name(target_ref)}: {result.log.text}")
@@ -654,6 +661,7 @@ def attack(
     result = roll_attack(
         engine, ref, target_ref, info.bonus, base_adv, info.name, info.bonus_parts, ac,
         ", ".join(notes), base_label(engine, ref, target_ref, info), strength=info.strength,
+        ability=hero_attack_ability(engine, ref, info),
     )
     barbarian.keep(engine, ref)
     if mirror.deflect(engine, target_ref, result):

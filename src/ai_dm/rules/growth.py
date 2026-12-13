@@ -1,7 +1,7 @@
 # Рост по отыгранному (шаг 150, docs/plan-150.md): счёт бросков героя за уровень.
 from ai_dm.state.hero import HeroState
 
-COUNTED_KINDS = ("check", "save")
+COUNTED_KINDS = ("check", "save", "attack")
 
 
 def roll_key(request) -> str | None:

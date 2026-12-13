@@ -118,6 +118,13 @@ def test_fire_bolt_with_enemy_in_own_zone_has_disadvantage(registry, cfg):
     assert hp(engine, "goblin_2") == 10
 
 
+def test_fire_bolt_counts_the_spellcasting_ability(registry, cfg):
+    # счёт атак для роста (шаг 150.3): волшебник бросает на Интеллекте
+    engine = caster_engine(registry, cfg, ScriptedRng(d20=[10], d10=[7]))
+    engine.perform("wiz", "cast:fire_bolt:0:goblin_1")
+    assert engine.heroes["wiz"].growth.rolls == {"attack:int": 1}
+
+
 def test_fire_bolt_spends_the_action(registry, cfg):
     engine = caster_engine(registry, cfg, ScriptedRng(d20=[1]))
     engine.perform("wiz", "cast:fire_bolt:0:goblin_1")

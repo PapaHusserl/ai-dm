@@ -9,7 +9,12 @@ from ai_dm.combat.actions.attack import (
 )
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.creatures import end_concentration
-from ai_dm.rules.derived import hero_feature_ids, spell_attack_bonus, spell_attack_parts
+from ai_dm.rules.derived import (
+    hero_feature_ids,
+    spell_attack_bonus,
+    spell_attack_parts,
+    spellcasting_ability,
+)
 from ai_dm.rules.spellcasting import effect_of, spell_seconds, upcast_dice, upcast_steps
 from ai_dm.state.creature import Concentration, Expiry
 
@@ -110,6 +115,7 @@ def roll_spell_attack(engine, ref, spell, target_ref):
     result = roll_attack(
         engine, ref, target_ref, spell_attack_bonus(hero, engine.registry, spell.id), base_adv,
         spell.name, spell_attack_parts(hero, engine.registry, spell.id), base_note=base_note,
+        ability=spellcasting_ability(hero, engine.registry, spell.id),
     )
     if result.outcome == "miss" and metamagic.active(engine, ref) == "seeking_spell":
         # Ищущее заклинание: промах -- бросок атаки заново, берётся новый
@@ -117,6 +123,7 @@ def roll_spell_attack(engine, ref, spell, target_ref):
         result = roll_attack(
             engine, ref, target_ref, spell_attack_bonus(hero, engine.registry, spell.id), base_adv,
             spell.name, spell_attack_parts(hero, engine.registry, spell.id), base_note=base_note,
+        ability=spellcasting_ability(hero, engine.registry, spell.id),
         )
     return result
 

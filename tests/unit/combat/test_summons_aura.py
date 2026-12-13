@@ -161,6 +161,13 @@ def test_weapon_strike_label_names_the_summon_and_the_target(registry, cfg):
     assert option.label == f"Духовное оружие: удар → {engine.name('goblin_1')}"
 
 
+def test_weapon_strike_of_the_summon_is_not_counted_for_growth(registry, cfg):
+    # шаг 150.3: удар призванного оружия -- не атака героя, счёт не растёт
+    engine = cast_weapon(registry, cfg, rng=ScriptedRng(d20=[5]))
+    engine.perform("cler", f"summon_attack:{WEAPON}:goblin_1")
+    assert engine.heroes["cler"].growth.rolls == {}
+
+
 def test_weapon_strike_costs_the_bonus_action(registry, cfg):
     engine = cast_weapon(registry, cfg)
     option = [o for o in engine.available_actions("cler") if o.kind == "summon_attack"][0]

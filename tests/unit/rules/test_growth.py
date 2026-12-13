@@ -2,7 +2,8 @@
 #   note_roll(hero, request) -> None
 #       прибавляет 1 в hero.growth.rolls по ключу: kind="check" с навыком -> "check:<хар>:<навык>",
 #       без навыка -> "check:<хар>"; kind="save" -> "save:<хар>";
-#       прочие kind (attack, damage) пока не считаются; actor не HeroState (монстр) -- не считается.
+#       kind="attack" с ability (шаг 150.3) -> "attack:<хар>", без ability не считается;
+#       damage не считается; actor не HeroState (монстр) -- не считается.
 #   roll_pipeline.roll вызывает note_roll для героя-актора; от настроек мира счёт не зависит.
 from ai_dm.core.rng import Rng
 from ai_dm.rules.roll_pipeline import RollRequest, roll
@@ -79,12 +80,46 @@ def test_save_counts_by_ability():
     assert hero.growth.rolls == {"save:con": 1}
 
 
-def test_attack_is_not_counted_yet():
+def test_attack_with_ability_counts_by_ability():
     from ai_dm.rules.growth import note_roll
 
     hero = make_hero()
     note_roll(hero, request(hero, "attack", "str"))
+    assert hero.growth.rolls == {"attack:str": 1}
+
+
+def test_attack_accumulates_per_ability():
+    from ai_dm.rules.growth import note_roll
+
+    hero = make_hero()
+    note_roll(hero, request(hero, "attack", "str"))
+    note_roll(hero, request(hero, "attack", "str"))
+    note_roll(hero, request(hero, "attack", "dex"))
+    assert hero.growth.rolls == {"attack:str": 2, "attack:dex": 1}
+
+
+def test_attack_ignores_skill_in_key():
+    from ai_dm.rules.growth import note_roll
+
+    hero = make_hero()
+    note_roll(hero, request(hero, "attack", "int", "arcana"))
+    assert hero.growth.rolls == {"attack:int": 1}
+
+
+def test_attack_without_ability_is_not_counted():
+    from ai_dm.rules.growth import note_roll
+
+    hero = make_hero()
+    note_roll(hero, request(hero, "attack"))
     assert hero.growth.rolls == {}
+
+
+def test_monster_attack_is_ignored_without_error():
+    from ai_dm.rules.growth import note_roll
+
+    monster = CreatureState(hp_current=5, hp_max=5)
+    note_roll(monster, request(monster, "attack", "str"))
+    assert not hasattr(monster, "growth")
 
 
 def test_damage_is_not_counted():
@@ -131,7 +166,13 @@ def test_pipeline_roll_for_monster_works_and_counts_nothing(registry):
     assert not hasattr(monster, "growth")
 
 
-def test_pipeline_roll_does_not_count_hero_attack(registry):
+def test_pipeline_roll_counts_hero_attack_with_ability(registry):
     hero = make_hero()
     roll(request(hero, "attack", "str"), Rng(1), registry)
+    assert hero.growth.rolls == {"attack:str": 1}
+
+
+def test_pipeline_roll_does_not_count_hero_attack_without_ability(registry):
+    hero = make_hero()
+    roll(request(hero, "attack"), Rng(1), registry)
     assert hero.growth.rolls == {}

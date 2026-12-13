@@ -523,3 +523,54 @@ def test_savage_attacker_and_great_weapon_fighting_work_together(registry, cfg):
     # первый бросок 1→3, 1→3 = 6; второй 5, 1→3 = 8; берётся лучший: 8 + 3 = 11
     assert hp(engine, "goblin_1") == 100 - 11
     assert rng.left("d6") == 0
+
+
+# счёт атак для роста (шаг 150.3): attack:<характеристика оружия>
+
+def growth_rolls(engine, ref="hero"):
+    return engine.heroes[ref].growth.rolls
+
+
+def test_melee_attack_counts_strength(registry, cfg):
+    engine = duel(registry, cfg, ScriptedRng(d20=[10], d8=[5]))
+    engine.perform("hero", "attack:longsword:goblin_1")
+    assert growth_rolls(engine) == {"attack:str": 1}
+
+
+def test_missed_attack_is_counted_too(registry, cfg):
+    engine = duel(registry, cfg, ScriptedRng(d20=[2]))
+    engine.perform("hero", "attack:longsword:goblin_1")
+    assert growth_rolls(engine) == {"attack:str": 1}
+
+
+def test_ranged_attack_counts_dexterity(registry, cfg):
+    # гоблин рядом -- помеха, два к20
+    hero = make_fighter(registry)
+    give_weapon(hero, registry, "shortbow")
+    engine = duel(registry, cfg, ScriptedRng(d20=[10, 10], d6=[3]), hero=hero)
+    engine.perform("hero", "attack:shortbow:goblin_1")
+    assert growth_rolls(engine) == {"attack:dex": 1}
+
+
+def test_finesse_weapon_counts_dexterity_when_dex_is_higher(registry, cfg):
+    hero = make_fighter(registry)
+    hero.sheet.abilities["dex"] = 20
+    give_weapon(hero, registry, "rapier")
+    engine = duel(registry, cfg, ScriptedRng(d20=[10], d8=[4]), hero=hero)
+    engine.perform("hero", "attack:rapier:goblin_1")
+    assert growth_rolls(engine) == {"attack:dex": 1}
+
+
+def test_finesse_weapon_counts_strength_when_strength_is_higher(registry, cfg):
+    hero = make_fighter(registry)
+    hero.sheet.abilities["dex"] = 8
+    give_weapon(hero, registry, "rapier")
+    engine = duel(registry, cfg, ScriptedRng(d20=[10], d8=[4]), hero=hero)
+    engine.perform("hero", "attack:rapier:goblin_1")
+    assert growth_rolls(engine) == {"attack:str": 1}
+
+
+def test_monster_attack_does_not_count_for_the_hero_target(registry, cfg):
+    engine = duel(registry, cfg, ScriptedRng(d20=[15], d6=[3]))
+    engine.perform("goblin_1", "attack:скимитар:hero")
+    assert growth_rolls(engine) == {}
