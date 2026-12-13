@@ -63,7 +63,7 @@ def build(registry, class_id, **changes):
 
 
 def up(hero, registry, **choices):
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     result = apply_level_choices(hero, registry, LevelChoices(level=hero.sheet.level, **choices))
     assert result is None, result.messages
     return hero
@@ -263,7 +263,7 @@ def test_magical_cunning_once_per_long_rest(registry):
 
 def test_paladin_style_on_level_2(registry):
     hero = build(registry, "paladin")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert "fighting_style" in required_choices(hero, registry, 2)
 
 
@@ -277,7 +277,7 @@ def test_level_up_style_menu_filters_by_class(registry):
     from ai_dm.rules.progression import choice_errors, choice_options
 
     hero = build(registry, "paladin")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     options = choice_options(hero, registry, "fighting_style")
     assert "blessed_warrior" in options and "druidic_warrior" not in options
     errors = choice_errors(hero, registry, LevelChoices(level=2, fighting_style="druidic_warrior"))
@@ -382,20 +382,20 @@ def test_warlock_invocation_is_a_hero_feature(registry):
 
 def test_level_2_gives_two_more_invocations(registry):
     hero = build(registry, "warlock")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert list_count(hero, registry, "eldritch_invocations") == 2
     assert next_choice(hero, registry, LevelChoices(level=2)) == "eldritch_invocations"
 
 
 def test_level_3_and_4_give_no_invocation(registry):
     hero = warlock_at(registry, 2)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert list_count(hero, registry, "eldritch_invocations") == 0
 
 
 def test_level_2_options_respect_prerequisites(registry):
     hero = build(registry, "warlock")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     options = list_options(hero, registry, "eldritch_invocations")
     assert "armor_of_shadows" not in options
     assert {"devils_sight", "fiendish_vigor", "mask_of_many_faces"} <= set(options)
@@ -406,7 +406,7 @@ def test_level_2_options_respect_prerequisites(registry):
 
 def test_level_5_blade_options(registry):
     hero = warlock_at(registry, 4)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     options = list_options(hero, registry, "eldritch_invocations")
     assert {"thirsting_blade", "eldritch_smite", "gift_of_the_depths"} <= set(options)
     assert "investment_of_the_chain_master" not in options
@@ -414,7 +414,7 @@ def test_level_5_blade_options(registry):
 
 def test_requires_met_by_pick_in_same_choices(registry):
     hero = build(registry, "warlock")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     hero.sheet.primary.level = 5
     choices = LevelChoices(level=5, feature_choices={
         "eldritch_invocations": ["pact_of_the_chain", "investment_of_the_chain_master"],
@@ -424,7 +424,7 @@ def test_requires_met_by_pick_in_same_choices(registry):
 
 def test_unmet_requirement_is_error(registry):
     hero = warlock_at(registry, 4)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(level=5, feature_choices={
         "eldritch_invocations": ["investment_of_the_chain_master", "gift_of_the_depths"],
     })
@@ -434,7 +434,7 @@ def test_unmet_requirement_is_error(registry):
 
 def test_known_invocation_cannot_repeat(registry):
     hero = warlock_at(registry, 4)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(level=5, feature_choices={
         "eldritch_invocations": ["devils_sight", "gift_of_the_depths"],
     })
@@ -595,7 +595,7 @@ def test_paladin_auto_level_to_5(registry):
 
 def test_paladin_level_3_requires_subclass(registry):
     hero = build_hero("paladin", 2, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert "subclass" in required_choices(hero, registry, 3)
 
 

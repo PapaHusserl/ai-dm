@@ -17,7 +17,7 @@ def ranger_at(registry, level):
     # с 3 уровня (иначе required_choices добирает её, решение 26 К2)
     hero = make_ranger(registry)
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
         if hero.sheet.level == 3:
             hero.sheet.skill_expertise = ["stealth"]
     return hero

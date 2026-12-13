@@ -27,7 +27,7 @@ def ranger(registry, level=2):
 def cleric(registry, level=3):
     hero = make_class_hero("cleric", ABILITIES)
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     return hero
 
 

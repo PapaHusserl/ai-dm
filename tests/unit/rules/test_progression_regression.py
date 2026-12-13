@@ -18,7 +18,7 @@ def test_fighter_and_rogue_hp_gain_is_unchanged(registry, class_id, gain):
     # ТЕЛ 15 (+2): среднее кости (d10 -> 6, d8 -> 5) + 2
     hero = make_class_hero(class_id, SCORES)
     for _ in range(4):
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     assert hero.creature.hp_max == 10 + 4 * gain
 
 
@@ -27,7 +27,7 @@ def test_fighter_and_rogue_level_up_keeps_second_wind_and_adds_no_ranger_pools(r
     hero = make_class_hero(class_id, SCORES)
     sync_resources(hero, registry)
     for _ in range(4):
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     assert "favored_enemy" not in hero.creature.resources
     assert not [k for k in hero.creature.resources if k.startswith("spell_slot:")]
     assert pool(hero, {"fighter": "hit_dice:d10", "rogue": "hit_dice:d8"}[class_id]).max == 5
@@ -38,7 +38,7 @@ def test_fighter_second_wind_is_three_at_level_5(registry):
     hero = make_class_hero("fighter", SCORES)
     sync_resources(hero, registry)
     for _ in range(4):
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     assert pool(hero, "second_wind").max == 3
 
 

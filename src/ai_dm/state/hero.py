@@ -76,15 +76,16 @@ class CharacterSheet(BaseModel):
 
     @property
     def primary(self) -> ClassLevel:
+        # стартовый класс -- первая запись classes
         return self.classes[0]
 
     @property
     def class_id(self) -> str:
-        return self.classes[0].class_id
+        return self.primary.class_id
 
     @property
     def subclass_id(self) -> str | None:
-        return self.classes[0].subclass_id
+        return self.primary.subclass_id
 
     @property
     def level(self) -> int:
@@ -94,7 +95,7 @@ class CharacterSheet(BaseModel):
     def leveled(self) -> ClassLevel:
         # запись класса последнего уровня -- поднимаемого (К-мульти, КМ4)
         class_id = self.level_history[-1] if self.level_history else self.class_id
-        return next((c for c in self.classes if c.class_id == class_id), self.classes[0])
+        return next((c for c in self.classes if c.class_id == class_id), self.primary)
 
     def class_level(self, class_id: str) -> int:
         for entry in self.classes:

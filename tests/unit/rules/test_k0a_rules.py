@@ -133,7 +133,7 @@ def test_apply_level_syncs_hit_dice_pool(registry):
 
 def test_level_up_equals_hp_gain_plus_apply_level(registry):
     first, second = fighter(), fighter()
-    level_up(first, registry, hp_method="average")
+    level_up(first, registry)
     apply_level(second, registry, hp_gain(second, registry, "average", None))
     assert first.model_dump() == second.model_dump()
 

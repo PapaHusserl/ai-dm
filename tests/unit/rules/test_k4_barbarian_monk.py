@@ -30,6 +30,7 @@ from ai_dm.rules.derived import (  # noqa: E402
 from ai_dm.rules.progression import (  # noqa: E402
     choice_options,
     level_up,
+    missing_choices,
     primal_errors,
     required_choices,
 )
@@ -239,6 +240,14 @@ def test_barbarian_level_3_requires_subclass_berserker(registry):
     assert choice_options(hero, registry, "subclass") == ["berserker"]
 
 
+def test_missing_choices_names_primal_skill_until_chosen(registry):
+    hero = hero_at(registry, "barbarian", 3, apply_last=False)
+    word = "не выбран навык Первобытного знания"
+    assert word in missing_choices(hero, registry, LevelChoices(level=3))
+    chosen = LevelChoices(level=3, feature_choices={"primal_skill": ["nature"]})
+    assert word not in missing_choices(hero, registry, chosen)
+
+
 def test_monk_level_3_requires_subclass_open_hand(registry):
     hero = hero_at(registry, "monk", 3, apply_last=False)
     assert required_choices(hero, registry, 3) == {"subclass"}
@@ -268,7 +277,7 @@ def test_level_5_hero_has_subclass_and_extra_attack(registry):
 def test_barbarian_hp_grows_by_7_per_level(registry):
     hero = barbarian(registry)
     before = hero.creature.hp_max
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert hero.creature.hp_max - before == 7 + 2
 
 

@@ -85,12 +85,6 @@ def test_begin_level_up_refuses_closed_class(hero, registry):
     assert hero.pending_level is None
 
 
-def test_begin_level_up_refuses_new_class_when_off(hero, registry):
-    with pytest.raises(ValueError, match=OFF_REASON):
-        begin_level_up(hero, registry, class_id="rogue", multiclass=False)
-    assert begin_level_up(hero, registry, multiclass=False).class_id == "fighter"
-
-
 def test_begin_level_up_opens_new_class(hero, registry):
     assert begin_level_up(hero, registry, class_id="rogue").class_id == "rogue"
 

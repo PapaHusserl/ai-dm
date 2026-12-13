@@ -45,7 +45,7 @@ def wizard(registry, level=1):
     # волшебник с полной книгой 1 ур. (6 заклинаний + 3 заговора), подготовлено 4
     hero = build_character(wizard_choices(spells=CANTRIPS + BOOK, prepared=PREPARED), registry)
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     return hero
 
 
@@ -61,7 +61,7 @@ def grow(registry, level):
     # волшебник на уровне level: выборы всех прошлых уровней применены, текущий -- нет
     hero = wizard(registry, 1)
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
         if hero.sheet.level < level:
             apply_level_choices(hero, registry, fill(hero, registry, hero.sheet.level))
     return hero

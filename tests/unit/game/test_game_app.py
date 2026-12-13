@@ -96,7 +96,7 @@ def test_level_up_average_applies_progression(registry, tmp_path):
     app = make_app(registry, tmp_path, ReactiveAdapter(), bundle=bundle)
     app.handle("Осматриваюсь")
     expected = copy.deepcopy(app.bundle.heroes[0])
-    level_up(expected, registry, hp_method="average")
+    level_up(expected, registry)
     reply = app.choose("average")
     assert app.bundle.heroes[0].sheet.level == 2
     assert app.bundle.heroes[0].model_dump_json() == expected.model_dump_json()
@@ -110,7 +110,7 @@ def test_level_up_roll_uses_and_syncs_rng(registry, tmp_path):
     app.handle("Осматриваюсь")
     expected = copy.deepcopy(app.bundle.heroes[0])
     rng = Rng.from_state(app.bundle.world.rng)
-    level_up(expected, registry, hp_method="roll", rng=rng)
+    level_up(expected, registry, rng=rng)
     app.choose("roll")
     assert app.bundle.heroes[0].model_dump_json() == expected.model_dump_json()
     assert app.bundle.world.rng == rng.state

@@ -6,6 +6,7 @@
 from game_kit import ReactiveAdapter, make_app
 from protocol_kit import make_bundle
 
+from ai_dm.core.rng import Rng
 from ai_dm.game.starter import ranger_choices
 from ai_dm.rules.builder import build_character
 from ai_dm.rules.progression import xp_for_level
@@ -81,6 +82,21 @@ def test_current_class_goes_on_as_before(registry, tmp_path):
     app.choose("ranger")
     app.choose("average")
     assert hero(app).pending_level.class_id == "ranger"
+
+
+def test_roll_after_class_choice_rolls_that_class_die_and_syncs_rng(registry, tmp_path):
+    app, reply = ranger_app(registry, tmp_path)
+    other = next(cid for cid in reply.menu if cid != "ranger")
+    rng = Rng.from_state(app.bundle.world.rng)
+    start = rng.state
+    con_mod = (hero(app).sheet.abilities["con"] - 10) // 2
+    expected = max(1, rng.d(registry.get("class", other).hit_die) + con_mod)
+    app.choose(other)
+    app.choose("roll")
+    pending = hero(app).pending_level
+    assert (pending.class_id, pending.hp_gain) == (other, expected)
+    assert app.bundle.world.rng != start
+    assert app.bundle.world.rng == rng.state
 
 
 def test_off_skips_the_class_step(registry, tmp_path):

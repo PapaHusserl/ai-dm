@@ -1,6 +1,6 @@
 # К0а (docs/plan-k0.md, A4): меню уровня через HeroState.pending_level. Ожидаемый API
 # ai_dm.rules.level_up (плоские функции):
-#   begin_level_up(hero, registry, *, hp_method="average", rng=None) -> PendingLevel -- ставит
+#   begin_level_up(hero, registry, *, rng=None) -> PendingLevel -- ставит
 #       hero.pending_level (class_id, hp_gain, draft=LevelChoices(level=уровень+1)); уровень, HP и
 #       пулы НЕ меняются; повтор / потолок -> ValueError;
 #   preview_hero(hero, registry) -> HeroState -- копия «как будто уже поднялся», pending_level None,
@@ -97,23 +97,9 @@ def test_begin_at_top_level_is_refused(registry):
 
 def test_begin_roll_uses_rng_and_keeps_the_roll(registry):
     hero = ranger3(registry)
-    pending = begin_level_up(hero, registry, hp_method="roll", rng=Rng(5))
+    pending = begin_level_up(hero, registry, rng=Rng(5))
     expected = max(1, Rng(5).d(10) + 1)
     assert pending.hp_gain == expected
-
-
-def test_begin_roll_without_rng_is_refused_and_leaves_no_pending(registry):
-    hero = ranger3(registry)
-    with pytest.raises(ValueError):
-        begin_level_up(hero, registry, hp_method="roll")
-    assert hero.pending_level is None
-
-
-def test_begin_unknown_method_is_refused(registry):
-    hero = ranger3(registry)
-    with pytest.raises(ValueError):
-        begin_level_up(hero, registry, hp_method="max")
-    assert hero.pending_level is None
 
 
 # preview_hero
@@ -297,7 +283,7 @@ def step_options_after_asi(hero, registry):
 def test_commit_uses_hp_gain_rolled_at_begin(registry):
     hero = ranger3(registry)
     hp = hero.creature.hp_max
-    pending = begin_level_up(hero, registry, hp_method="roll", rng=Rng(11))
+    pending = begin_level_up(hero, registry, rng=Rng(11))
     gain = pending.hp_gain
     pending.draft.asi = {"dex": 2}
     commit_level_up(hero, registry)
@@ -307,7 +293,7 @@ def test_commit_uses_hp_gain_rolled_at_begin(registry):
 def test_commit_does_not_roll_again(registry):
     hero = ranger3(registry)
     rng = Rng(11)
-    begin_level_up(hero, registry, hp_method="roll", rng=rng)
+    begin_level_up(hero, registry, rng=rng)
     state = rng.state
     hero.pending_level.draft.asi = {"dex": 2}
     commit_level_up(hero, registry)

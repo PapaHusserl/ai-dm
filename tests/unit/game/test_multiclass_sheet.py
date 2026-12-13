@@ -6,9 +6,11 @@ from protocol_kit import fighter_choices
 
 from ai_dm.game.sheet_text import (
     classes_text,
+    description_lines,
     feature_groups,
     sheet_stat_lines,
     slots_lines,
+    spell_entry_lines,
     spell_names,
     spells_lines,
     title_line,
@@ -97,6 +99,39 @@ def test_spells_block_per_class_with_own_limit(registry):
     rest = lines[wizard:]
     assert "Подготовлено (1/5):" in rest
     assert any(line.startswith("Книга заклинаний (2)") for line in rest)
+
+
+def test_wizard_block_lists_prepared_not_the_whole_book(registry):
+    lines = spells_lines(warlock_wizard(registry), registry, 200, with_description=False)
+    assert not any(line.startswith("  Усыпление (") for line in lines)
+    assert any(line.startswith("  Волшебная стрела (") for line in lines)
+    assert any(line.startswith("  Огненный снаряд (") for line in lines)
+
+
+def test_spells_without_description_have_no_description_lines(registry):
+    lines = spells_lines(warlock_wizard(registry), registry, 200, with_description=False)
+    assert not any(line.startswith("    ") for line in lines)
+
+
+def test_spells_with_description_put_it_under_the_entry(registry):
+    lines = spells_lines(warlock_wizard(registry), registry, 200, with_description=True)
+    head = next(i for i, line in enumerate(lines) if line.startswith("  Волшебная стрела ("))
+    text = registry.get("spell", "magic_missile").description
+    assert lines[head + 1:head + 1 + len(description_lines(text, 200))] == (
+        description_lines(text, 200)
+    )
+
+
+def test_spell_entry_lines_unknown_spell_is_bare_name():
+    assert spell_entry_lines("mystery", None, 80, True) == ["  mystery"]
+
+
+def test_spell_entry_lines_description_follows_header(registry):
+    spell = registry.get("spell", "magic_missile")
+    lines = spell_entry_lines(spell.name, spell, 80, True)
+    assert lines[0].startswith(f"  {spell.name} (")
+    assert lines[1:] == description_lines(spell.description, 80)
+    assert spell_entry_lines(spell.name, spell, 80, False) == lines[:1]
 
 
 def test_spell_names_from_all_classes(registry):

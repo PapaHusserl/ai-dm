@@ -88,7 +88,7 @@ def build_hero(pack, preset, registry):
         given = [c for c in preset.level_choices if c.level == level]
         chosen = given[0] if given else LevelChoices(level=level)
         class_id = preset_class(preset, chosen, hero, registry)
-        level_up(hero, registry, hp_method="average", class_id=class_id)
+        level_up(hero, registry, class_id=class_id)
         problems = missing_choices(hero, registry, chosen)
         refused = apply_level_choices(hero, registry, chosen)
         if refused is not None:

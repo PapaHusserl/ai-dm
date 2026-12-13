@@ -11,7 +11,7 @@
 #                                                -- 1-4: +2, 5-8: +3 (level вне 1..5 -> ValueError)
 #   can_level_up(hero: HeroState, registry) -> bool -- sheet.xp >= xp_for_level(level + 1) и
 #                                                   level < MAX_LEVEL
-#   level_up(hero, registry, *, hp_method="average", rng=None) -> None  -- мутирует героя:
+#   level_up(hero, registry, *, rng=None) -> None  -- мутирует героя:
 # sheet.primary.level += 1; HP по выбору игрока (P2): "average" (по умолчанию) -- (hit_die // 2 +
 # 1)
 #       + мод. ТЕЛ; "roll" -- бросок кости хитов (rng.d(hit_die), без rng -> ValueError) + мод. ТЕЛ;
@@ -27,6 +27,7 @@ from ai_dm.rules.derived import proficiency
 from ai_dm.rules.progression import (
     can_level_up,
     check_level,
+    hp_gain,
     level_for_xp,
     level_up,
     max_level,
@@ -351,22 +352,21 @@ def test_level_up_default_method_is_average(registry):
 
 def test_level_up_average_explicit_matches_default(registry):
     hero = make_fighter()
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert hero.creature.hp_max == 12 + 8
     assert hero.creature.hp_current == 12 + 8
 
 
-def test_level_up_average_ignores_rng(registry):
+def test_level_up_without_rng_is_average(registry):
     hero = make_fighter()
-    rng = ScriptedRng()
-    level_up(hero, registry, hp_method="average", rng=rng)
+    level_up(hero, registry)
     assert hero.creature.hp_max == 12 + 8
 
 
 def test_level_up_roll_adds_die_and_con_mod(registry):
     # d10 у воина, ТЕЛ 15 -> +2
     hero = make_fighter()
-    level_up(hero, registry, hp_method="roll", rng=ScriptedRng((10, 7)))
+    level_up(hero, registry, rng=ScriptedRng((10, 7)))
     assert hero.creature.hp_max == 12 + 9
     assert hero.creature.hp_current == 12 + 9
     assert hero.sheet.level == 2
@@ -374,28 +374,28 @@ def test_level_up_roll_adds_die_and_con_mod(registry):
 
 def test_level_up_roll_max_die(registry):
     hero = make_fighter()
-    level_up(hero, registry, hp_method="roll", rng=ScriptedRng((10, 10)))
+    level_up(hero, registry, rng=ScriptedRng((10, 10)))
     assert hero.creature.hp_max == 12 + 12
 
 
 def test_level_up_roll_draws_exactly_one_die(registry):
     hero = make_fighter()
     rng = ScriptedRng((10, 4), (10, 4))
-    level_up(hero, registry, hp_method="roll", rng=rng)
+    level_up(hero, registry, rng=rng)
     assert len(rng.rolls) == 1
 
 
 def test_level_up_roll_uses_class_hit_die(registry):
     hero = make_fighter()
     hero.sheet.primary.class_id = "wizard"
-    level_up(hero, registry, hp_method="roll", rng=ScriptedRng((6, 3)))
+    level_up(hero, registry, rng=ScriptedRng((6, 3)))
     assert hero.creature.hp_max == 12 + 3 + 2
 
 
 def test_level_up_roll_gain_is_at_least_one(registry):
     hero = make_fighter()
     hero.sheet.abilities["con"] = 3
-    level_up(hero, registry, hp_method="roll", rng=ScriptedRng((10, 1)))
+    level_up(hero, registry, rng=ScriptedRng((10, 1)))
     assert hero.creature.hp_max == 12 + 1
     assert hero.creature.hp_current == 12 + 1
 
@@ -408,31 +408,26 @@ def test_level_up_average_gain_is_at_least_one(registry):
     assert hero.creature.hp_max == 12 + 1
 
 
-def test_level_up_roll_without_rng_is_error_and_changes_nothing(registry):
-    hero = make_fighter()
-    with pytest.raises(ValueError):
-        level_up(hero, registry, hp_method="roll")
-    assert hero.sheet.level == 1
-    assert hero.creature.hp_max == 12
+def test_hp_gain_roll_without_rng_is_error(registry):
+    with pytest.raises(ValueError, match="нужен rng"):
+        hp_gain(make_fighter(), registry, "roll", None)
 
 
-def test_level_up_unknown_method_is_error(registry):
-    hero = make_fighter()
-    with pytest.raises(ValueError):
-        level_up(hero, registry, hp_method="max")
-    assert hero.sheet.level == 1
+def test_hp_gain_unknown_method_is_error(registry):
+    with pytest.raises(ValueError, match="неизвестный метод HP"):
+        hp_gain(make_fighter(), registry, "max", None)
 
 
 def test_level_up_roll_at_max_level_is_error(registry):
     hero = make_fighter()
     hero.sheet.primary.level = 20
     with pytest.raises(ValueError):
-        level_up(hero, registry, hp_method="roll", rng=ScriptedRng((10, 5)))
+        level_up(hero, registry, rng=ScriptedRng((10, 5)))
     assert hero.creature.hp_max == 12
 
 
 def test_level_up_roll_is_deterministic_by_seed(registry):
     first, second = make_fighter(), make_fighter()
-    level_up(first, registry, hp_method="roll", rng=Rng(11))
-    level_up(second, registry, hp_method="roll", rng=Rng(11))
+    level_up(first, registry, rng=Rng(11))
+    level_up(second, registry, rng=Rng(11))
     assert first.creature.hp_max == second.creature.hp_max

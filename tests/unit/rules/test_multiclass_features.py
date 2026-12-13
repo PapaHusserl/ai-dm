@@ -8,10 +8,12 @@ from ai_dm.rules.builder import build_character
 from ai_dm.rules.derived import (
     always_prepared,
     armor_class,
+    class_entry_features,
     hero_feature_ids,
     hero_feature_levels,
     resource_maxes,
     saving_throw_parts,
+    species_traits,
 )
 from ai_dm.state.hero import ClassLevel
 
@@ -24,6 +26,25 @@ def hero_with(registry, *classes):
     hero.equipped.armor = None
     hero.equipped.shield = None
     return hero
+
+
+def test_class_entry_features_unknown_subclass_is_skipped(registry):
+    entry = ClassLevel(class_id="fighter", level=3, subclass_id="no_such_subclass")
+    assert class_entry_features(entry, registry) == class_entry_features(
+        ClassLevel(class_id="fighter", level=3), registry
+    )
+
+
+def test_species_traits_of_known_species(registry):
+    hero = hero_with(registry, ("fighter", 1))
+    assert species_traits(hero, registry) == list(registry.get("species", "human").traits)
+    assert species_traits(hero, registry)
+
+
+def test_species_traits_unknown_species_is_empty(registry):
+    hero = hero_with(registry, ("fighter", 1))
+    hero.sheet.species_id = "no_such_species"
+    assert species_traits(hero, registry) == []
 
 
 def test_fighter2_rogue3_features_by_class_level(registry):

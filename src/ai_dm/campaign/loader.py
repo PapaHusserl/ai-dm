@@ -383,8 +383,8 @@ def check_manifest(pack, registry) -> list[str]:
     return errors + check_manifest_monsters(pack, registry)
 
 
-def check_hero(pack, preset, registry) -> list[str]:
-    where = Path(pack.path) / "heroes" / f"{preset.id}.yaml"
+def registry_problems(preset, registry, where) -> list[str]:
+    # ссылки героя на реестр: выборы, предметы, классы уровней
     errors = []
     built = build_character(preset.choices, registry)
     if isinstance(built, ValidationErrors):
@@ -398,6 +398,12 @@ def check_hero(pack, preset, registry) -> list[str]:
                 f"{where}: поле level_choices: уровень {chosen.level}, "
                 f"неизвестный класс {chosen.class_id!r}"
             )
+    return errors
+
+
+def check_hero(pack, preset, registry) -> list[str]:
+    where = Path(pack.path) / "heroes" / f"{preset.id}.yaml"
+    errors = registry_problems(preset, registry, where)
     locations = {location.id for location in pack.locations}
     if preset.location_id is not None and preset.location_id not in locations:
         errors.append(f"{where}: поле location_id: неизвестная локация {preset.location_id!r}")

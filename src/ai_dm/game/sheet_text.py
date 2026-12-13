@@ -657,17 +657,32 @@ def spells_lines(hero, registry, width, with_description=True):
     return lines + free_cast_lines(hero, registry)
 
 
-def class_spells_lines(hero, registry, class_id, width, with_description):
-    # заклинания класса по кругам; у класса с книгой -- подготовленные с лимитом и книга
-    spellcasting = registry.get("class", class_id).spellcasting
-    lines = []
+def spells_by_level(hero, registry, spellbook, class_id) -> dict:
+    # {круг: [(имя, заклинание или None)]}; неизвестное реестру -- в заговорах под своим id
     by_level = {}
-    for spell_id in listed_spell_ids(hero, registry, spellcasting.spellbook, class_id):
+    for spell_id in listed_spell_ids(hero, registry, spellbook, class_id):
         if not registry.has("spell", spell_id):
             by_level.setdefault(0, []).append((spell_id, None))
             continue
         spell = registry.get("spell", spell_id)
         by_level.setdefault(spell.level, []).append((spell.name, spell))
+    return by_level
+
+
+def spell_entry_lines(name, spell, width, with_description) -> list[str]:
+    if spell is None:
+        return [f"  {name}"]
+    lines = [f"  {name} ({casting_text(spell)})"]
+    if with_description and spell.description:
+        lines += description_lines(spell.description, width)
+    return lines
+
+
+def class_spells_lines(hero, registry, class_id, width, with_description):
+    # заклинания класса по кругам; у класса с книгой -- подготовленные с лимитом и книга
+    spellcasting = registry.get("class", class_id).spellcasting
+    lines = []
+    by_level = spells_by_level(hero, registry, spellcasting.spellbook, class_id)
     shown = not spellcasting.spellbook
     for level in sorted(by_level):
         if level > 0 and not shown:
@@ -675,12 +690,7 @@ def class_spells_lines(hero, registry, class_id, width, with_description):
             shown = True
         lines.append("Заговоры:" if level == 0 else f"Заклинания, {level} круг:")
         for name, spell in sorted(by_level[level], key=lambda pair: pair[0]):
-            if spell is None:
-                lines.append(f"  {name}")
-                continue
-            lines.append(f"  {name} ({casting_text(spell)})")
-            if with_description and spell.description:
-                lines += description_lines(spell.description, width)
+            lines += spell_entry_lines(name, spell, width, with_description)
     if spellcasting.spellbook:
         if not shown:
             lines.append(prepared_header(hero, registry, class_id))

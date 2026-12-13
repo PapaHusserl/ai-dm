@@ -213,11 +213,7 @@ class GameApp:
         if pending == "expertise":
             return choice_options(hero_of(self.bundle), self.registry, "expertise")
         if pending == "level_up":
-            if hero_of(self.bundle).pending_level is not None:
-                return step_options(hero_of(self.bundle), self.registry)
-            if self.class_step():
-                return [class_id for class_id, reason in self.class_choices() if reason is None]
-            return list(LEVEL_MENU)
+            return self.level_menu()
         if pending == "model_choice":
             return self.model_options()
         fixed = {
@@ -225,6 +221,15 @@ class GameApp:
             "tone_confirm": ["да", "нет"],
         }
         return fixed.get(pending)
+
+    def level_menu(self):
+        # окно повышения: выборы начатого уровня, иначе шаг класса (КМ18), иначе способ HP
+        hero = hero_of(self.bundle)
+        if hero.pending_level is not None:
+            return step_options(hero, self.registry)
+        if self.class_step():
+            return [class_id for class_id, reason in self.class_choices() if reason is None]
+        return list(LEVEL_MENU)
 
     def reply(self, lines=None, **fields):
         return Reply(lines, pending=self.pending, menu=self.menu_for(self.pending), **fields)
@@ -411,15 +416,14 @@ class GameApp:
             self.level_class = key
             name = self.registry.get("class", key).name
             return self.reply([f"Класс нового уровня: {name}. Выберите, как прибавить HP."])
-        allowed = multiclass.enabled(self.bundle.world)
-        options = {"class_id": self.level_class, "multiclass": allowed}
+        options = {"class_id": self.level_class}
         self.level_class = None
         if key == "roll":
             rng = Rng.from_state(self.bundle.world.rng)
-            begin_level_up(hero, self.registry, hp_method="roll", rng=rng, **options)
+            begin_level_up(hero, self.registry, rng=rng, **options)
             self.bundle.world.rng = rng.state
         else:
-            begin_level_up(hero, self.registry, hp_method="average", **options)
+            begin_level_up(hero, self.registry, **options)
         step = current_step(hero, self.registry)
         if step is None:
             commit_level_up(hero, self.registry)

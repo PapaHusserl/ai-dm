@@ -41,7 +41,7 @@ def wizard_bundle(registry, level=1):
     )
     hero = build_character(choices, registry)
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     return bundle_with(registry, hero)
 
 

@@ -1,4 +1,5 @@
 import copy
+from functools import partial
 from typing import Literal
 
 from ai_dm.content.models.common import ABILITIES, SKILLS
@@ -196,7 +197,6 @@ def level_up(
     hero,
     registry,
     *,
-    hp_method: Literal["average", "roll"] = "average",
     rng=None,
     class_id: str | None = None,
 ) -> None:
@@ -204,7 +204,8 @@ def level_up(
     # здесь проверяется только максимальный уровень.
     if hero.sheet.level >= max_level(registry):
         raise ValueError("максимальный уровень уже достигнут")
-    gain = hp_gain(hero, registry, hp_method, rng, class_id)
+    # rng есть -- HP броском кости, нет -- среднее
+    gain = hp_gain(hero, registry, "roll" if rng else "average", rng, class_id)
     apply_level(hero, registry, gain, class_id)
 
 
@@ -352,23 +353,35 @@ PICK_WORDS = {
 }
 
 
+def early_missing(hero, registry, choices, needed) -> list[str]:
+    # невыбранные пункты начала меню по порядку: стиль, экспертиза, мастерство, Первобытное знание,
+    # выборы нового класса (MC_KEYS)
+    checks = {
+        "fighting_style": lambda: choices.fighting_style is None,
+        "expertise": lambda: expertise_missing(hero, registry, choices),
+        "weapon_mastery": lambda: mastery_missing(hero, registry, choices),
+        PRIMAL: lambda: not choices.feature_choices.get(PRIMAL),
+        **{key: partial(mc_missing, hero, registry, choices, key) for key in MC_KEYS},
+    }
+    return [key for key, check in checks.items() if key in needed and check()]
+
+
+EARLY_WORDS = {
+    "fighting_style": "не выбран боевой стиль",
+    "expertise": "не выбрана экспертиза",
+    "weapon_mastery": "не выбрано мастерство оружия",
+    PRIMAL: "не выбран навык Первобытного знания",
+}
+
+
 def missing_choices(hero, registry, choices) -> list[str]:
     # сообщения о том, чего не хватает в выборах (для старта пака и меню игры)
     needed = needed_choices(hero, registry, choices)
     result = []
     if "subclass" in needed:
         result.append("не выбран подкласс")
-    if "fighting_style" in needed and choices.fighting_style is None:
-        result.append("не выбран боевой стиль")
-    if "expertise" in needed and expertise_missing(hero, registry, choices):
-        result.append("не выбрана экспертиза")
-    if "weapon_mastery" in needed and mastery_missing(hero, registry, choices):
-        result.append("не выбрано мастерство оружия")
-    if PRIMAL in needed and not choices.feature_choices.get(PRIMAL):
-        result.append("не выбран навык Первобытного знания")
-    for key in MC_KEYS:
-        if key in needed and mc_missing(hero, registry, choices, key):
-            result.append(f"не выбран: {MC_WORDS[key]}")
+    for key in early_missing(hero, registry, choices, needed):
+        result.append(EARLY_WORDS.get(key) or f"не выбран: {MC_WORDS[key]}")
     for key in PICK_KEYS:
         if key in needed and picks_missing(hero, registry, choices, key):
             result.append(f"не выбрано: {PICK_WORDS[key]}")
@@ -387,17 +400,9 @@ def next_choice(hero, registry, choices) -> str | None:
     # следующий невыбранный пункт в порядке меню: стиль, экспертиза, мастерство оружия, подкласс,
     # варианты умений, повышение характеристик; None -- все обязательные выборы сделаны
     needed = needed_choices(hero, registry, choices)
-    if "fighting_style" in needed and choices.fighting_style is None:
-        return "fighting_style"
-    if "expertise" in needed and expertise_missing(hero, registry, choices):
-        return "expertise"
-    if "weapon_mastery" in needed and mastery_missing(hero, registry, choices):
-        return "weapon_mastery"
-    if PRIMAL in needed and not choices.feature_choices.get(PRIMAL):
-        return PRIMAL
-    for key in MC_KEYS:
-        if key in needed and mc_missing(hero, registry, choices, key):
-            return key
+    early = early_missing(hero, registry, choices, needed)
+    if early:
+        return early[0]
     if "cantrip" in needed and picks_missing(hero, registry, choices, "cantrip"):
         return "cantrip"
     if "subclass" in needed:

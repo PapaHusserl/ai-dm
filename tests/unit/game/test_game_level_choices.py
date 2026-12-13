@@ -35,7 +35,7 @@ def ranger_bundle(registry, xp, level=1):
     hero.location_id = old.location_id
     hero.sheet.xp = xp
     if level >= 2:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
         apply_level_choices(
             hero, registry, LevelChoices(level=2, fighting_style="archery", expertise=["survival"])
         )

@@ -442,14 +442,6 @@ updated: 2026-10-19
 Дополнение проектировщика (2026-10-19): слоты для мелочей — амулеты, кольца, браслеты, обручи на голову, заколки и т. п.;
 бывают обычные (украшение) и магические (с эффектом; связано с 94 — механика предметов).
 
-## 97. Выжившие мутанты на старых строках после шага 34
-status: idea
-priority: low
-updated: 2026-10-19
-
-(разбор мутантов шага 34, 2026-10-19) На строках до шага: `campaign.build.build_hero` — 33, 59, 65, 69, 70, 72, 88, 90;
-`campaign.loader.check_hero` — 5, 6, 13, 20, 30, 32, 51, 53, 54. Новые строки шага выживших не дали. Добить при касании.
-
 ## 98. Старые выжившие мутанты (шаг 93)
 status: idea
 priority: low
@@ -1554,14 +1546,6 @@ updated: 2026-11-10
 
 (Шаг К3б, находка папы, docs/plan-k3b.md «Для беклога») `stealth.search` работает только при `side == "enemies"` (`combat/engine.py:417`):
 призванные на стороне героя скрытых врагов не ищут. При К8 (Повелитель зверей).
-
-## 302. Всплеск действий и Ускорение складываются
-status: idea
-priority: low
-updated: 2026-11-10
-
-(Шаг К3б, находка папы, docs/plan-k3b.md «Для беклога») У `TurnState.attacks_left` нет признака «от Ускорения», поэтому Всплеск действий
-воина под Ускорением даёт обе прибавки сразу. Проверить по SRD в К-мульти.
 
 ## 303. Выжившие мутанты старых строк после К3б П1
 status: idea
@@ -2668,3 +2652,14 @@ updated: 2026-12-11
 
 mutmut К6: выжили на старых строках `combat.available.circle_options` (4, 5, 44–46), `combat.actions.cast.perform`
 (24, 27, 29, 96, 118, 134, 138, 139), `rules.spellcasting.free_cast_left` (20). Разобрать при касании.
+
+## 439. Мутанты К-мульти на старых строках
+status: idea
+priority: low
+updated: 2026-12-13
+
+mutmut КМ17–КМ20 (docs/plan-k-multi.md, КМ20; узкий TESTS): 133 выживших на старых строках — `GameApp.after_turn`
+35, `menu_label` 22, `choose_level_up` 7, `class_step` 1; `sheet_text.class_spells_lines` 26, `spells_by_level` 7;
+`progression.missing_choices` 15, `next_choice` 6, `level_up` 3; `level_up.begin_level_up` 7;
+`derived.hero_feature_levels` 3; `loader.registry_problems` 1. Часть может убиваться тестами вне узкого набора.
+Разобрать при касании.

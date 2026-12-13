@@ -115,7 +115,7 @@ def climb(registry, class_id):
     needed_by_level = {}
     errors = []
     while hero.sheet.level < 20:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
         level = hero.sheet.level
         needed_by_level[level] = required_choices(hero, registry, level)
         result = apply_level_choices(hero, registry, pick_choices(hero, registry, level))
@@ -238,7 +238,7 @@ def hero_at(registry, class_id, level, apply_last=True):
     # герой на level: выборы прошлых уровней применены; последнего -- только если apply_last
     hero = make_hero(registry, class_id)
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
         if hero.sheet.level < level or apply_last:
             apply_level_choices(hero, registry, pick_choices(hero, registry, hero.sheet.level))
     return hero
@@ -485,7 +485,7 @@ def test_fighter_never_requires_expertise(climbs):
 def test_rogue_without_expertise_gets_two_picks_on_level_2_then_nothing(registry):
     hero = make_hero(registry, "rogue")
     hero.sheet.skill_expertise = []
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(level=2)
     assert next_choice(hero, registry, choices) == "expertise"
     choices.expertise = ["stealth"]
@@ -497,7 +497,7 @@ def test_rogue_without_expertise_gets_two_picks_on_level_2_then_nothing(registry
 def test_rogue_with_one_expertise_gets_one_pick_on_level_2(registry):
     hero = make_hero(registry, "rogue")
     hero.sheet.skill_expertise = ["stealth"]
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(level=2, expertise=["perception"])
     assert next_choice(hero, registry, choices) is None
 
@@ -505,7 +505,7 @@ def test_rogue_with_one_expertise_gets_one_pick_on_level_2(registry):
 def test_rogue_expertise_options_skip_taken_and_picked(registry):
     hero = make_hero(registry, "rogue")
     hero.sheet.skill_expertise = []
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(level=2, expertise=["stealth"])
     options = choice_options(hero, registry, "expertise", choices)
     assert "stealth" not in options
@@ -515,7 +515,7 @@ def test_rogue_expertise_options_skip_taken_and_picked(registry):
 def test_rogue_three_expertise_picks_on_level_2_are_too_many(registry):
     hero = make_hero(registry, "rogue")
     hero.sheet.skill_expertise = []
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(level=2, expertise=["stealth", "perception", "acrobatics"])
     assert "expertise_invalid" in [code for code, _ in choice_errors(hero, registry, choices)]
 
@@ -665,7 +665,7 @@ def test_thaumaturge_knows_one_more_cantrip_at_levels_1_and_4(registry):
     hero = cleric_with(registry, "thaumaturge")
     assert cantrip_limit(hero, registry) == 4
     for _ in range(3):
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     assert cantrip_limit(hero, registry) == 5
 
 
@@ -673,7 +673,7 @@ def test_protector_has_the_class_cantrip_limit(registry):
     hero = cleric_with(registry, "protector")
     assert cantrip_limit(hero, registry) == 3
     for _ in range(3):
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     assert cantrip_limit(hero, registry) == 4
 
 

@@ -56,8 +56,11 @@ def sheet_data_snapshot(registry, bundle):
         key: {"current": pool.current, "max": pool.max}
         for key, pool in hero.creature.resources.items()
     }
+    sheet_data = builder.sheet_data(hero, registry)
+    # ключ classes добавлен в К-мульти (КМ14): эталон main его не знает, снимок сверяет остальное
+    sheet_data.pop("classes", None)
     data = {
-        "sheet_data": builder.sheet_data(hero, registry),
+        "sheet_data": sheet_data,
         "spell_slots": {str(k): v for k, v in spell_slots(hero, registry).items()},
         "resource_maxes": old_pools(resource_maxes(hero, registry)),
         "resources": old_pools(resources),
@@ -70,7 +73,7 @@ def menu_snapshot(registry, hero):
     from ai_dm.rules.level_up import begin_level_up, current_step, preview_hero, step_options
 
     copy = hero.model_copy(deep=True)
-    pending = begin_level_up(copy, registry, hp_method="average")
+    pending = begin_level_up(copy, registry)
     steps = []
     while True:
         step = current_step(copy, registry)

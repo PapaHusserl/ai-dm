@@ -155,7 +155,7 @@ def test_inspiration_short_rest_at_5_only(registry, cfg):
 
 def lore_bard(registry):
     hero = bard_at(registry, 2)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(
         level=3, subclass_id="college_of_lore",
         feature_choices={"lore_skills": ["arcana", "nature", "religion"]},

@@ -1365,3 +1365,23 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
   только `/debug` (`game/season_debug.py`).
 - **Срок триггера** (`campaign/delays.py`, `arm_delays`): `delay_days` пака взводится при старте мира и догрузке пака,
   слух — за день до срабатывания.
+
+## Сейв v25: мультикласс (шаг К-мульти, docs/plan-k-multi.md)
+
+- **Миграция** `m0025_v24_to_v25`: у классов договора (`MigrationContext.pact_classes`, колдун) пулы
+  `spell_slot:N` → `pact_slot:N`; остальное без изменений. Пулы ячеек — только через `rules/slots.py` (имя,
+  поиск, трата — сначала договора, возврат).
+- **Классы героя**: `CharacterSheet.classes` — запись на класс, новый — в конец; `primary` — стартовый,
+  `leveled` — класс последнего уровня (`level_history[-1]`), `has_class`/`subclass_of`/`class_level`.
+  Уровень персонажа и ПХ — по сумме; хиты и кость хитов — по поднимаемому классу (`hit_dice:dN` на класс).
+- **Правила** (`rules/multiclass.py`): `multiclass_requires` в YAML класса (группы «любая из», 13+);
+  `closed_reason`, `class_options`; настройка мира `settings["multiclass"]` (нет ключа — включено), команда
+  `/multiclass on|off` (`game/multiclass.py`). Умения — `derived.hero_feature_levels` (уровень источника, без
+  повторов, кроме ПХ и экспертизы); владения при входе — `hero_training`, `multiclass_skill`; ячейки — общая
+  таблица полных и половинных заклинателей, договор отдельно; заклинания — `spell_class`, `class_circle`,
+  `all_prepared`.
+- **Повышение**: `begin_level_up(hero, registry, *, rng=None, class_id=None)` — есть `rng` — HP броском, нет —
+  среднее; закрытый класс — `ValueError`. Окно повышения `GameApp` первым шагом спрашивает класс, если открыто
+  2+ (`level_class`, не в сейве); при выключенной настройке шага нет.
+- **Пак**: `level_choices[i].class_id` — уровень в этот класс (`campaign/build.py`, `preset_class`).
+- **Вывод**: лист — классы и умения по классам; рассказчик — ключ `classes`, `spells_by_class` при 2+.

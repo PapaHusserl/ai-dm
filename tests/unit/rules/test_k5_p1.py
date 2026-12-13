@@ -82,7 +82,7 @@ def bare(hero):
 
 def up(hero, registry, **choices):
     # level_up + выборы уровня (без проверки обязательности)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     result = apply_level_choices(hero, registry, LevelChoices(level=hero.sheet.level, **choices))
     assert result is None, result.messages
     return hero
@@ -256,7 +256,7 @@ def test_font_of_inspiration_restores_on_short_rest(registry):
 
 def test_bard_level_2_requires_two_expertise(registry):
     hero = build(registry, "bard")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert "expertise" in required_choices(hero, registry, 2)
     choices = LevelChoices(level=2, expertise=["performance", "persuasion"])
     assert apply_level_choices(hero, registry, choices) is None
@@ -266,14 +266,14 @@ def test_bard_level_2_requires_two_expertise(registry):
 def test_jack_of_all_trades_adds_half_proficiency_to_unproficient_skill(registry):
     hero = build(registry, "bard")
     before = skill_bonus(hero, registry, "nature")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert skill_bonus(hero, registry, "nature") == before + 1
     assert ("Мастер на все руки", 1) in skill_parts(hero, registry, "nature")
 
 
 def test_jack_of_all_trades_skips_proficient_skill(registry):
     hero = build(registry, "bard")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     names = [name for name, _ in skill_parts(hero, registry, "performance")]
     assert "Мастер на все руки" not in names
 
@@ -288,7 +288,7 @@ def test_jack_of_all_trades_rounds_half_down(registry):
 
 def bard_at_3(registry):
     hero = build_hero("bard", 2, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     return hero
 
 
@@ -439,7 +439,7 @@ def test_wild_shape_beasts_at_8_may_fly(registry):
 
 def test_druid_level_2_picks_four_forms(registry):
     hero = build(registry, "druid")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert "wild_shape_forms" in required_choices(hero, registry, 2)
     picks = ["wolf", "boar", "panther", "mastiff"]
     choices = LevelChoices(level=2, feature_choices={"wild_shape_forms": picks})
@@ -450,7 +450,7 @@ def test_druid_level_2_picks_four_forms(registry):
 
 def test_druid_level_4_adds_two_forms(registry):
     hero = build_hero("druid", 3, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert list_due(hero, registry, "wild_shape_forms") == 2
     options = choice_options(hero, registry, "wild_shape_forms")
     assert "black_bear" in options
@@ -459,14 +459,14 @@ def test_druid_level_4_adds_two_forms(registry):
 
 def test_druid_level_3_has_no_new_forms(registry):
     hero = build_hero("druid", 2, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert list_due(hero, registry, "wild_shape_forms") == 0
     assert "wild_shape_forms" not in required_choices(hero, registry, 3)
 
 
 def test_unknown_form_is_an_error(registry):
     hero = build(registry, "druid")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     picks = ["wolf", "boar", "panther", "hawk"]
     choices = LevelChoices(level=2, feature_choices={"wild_shape_forms": picks})
     codes = [code for code, _ in choice_errors(hero, registry, choices)]
@@ -490,7 +490,7 @@ def test_wild_companion_is_a_druid_feature_at_2(registry):
 
 def druid_at_3(registry, land="land_arid"):
     hero = build_hero("druid", 2, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(
         level=3, subclass_id="circle_of_the_land",
         feature_choices={"circle_of_the_land_spells": [land]},
@@ -501,7 +501,7 @@ def druid_at_3(registry, land="land_arid"):
 
 def test_circle_of_the_land_requires_land(registry):
     hero = build_hero("druid", 2, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     choices = LevelChoices(level=3, subclass_id="circle_of_the_land")
     assert "circle_of_the_land_spells" in needed_choices(hero, registry, choices)
 
@@ -582,7 +582,7 @@ def test_metamagic_costs_are_srd(registry):
 
 def sorcerer_at_2(registry):
     hero = build(registry, "sorcerer")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     return hero
 
 
@@ -626,7 +626,7 @@ def test_metamagic_missing_message(registry):
 def test_metamagic_grows_at_10_and_keeps_known(registry):
     hero = build_hero("sorcerer", 9, registry)
     known = list(hero.sheet.feature_choices["metamagic"])
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert list_due(hero, registry, "metamagic") == 2
     options = list_options(hero, registry, "metamagic")
     assert not set(options) & set(known)
@@ -638,7 +638,7 @@ def test_metamagic_grows_at_10_and_keeps_known(registry):
 
 def test_metamagic_not_chosen_at_3(registry):
     hero = build_hero("sorcerer", 2, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert "metamagic" not in required_choices(hero, registry, 3)
 
 
@@ -674,7 +674,7 @@ def test_sorcerer_without_subclass_has_plain_ac(registry):
 def test_draconic_resilience_adds_three_hp_at_3(registry):
     hero = build_hero("sorcerer", 2, registry)
     before = hero.creature.hp_max
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     gained = hero.creature.hp_max - before
     choices = LevelChoices(level=3, subclass_id="draconic_sorcery")
     assert apply_level_choices(hero, registry, choices) is None
@@ -685,7 +685,7 @@ def test_draconic_resilience_adds_three_hp_at_3(registry):
 def test_draconic_resilience_adds_one_hp_per_level_after_3(registry):
     hero = build_hero("sorcerer", 3, registry)
     before = hero.creature.hp_max
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert hero.creature.hp_max == before + 4 + 2 + 1
 
 
@@ -753,7 +753,7 @@ def test_auto_level_to_20_has_no_errors(registry, class_id):
 ])
 def test_subclass_on_3(registry, class_id, subclass):
     hero = build_hero(class_id, 2, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert "subclass" in required_choices(hero, registry, 3)
     assert choice_options(hero, registry, "subclass") == [subclass]
 
@@ -761,7 +761,7 @@ def test_subclass_on_3(registry, class_id, subclass):
 @pytest.mark.parametrize("class_id", ["bard", "druid", "sorcerer"])
 def test_asi_on_4(registry, class_id):
     hero = build_hero(class_id, 3, registry)
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     assert "asi_or_feat" in required_choices(hero, registry, 4)
 
 
@@ -774,7 +774,7 @@ def test_pending_features_add_chosen_subclass(registry):
 
 def test_list_count_caps_by_options(registry):
     hero = build(registry, "druid")
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     # 11 зверей ПО ≤ 1/4, известны 8 -- выбрать можно 3 из положенных 4
     hero.sheet.feature_choices["wild_shape_forms"] = wild_shape_beasts(hero, registry)[:8]
     assert list_count(hero, registry, "wild_shape_forms") == 3

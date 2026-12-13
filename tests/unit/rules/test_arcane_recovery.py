@@ -23,7 +23,7 @@ from ai_dm.rules.rests import long_rest  # noqa: E402
 def wizard_at(registry, level):
     hero = build_character(wizard_choices(), registry)
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     return hero
 
 

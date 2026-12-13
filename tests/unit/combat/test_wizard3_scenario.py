@@ -39,7 +39,7 @@ CHIPS = [TargetChip("goblin_2", "Воин-гоблин", "30/30")]
 def wizard3(registry):
     hero = build_character(wizard_choices("wiz"), registry)
     while hero.sheet.level < 3:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
     hero.sheet.prepared_of().extend(SPELLS)
     return hero
 

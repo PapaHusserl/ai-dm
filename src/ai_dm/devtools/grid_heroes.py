@@ -187,7 +187,7 @@ def pick(choices, key, options) -> None:
 def auto_level(hero, registry, level) -> None:
     # поднимает героя до level: средние HP, первые варианты в каждом выборе
     while hero.sheet.level < level:
-        level_up(hero, registry, hp_method="average")
+        level_up(hero, registry)
         choices = LevelChoices(level=hero.sheet.level)
         key = next_choice(hero, registry, choices)
         while key is not None:

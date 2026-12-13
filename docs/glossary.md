@@ -10,6 +10,8 @@
 | Origin feat | Черта происхождения | `feat` (`category: origin`) | рабочий |
 | Fighting Style | Боевой стиль | `fighting_style` | в 2024 — черта категории `fighting_style` |
 | Weapon Mastery | Мастерство оружия | `weapon_mastery` | рабочий |
+| Multiclassing | Мультикласс | `settings["multiclass"]` | уровни в нескольких классах; настройка мира |
+| Pact Magic slot | Ячейка договора | `pact_slot:N` | колдун; отдельно от общей таблицы |
 | Heroic Inspiration | Героическое вдохновение | `heroic_inspiration` | рабочий; заменяет «вдохновение» 2014 |
 | Graze | Царапина | `graze` | мастерство оружия, рабочий |
 | Nick | Проворство | `nick` | мастерство оружия, рабочий |

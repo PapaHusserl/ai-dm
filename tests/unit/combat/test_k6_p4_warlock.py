@@ -320,7 +320,7 @@ def test_auto_warlock_skips_smite_without_slots(registry, cfg):
 # решения 7 и 8: подвыборы и замена воззвания при повышении
 
 def level_to(hero, registry, **choices):
-    level_up(hero, registry, hp_method="average")
+    level_up(hero, registry)
     if hero.sheet.level == 3:
         choices.setdefault("subclass_id", "fiend_patron")
     result = LevelChoices(level=hero.sheet.level, **choices)

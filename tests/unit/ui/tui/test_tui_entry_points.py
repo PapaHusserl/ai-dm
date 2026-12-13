@@ -47,6 +47,14 @@ from ui_kit import (  # noqa: E402
 
 from ai_dm.game.scene import hero_of  # noqa: E402
 from ai_dm.llm.mock import ScriptedAdapter  # noqa: E402
+from ai_dm.rules import multiclass  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def multiclass_off(monkeypatch):
+    # старый путь окна повышения «сразу HP»; шаг класса (КМ18) -- test_game_level_class.py
+    monkeypatch.setattr(multiclass, "enabled", lambda world: False)
+
 
 FATAL = [{"error": "fatal", "message": "ключ отозван"}]
 NETWORK = [{"error": "transient", "message": "сеть"}] * 4

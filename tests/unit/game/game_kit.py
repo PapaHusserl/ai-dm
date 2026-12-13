@@ -179,7 +179,7 @@
 #       (narrator, alternatives.narrator, профили), выбор -> adapter_factory(provider, model),
 #       возврат в error_menu; save_and_quit -> save_auto committed-состояния, quit True.
 #       level_up -> ["average", "roll"]: после committed-хода, если rules.progression.
-#       can_level_up(hero): choose("average"|"roll") -> level_up(hero, registry, hp_method=,
+#       can_level_up(hero): choose("average"|"roll") -> level_up(hero, registry,
 #       rng=Rng.from_state(world.rng) -> world.rng синхронизируется); снова pending, если опыта
 #       хватает на следующий. hero_dead -> ["load_last_save", "quit"] (временное правило 5.1:
 #       смерть героя -> загрузка последнего сейва): load_last_save = загрузка слота "auto"

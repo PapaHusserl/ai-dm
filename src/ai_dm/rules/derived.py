@@ -590,6 +590,20 @@ UNARMORED_DEFENSE = ("unarmored_defense", "monk_unarmored_defense")
 REPEATABLE = ("ability_score_improvement", "expertise")
 
 
+def class_entry_features(entry, registry) -> list[str]:
+    # умения класса и его подкласса до уровня этого класса
+    tables = [registry.get("class", entry.class_id).features]
+    if entry.subclass_id is not None and registry.has("subclass", entry.subclass_id):
+        tables.append(registry.get("subclass", entry.subclass_id).features)
+    return [row.feature for rows in tables for row in rows if row.level <= entry.level]
+
+
+def species_traits(hero, registry) -> list[str]:
+    if not registry.has("species", hero.sheet.species_id):
+        return []
+    return list(registry.get("species", hero.sheet.species_id).traits)
+
+
 def hero_feature_levels(hero, registry) -> list[tuple[str, int]]:
     # умения героя с уровнем источника: класса/подкласса -- уровень этого класса (К-мульти, КМ6),
     # вида -- уровень персонажа; умение второго класса, уже данное первым, не повторяется (кроме
@@ -606,21 +620,13 @@ def hero_feature_levels(hero, registry) -> list[tuple[str, int]]:
         mine.add(feature_id)
         result.append((feature_id, level))
 
-    for entry in hero.sheet.classes:
+    sources = [(class_entry_features(e, registry), e.level) for e in hero.sheet.classes]
+    sources.append((species_traits(hero, registry), hero.sheet.level))
+    for feature_ids, level in sources:
         seen |= mine
         mine = set()
-        for row in registry.get("class", entry.class_id).features:
-            if row.level <= entry.level:
-                add(row.feature, entry.level)
-        if entry.subclass_id is not None and registry.has("subclass", entry.subclass_id):
-            for row in registry.get("subclass", entry.subclass_id).features:
-                if row.level <= entry.level:
-                    add(row.feature, entry.level)
-    seen |= mine
-    mine = set()
-    if registry.has("species", hero.sheet.species_id):
-        for trait in registry.get("species", hero.sheet.species_id).traits:
-            add(trait, hero.sheet.level)
+        for feature_id in feature_ids:
+            add(feature_id, level)
     # вариант умения -- уровень умения-родителя (ключ feature_choices), иначе персонажа
     levels = dict(result)
     for key, options in hero.sheet.feature_choices.items():
