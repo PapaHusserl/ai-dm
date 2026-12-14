@@ -638,3 +638,131 @@ def test_scene_does_not_change_the_hero(registry):
     before = hero.model_dump_json()
     scene_of(hero, registry)
     assert hero.model_dump_json() == before
+
+
+# разбор выживших мутантов (шаг 150.11)
+
+def test_ordered_equal_weight_keeps_original_order(registry):
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:wis": 1, "check:str": 1}
+    assert ordered(hero, registry, "asi_or_feat", ["wis+2", "str+2"]) == ["wis+2", "str+2"]
+
+
+def test_ordered_plus_two_weighs_exactly_double(registry):
+    # str+2 = 2×2 = 4 меньше пары str+con = 2+3 = 5
+    from ai_dm.rules.growth import ordered
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:str": 2, "save:con": 3}
+    assert ordered(hero, registry, "asi_or_feat", ["str+2", "str+con"]) == ["str+con", "str+2"]
+
+
+def test_draft_picks_takes_asi_skill_and_spell_steps_only(registry):
+    from ai_dm.rules.growth import draft_picks
+
+    hero = pending_hero(
+        registry, asi={"wis": 2},
+        feature_choices={"primal_skill": ["survival"], "cantrip": ["light"],
+                         "fighting_style": ["archery"]},
+    )
+    assert draft_picks(hero.pending_level.draft) == [
+        ("asi_or_feat", "wis+2"), ("primal_skill", "survival"), ("cantrip", "light"),
+    ]
+
+
+def test_pick_label_unknown_skill_falls_back_to_key(registry):
+    from ai_dm.rules.growth import pick_label
+
+    assert pick_label(registry, "expertise", "juggling") == "juggling"
+
+
+def test_pick_label_unknown_spell_falls_back_to_key(registry):
+    from ai_dm.rules.growth import pick_label
+
+    assert pick_label(registry, "spells", "no_such_spell") == "no_such_spell"
+
+
+def test_pick_label_unknown_feat_falls_back_to_key(registry):
+    from ai_dm.rules.growth import pick_label
+
+    assert pick_label(registry, "asi_or_feat", "no_such_feat") == "no_such_feat"
+
+
+def test_note_unknown_skill_shows_key_as_name(registry):
+    from ai_dm.rules.growth import note_for
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:wis:juggling": 1}
+    assert note_for(hero, registry, "expertise", "juggling") == "отыграно: 1 бросков juggling"
+
+
+def test_played_summary_sums_keys_of_one_ability():
+    from ai_dm.rules.growth import played_summary
+
+    hero = make_hero()
+    hero.growth.rolls = {"save:wis": 1, "check:wis": 2}
+    assert played_summary(hero) == ["Мудрость 3"]
+
+
+def test_played_summary_sums_keys_of_one_skill():
+    from ai_dm.rules.growth import played_summary
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:wis:survival": 2, "check:str:survival": 1}
+    assert played_summary(hero) == ["Выживание 3", "Мудрость 2", "Сила 1"]
+
+
+def test_played_summary_orders_by_count_not_by_name():
+    from ai_dm.rules.growth import played_summary
+
+    hero = make_hero()
+    hero.growth.rolls = {"attack:str": 4, "save:wis": 1}
+    assert played_summary(hero) == ["Сила 4", "Мудрость 1"]
+
+
+def test_played_summary_unknown_skill_shows_key():
+    from ai_dm.rules.growth import played_summary
+
+    hero = make_hero()
+    hero.growth.rolls = {"check:wis:juggling": 2}
+    assert played_summary(hero) == ["Мудрость 2", "juggling 2"]
+
+
+def test_scene_exact_text(registry):
+    from ai_dm.rules.growth import scene_of
+
+    hero = pending_hero(registry, asi={"wis": 2}, expertise=["survival", "stealth"])
+    hero.growth.rolls = {"save:str": 1, "save:wis": 3, "check:wis:survival": 1}
+    mark(hero, "ability", "cha", "уговорил стражу")
+    mark(hero, "ability", "str", "спас караван")
+    cls = registry.get("class", "ranger").name
+    assert scene_of(hero, registry) == (
+        f"{cls}, уровень 4. Выбрано: Мудрость +2; Выживание; Скрытность. "
+        "Отыграно: Мудрость 4, Сила 1, Выживание 1. "
+        "Отметки мастера: уговорил стражу; спас караван."
+    )
+
+
+def test_prompt_block_keys_and_rule(registry):
+    from ai_dm.rules.growth import PROMPT_RULE, prompt_block
+
+    block = prompt_block(make_hero(), registry)
+    assert block == {"rule": PROMPT_RULE, "learned": []}
+
+
+def test_prompt_block_learned_names_known_spell(registry):
+    from ai_dm.rules.growth import prompt_block
+
+    hero = make_hero()
+    learn(hero, "magic_missile", "book")
+    assert prompt_block(hero, registry)["learned"] == [registry.get("spell", "magic_missile").name]
+
+
+def test_prompt_block_learned_unknown_spell_shows_id(registry):
+    from ai_dm.rules.growth import prompt_block
+
+    hero = make_hero()
+    learn(hero, "no_such_spell", "book")
+    assert prompt_block(hero, registry)["learned"] == ["no_such_spell"]

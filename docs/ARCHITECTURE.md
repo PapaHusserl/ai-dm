@@ -1385,3 +1385,20 @@ capture, text, now)` -> `saves/<мир>/issues/<YYYYMMDDTHHMMSS>-t<ход>-<ме
   2+ (`level_class`, не в сейве); при выключенной настройке шага нет.
 - **Пак**: `level_choices[i].class_id` — уровень в этот класс (`campaign/build.py`, `preset_class`).
 - **Вывод**: лист — классы и умения по классам; рассказчик — ключ `classes`, `spells_by_class` при 2+.
+
+## Сейв v26: рост по отыгранному (шаг 150, docs/plan-150.md)
+
+- **Сейв**: `HeroState.growth: GrowthState` (`rolls`, `marks`, `learned`, `owed`, `scene`) и
+  `HeroState.appearance`; миграция `m0026_v25_to_v26` пустая (поля с умолчаниями).
+- **Счёт** (`rules/growth.py`): `note_roll` в `roll_pipeline.roll` — проверки, спасброски и атаки героя
+  (характеристика атаки — `combat/actions/attack.py:hero_attack_ability`); копится при любом положении
+  настройки. Настройка мира `settings["growth"]` (нет ключа — выкл.), команда `/growth` (`game/growth.py`,
+  общий `commands.world_switch`).
+- **Вызовы мастера** (`protocol/handlers/growth.py`, всегда в схеме): `growth_mark` (черта и заклинание —
+  только с `roll_ref` удачной проверки героя Сл 20+), `spell_learned`, `hero_appearance`.
+- **Окно повышения** при вкл. режиме: `GameApp.level_menu` упорядочивает варианты `growth.ordered`
+  (вес ASI — броски × прибавка), подпись — `menu_label` с пометкой `note_for`. Выкл. — окно прежнее.
+- **Подтверждение**: `commit_level_up(..., growth=)` зовёт `growth.close_level` до применения выборов —
+  при вкл. режиме пишет `owed`/`scene`, всегда обнуляет счёт и отметки, выбранные заклинания уходят из узнанных.
+- **Контекст мастера**: `state_data["growth"] = growth.prompt_block(...)` только при вкл. режиме (правило,
+  узнанные, `justify`, `scene`); `owed`/`scene` очищает `TurnRunner.commit` после успешного хода.

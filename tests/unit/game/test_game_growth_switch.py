@@ -50,6 +50,17 @@ def test_bad_value_keeps_state(registry, tmp_path):
     assert "growth" not in app.bundle.world.settings
 
 
+def test_show_line_exact_texts(registry):
+    from ai_dm.game.growth import show_line
+
+    world = make_bundle(registry).world
+    assert show_line(world) == "Рост по отыгранному: выключен (по умолчанию)"
+    world.settings["growth"] = True
+    assert show_line(world) == "Рост по отыгранному: включён"
+    world.settings["growth"] = False
+    assert show_line(world) == "Рост по отыгранному: выключен"
+
+
 def test_help_lists_command(registry, tmp_path):
     assert "growth" in text(app_of(registry, tmp_path), "/help")
 

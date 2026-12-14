@@ -220,3 +220,57 @@ def test_hero_appearance_accepted_when_growth_setting_is_off(registry, cfg):
     ctx.bundle.world.settings["growth"] = False
     assert look(ctx, "Седые виски").status == "accepted"
     assert ctx.hero.appearance == "Седые виски"
+
+
+# коды отказов и строки журнала (разбор выживших мутантов, 150.11)
+def test_mark_without_roll_ref_has_proof_code(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert mark(ctx, "feat", "alert").code == "growth_proof"
+
+
+def test_mark_with_failed_roll_has_proof_code(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    ref = roll(ctx, "hard", 1)
+    assert mark(ctx, "feat", "alert", roll_ref=ref).code == "growth_proof"
+
+
+def test_mark_with_low_dc_roll_has_proof_code(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    ref = roll(ctx, "medium", 20)
+    assert mark(ctx, "feat", "alert", roll_ref=ref).code == "growth_proof"
+
+
+def test_mark_unknown_id_code(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert mark(ctx, "ability", "luck").code == "unknown_id"
+
+
+def test_mark_empty_reason_code(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert mark(ctx, "ability", "cha", reason=" ").code == "empty_reason"
+
+
+def test_mark_accepted_logs_id_and_reason(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    decision = mark(ctx, "ability", "cha", reason="убедил совет")
+    assert decision.log == ["Отыграно: cha — убедил совет"]
+
+
+def test_hero_appearance_empty_code(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert look(ctx, " ").code == "empty_text"
+
+
+def test_hero_appearance_accepted_logs_text(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert look(ctx, " Седые виски ").log == ["Внешность: Седые виски"]
+
+
+def test_spell_learned_unknown_spell_code(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert learned(ctx, spell_id="no_such_spell").code == "unknown_spell"
+
+
+def test_spell_learned_accepted_logs_spell_id(registry, cfg):
+    ctx = make_ctx(registry, cfg)
+    assert learned(ctx).log == ["Узнано заклинание: acid_arrow"]

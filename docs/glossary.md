@@ -106,6 +106,17 @@
 | Respite | Передышка | `EpisodeBrief.kind = respite`, `[season] respite_every` | серия, где A-нить — про отношения, а не про угрозу |
 | Dream / aims | Мечта / ближние цели | `NPC.dream`, `NPC.aims`, `NpcAim` | желание НПС и до трёх активных целей не о герое (ядро BACKLOG 222) |
 
+## Рост по отыгранному (шаг 150)
+
+| English | Русский | Id | Примечание |
+|---|---|---|---|
+| Growth by play | Рост по отыгранному | `settings["growth"]`, `/growth on\|off` | режим мира, по умолчанию выкл.: окно повышения поднимает отыгранное |
+| Played | Отыграно | `GrowthState.rolls`, `growth.note_for` | броски героя за уровень (`check:<ab>[:<skill>]`, `save:<ab>`, `attack:<ab>`) и отметки мастера |
+| Growth mark | Отметка мастера | `growth_mark`, `GrowthMark` | сюжетный поступок без броска; черта и заклинание — по удачной проверке Сл 20+ (`roll_ref`) |
+| Learned spell | Узнанное заклинание | `spell_learned`, `LearnedSpell` | учитель / свиток / книга / увидено; в окне — вверху, после выбора уходит |
+| Justification owed | Долг обоснования | `GrowthState.owed`, `justify` | неотыгранные выборы повышения — мастер обосновывает их в сюжете на ближайшем ходу |
+| Level-up scene | Сцена повышения | `GrowthState.scene`, `scene` | сводка выбранного и отыгранного; мастер описывает перемену, внешность — `hero_appearance` |
+
 ## Состояния
 
 | English | Русский | Id | Примечание |
