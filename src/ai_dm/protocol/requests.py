@@ -414,11 +414,16 @@ class UseItem(Request):
 
 
 class UseFeature(Request):
-    """Герой применяет умение класса вне боя (Второе дыхание, Неутомимость): заряд и эффект
-    по данным движка."""
+    """Герой применяет умение класса вне боя (Второе дыхание, Неутомимость, Наложение рук):
+    заряд и эффект по данным движка."""
 
     type: Literal["use_feature"]
-    feature_id: str = Field(description="Id умения героя: second_wind или tireless.")
+    feature_id: str = Field(description="Id умения героя: second_wind, tireless или lay_on_hands.")
+    target: str = Field("", description="lay_on_hands: hero или id NPC в локации; пусто = на себя.")
+    amount: int = Field(
+        0, description="lay_on_hands: очки запаса; 0 = сколько не хватает до максимума."
+    )
+    cure: bool = Field(False, description="lay_on_hands: снять отравление за 5 очков.")
 
 
 class CastSpell(Request):

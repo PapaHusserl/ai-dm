@@ -24,3 +24,19 @@ def tireless_temp(hero, registry, rng) -> int:
     amount = max(1, amount + effect_amount(effect, hero, registry))
     hero.creature.hp_temp = max(hero.creature.hp_temp, amount)
     return hero.creature.hp_temp
+
+
+LAY_CURE_COST = 5
+
+
+def lay_on_hands_heal(pool, creature, amount) -> int:
+    # Наложение рук: лечит не больше недостающего, запас тратится на вылеченное
+    healed = heal(creature, min(amount, creature.hp_max - creature.hp_current))
+    pool.current -= healed
+    return healed
+
+
+def lay_on_hands_cure(pool, creature) -> None:
+    # Наложение рук: 5 очков запаса снимают отравление
+    pool.current -= LAY_CURE_COST
+    creature.conditions = [c for c in creature.conditions if c.id != "poisoned"]

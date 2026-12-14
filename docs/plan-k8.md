@@ -224,13 +224,41 @@ dev-герой — `devtools/grid_heroes.py:build_hero`.
 9. Тактический сдвиг после Второго дыхания — только в бою; вне боя флага нет и ошибки нет.
 10. В правилах рассказчика (`master/prompts/narrator_rules.md`) есть строка `use_feature`; `STATIC_MAX` сдвинут по замеру.
 
+### К8.2
+
+Контракт: `UseFeature` получает поля `target` (`"hero"` или id NPC; нет — сам герой), `amount` (очки; нет — сколько
+не хватает до максимума, но не больше запаса) и `cure` (снять отравление за 5 очков). Правило — `rules/feature_use.py`:
+`lay_on_hands_heal(pool, creature, amount) -> int` и `lay_on_hands_cure(pool, creature)`; бой
+(`combat/actions/paladin.py:lay_on_hands`) зовёт их же. Цель-NPC — как у `spell_target`: в локации, жив, есть
+`creature`.
+
+1. Паладин ранен, `amount` 7 на себя: accepted; HP +7; запас −7; в логе имя, цель, HP.
+2. Без `amount`: лечит min(запас, недостающее); запас тратится на вылеченное.
+3. `amount` больше недостающего: лечит недостающее, тратит только его.
+4. `amount` больше запаса — Invalid `not_enough`, ничего не меняется; `amount` < 0 — Invalid `bad_amount`
+   (0 — как без `amount`).
+5. Цель — раненый NPC рядом: HP NPC растёт, запас падает.
+6. NPC не тот: нет такого — `unknown_npc`; не в локации, мёртв, без `creature` — `bad_target`.
+7. Цель здорова и `cure` нет — Invalid `full_hp`.
+8. `cure`, цель отравлена, запас ≥ 5: отравление снято, запас −5, HP не меняются.
+9. `cure`, цель не отравлена — Invalid `not_poisoned`; запас < 5 — Invalid `no_uses`.
+10. Запас 0 — `no_uses`; не паладин — `no_feature`; бой — `in_combat` (проверки К8.1).
+11. Бой: пункты Наложения рук дают то же, что раньше (`test_k6_p3_paladin.py` зелёный без правок).
+12. Описание полей в `UseFeature` и строка `narrator_rules.md` называют `lay_on_hands`; `STATIC_MAX` — по замеру.
+
 ## Правки по ходу
 
 - К8.1: `devtools/grid_heroes.py` — dev-герой 6+ не собирался (находка доебы): `pick` превращал пару ASI «str+dex» в
   +2 к первой, и ASI уводило характеристику выше 20. Починено (`fitting`, `fits`); тест — все 12 классов собираются на 10.
 - К8.1: `STATIC_MAX` 31080 → 31350 (замер explore 31310); счётчики типов запросов 50 → 51, видимых 48 → 49.
 - К8.1: smells 200 от `use_feature` (6 return) — проверки вынесены в `refusal`, smells 199.
+- К8.2: в схеме протокола нет null — `target` по умолчанию `""`, `amount` по умолчанию 0 = «сколько не хватает»;
+  `bad_amount` — только для отрицательного (сценарий 4 и тест поправлены).
+- К8.2: в `narrator_rules.md` id и поля без обратных кавычек (тест «только известные инструменты»);
+  `STATIC_MAX` 31350 → 31520 (замер explore 31483).
 
 ## Коммит
 
 - К8.1 — ворота зелёные: тесты протокола, master, devtools, К8.1, К8с (≈ 8000 passed), ruff чист, smells 199.
+- К8.2 — ворота зелёные: protocol, master, combat, content, devtools (13494 passed, после правок перепрогнаны
+  упавшие 3 файла и шаг — зелёные), ruff чист, smells 199.

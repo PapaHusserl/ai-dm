@@ -6,6 +6,7 @@ from ai_dm.combat.actions.cleric import restore
 from ai_dm.combat.zone_effects import silenced
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import always_prepared, free_cast_pool, spell_save_dc
+from ai_dm.rules.feature_use import lay_on_hands_cure, lay_on_hands_heal
 from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import effect_of, modifier_params, usable_circles
 from ai_dm.state.creature import ActiveEffect, Expiry
@@ -238,13 +239,11 @@ def lay_on_hands(engine, ref, option) -> list[DomainEvent]:
     pool = engine.creature(ref).resources[POOL]
     engine.part(ref).turn.bonus = False
     if amount == 0:
-        pool.current -= CURE_COST
-        creature = engine.creature(target)
-        creature.conditions = [c for c in creature.conditions if c.id != "poisoned"]
+        lay_on_hands_cure(pool, engine.creature(target))
         engine.log(f"{engine.name(ref)}: Наложение рук — {engine.name(target)} не отравлен")
         return []
-    pool.current -= amount
-    healed = restore(engine, target, amount)
+    healed = lay_on_hands_heal(pool, engine.creature(target), amount)
+    restore(engine, target, 0)
     engine.log(
         f"{engine.name(ref)}: Наложение рук +{healed} → {engine.name(target)}, "
         f"{engine.hp_text(target)}"
