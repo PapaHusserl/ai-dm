@@ -80,6 +80,8 @@ features:
   feature: aura_of_protection
 - level: 8
   feature: ability_score_improvement
+- level: 9
+  feature: abjure_foes
 - level: 10
   feature: aura_of_courage
 - level: 12

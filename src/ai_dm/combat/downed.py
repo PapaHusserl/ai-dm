@@ -18,7 +18,9 @@ INTENT_WORDS = {
 }
 INTENT_OPTIONS = ["keep"] + [f"intent:{name}" for name in INTENTS]
 # заклинания, чьи состояния снимает урон по цели
-UNTIL_DAMAGE = ("sleep", "hypnotic_pattern", "turn_undead", "suggestion", "calm_emotions")
+UNTIL_DAMAGE = (
+    "sleep", "hypnotic_pattern", "turn_undead", "suggestion", "calm_emotions", "abjure_foes",
+)
 
 
 def hero_died_event(hero) -> DomainEvent:

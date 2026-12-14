@@ -1,0 +1,10 @@
+id: oath_of_devotion_spells_9
+name: Заклинания Клятвы преданности (9 уровень)
+description: Луч надежды и Рассеивание магии у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: beacon_of_hope
+- type: spell_access
+  spell: dispel_magic

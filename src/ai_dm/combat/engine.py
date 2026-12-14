@@ -137,6 +137,7 @@ PERFORM = {
     "lay_on_hands": paladin.lay_on_hands,
     "divine_sense": paladin_channel.divine_sense,
     "sacred_weapon": paladin_channel.sacred_weapon,
+    "abjure_foes": paladin_channel.abjure_foes,
     "find_steed": paladin_channel.find_steed,
     "rebuke_toggle": rebuke.toggle,
     "eldritch_smite": warlock.smite,
@@ -502,6 +503,7 @@ class CombatEngine:
             fighter.heroic_warrior(self, ref)
             stand_up(self, ref)
             tempo.start_turn(self, ref)
+            paladin_channel.abjure_turn(self, ref)
             zone_effects.sleet_prone(self, ref)
             return events + move.hazard_check(self, ref)
         return events + downed.death_save(self, ref)

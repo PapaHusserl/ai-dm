@@ -1,13 +1,15 @@
+from fractions import Fraction
+
 from ai_dm.combat import minions
 from ai_dm.combat.actions import rogue
 from ai_dm.combat.zone_effects import silenced
 from ai_dm.combat.zones import distance, range_band_ft
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules.derived import ability_mod, always_prepared, free_cast_pool
+from ai_dm.rules.derived import ability_mod, always_prepared, free_cast_pool, spell_save_dc
 from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import usable_circles
 from ai_dm.state.combat import Participant
-from ai_dm.state.creature import ActiveEffect, CreatureState, Expiry
+from ai_dm.state.creature import ActiveEffect, AppliedCondition, CreatureState, Expiry
 from ai_dm.state.hero import Minion
 
 # Паладин в бою (К6, П3): Божественный канал (Божественное чувство, Священное оружие) и Призыв
@@ -15,6 +17,9 @@ from ai_dm.state.hero import Minion
 CHANNEL = "channel_divinity"
 SENSE = "divine_sense"
 SACRED = "sacred_weapon"
+ABJURE = "abjure_foes"
+# испуг Отвержения -- минута
+ABJURE_ROUNDS = 10
 # Божественное чувство и Священное оружие -- 10 минут
 TEN_MINUTES_S = 600
 SENSE_FT = 60
@@ -44,6 +49,13 @@ def channel_options(engine, ref) -> list:
             ActionOption(
                 id=SENSE, kind=SENSE, label=f"Божественное чувство (канал, осталось {left})",
                 cost="bonus",
+            )
+        )
+    if abjure_ready(engine, ref):
+        result.append(
+            ActionOption(
+                id=ABJURE, kind=ABJURE, label=f"Отвержение врагов (канал, осталось {left})",
+                cost="action",
             )
         )
     if sacred_ready(engine, ref):
@@ -118,6 +130,70 @@ def sacred_info(engine, ref, info) -> None:
     info.bonus_parts = [*info.bonus_parts, ("Священное оружие", bonus)]
     if found[0].params["damage"] == "radiant":
         info.damage_type = "radiant"
+
+
+# Отвержение врагов (паладин 9, решения 17–18 К8)
+
+def abjure_ready(engine, ref) -> bool:
+    return rogue.has(engine, ref, ABJURE) and engine.part(ref).turn.action
+
+
+def danger(engine, ref) -> tuple:
+    # опасность цели: CR монстра (герой -- 0), затем текущие HP
+    cr = Fraction(engine.monster(ref).cr) if engine.monster_of(ref) else Fraction(0)
+    return (cr, engine.creature(ref).hp_current)
+
+
+def abjure_targets(engine, ref) -> list[str]:
+    # враги в 60 фт., не больше мод. Хар (не меньше 1), сильнейшие первыми
+    zones = engine.state.zones
+    me = engine.part(ref)
+    found = [
+        q.ref for q in engine.state.participants
+        if q.side != me.side and q.status == "active"
+        and range_band_ft(distance(zones, me.zone_id, q.zone_id)) <= SENSE_FT
+    ]
+    found.sort(key=lambda one: danger(engine, one), reverse=True)
+    return found[: max(1, ability_mod(engine.heroes[ref], "cha"))]
+
+
+def abjure_foes(engine, ref, option) -> list[DomainEvent]:
+    # действием: спасбросок Мдр, провал -- испуг на 10 раундов или до урона (downed.UNTIL_DAMAGE)
+    engine.part(ref).turn.action = False
+    engine.creature(ref).resources[CHANNEL].current -= 1
+    dc = spell_save_dc(engine.heroes[ref], engine.registry, class_id="paladin")
+    engine.log(f"{engine.name(ref)}: Отвержение врагов")
+    for target_ref in abjure_targets(engine, ref):
+        name = engine.name(target_ref)
+        if engine.save(target_ref, "wis", dc).outcome == "success":
+            engine.log(f"Отвержение врагов: {name} устоял")
+            continue
+        fear = AppliedCondition(
+            id="frightened", source=ABJURE, expires=Expiry(kind="rounds", value=ABJURE_ROUNDS),
+        )
+        if engine.impose(target_ref, fear):
+            engine.log(f"Отвержение врагов: {name} в ужасе")
+    return []
+
+
+def abjure_turn(engine, ref) -> None:
+    # испуганный Отвержением: без бонусного; в зоне паладина -- только движение, иначе -- действие
+    creature = engine.creature(ref)
+    if not any(c.id == "frightened" and c.source == ABJURE for c in creature.conditions):
+        return
+    turn = engine.part(ref).turn
+    turn.bonus = False
+    here = engine.part(ref).zone_id
+    near = any(
+        q.zone_id == here and q.status == "active" and rogue.has(engine, q.ref, ABJURE)
+        for q in engine.state.participants if engine.is_hero(q.ref)
+    )
+    if near:
+        turn.action = False
+        engine.log(f"Отвержение врагов: {engine.name(ref)} только бежит")
+    else:
+        turn.move = 0
+        engine.log(f"Отвержение врагов: {engine.name(ref)} не двигается с места")
 
 
 # Верный скакун
