@@ -7,6 +7,7 @@ from ai_dm.rules.feature_use import (
     lay_on_hands_heal,
     second_wind_heal,
     tireless_temp,
+    wholeness_heal,
 )
 
 
@@ -19,6 +20,15 @@ def _second_wind(hero, ctx, request):
 def _tireless(hero, ctx, request):
     temp = tireless_temp(hero, ctx.registry, ctx.rng)
     return {"temp_hp": temp}, f"{hero.name}: Неутомимость, временные HP {temp}"
+
+
+def _wholeness(hero, ctx, request):
+    creature = hero.creature
+    if creature.hp_current >= creature.hp_max:
+        return Invalid(code="full_hp", message="герой здоров: лечить нечего"), None
+    healed = wholeness_heal(hero, ctx.registry, ctx.rng)
+    hp = f"{creature.hp_current}/{creature.hp_max}"
+    return {"healed": healed}, f"{hero.name}: Целостность тела +{healed} HP, {hp}"
 
 
 def _lay_target(ctx, target):
@@ -78,6 +88,7 @@ def _lay_on_hands(hero, ctx, request):
 # умения, которые применяются вне боя запросом use_feature
 OUT_OF_COMBAT = {
     "second_wind": _second_wind, "tireless": _tireless, "lay_on_hands": _lay_on_hands,
+    "wholeness_of_body": _wholeness,
 }
 
 

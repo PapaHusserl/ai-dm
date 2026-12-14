@@ -26,9 +26,12 @@ def proficiency(hero, registry) -> int:
 
 
 def add_amount(hero, registry, add, class_id) -> int:
-    # значения add / max_add: proficiency_bonus, class_level (+ class_id), spellcasting_modifier
+    # значения add / max_add: proficiency_bonus, class_level (+ class_id), spellcasting_modifier,
+    # wisdom_modifier
     if add is None:
         return 0
+    if add == "wisdom_modifier":
+        return ability_mod(hero, "wis")
     if add == "proficiency_bonus":
         return proficiency(hero, registry)
     if add == "class_level":

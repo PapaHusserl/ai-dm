@@ -1,4 +1,5 @@
-from ai_dm.combat.actions import rogue, standard
+from ai_dm.combat.actions import monk_focus, rogue, standard
+from ai_dm.combat.actions.monk_focus import WIND_ALLY
 from ai_dm.core.dice import parse_dice
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import ability_mod, ability_part, martial_arts_die, proficiency
@@ -17,7 +18,7 @@ STUN = "stunning_strike"
 STUN_USED = "stunning_strike_used"
 # Ошеломляющий удар не прошёл: следующая атака по цели с преимуществом
 STUN_MARK = "stunning_strike_mark"
-FLAGS = (FLURRY, OPEN_HAND, STUN, STUN_USED)
+FLAGS = (FLURRY, OPEN_HAND, STUN, STUN_USED, WIND_ALLY)
 # варианты Открытой ладони в порядке меню (авто-герой берёт первый)
 EFFECTS = {"addle": "Сбить с толку", "push": "Оттолкнуть", "topple": "Опрокинуть"}
 
@@ -148,7 +149,7 @@ def flurry(engine, ref, option) -> list[DomainEvent]:
     rogue.turn_flag(engine, ref, FLURRY)
     events = []
     target = option.params["target"]
-    for _ in range(2):
+    for _ in range(monk_focus.flurry_count(engine, ref)):
         info = unarmed_info(engine, ref)
         targets = reachable(engine, ref, info)
         if target not in targets:
@@ -169,6 +170,7 @@ def patient_defense(engine, ref, option) -> list[DomainEvent]:
         spend_focus(engine, ref)
         standard.guard(engine, ref)
         engine.log(f"{engine.name(ref)}: Терпеливая защита — отход и уклонение")
+        monk_focus.focus_temp(engine, ref)
         return []
     engine.log(f"{engine.name(ref)}: Терпеливая защита — отход")
     return []
@@ -183,6 +185,7 @@ def step_of_wind(engine, ref, option) -> list[DomainEvent]:
         spend_focus(engine, ref)
         turn.disengaged = True
         engine.log(f"{engine.name(ref)}: Поступь ветра — рывок и отход")
+        monk_focus.take_ally(engine, ref, option)
         return []
     engine.log(f"{engine.name(ref)}: Поступь ветра — рывок")
     return []

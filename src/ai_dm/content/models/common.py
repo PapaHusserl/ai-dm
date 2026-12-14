@@ -132,7 +132,9 @@ EffectType = Literal[
 ]
 
 # Закрытые значения полей эффектов: то, что читает движок. Новое значение = правка Literal.
-EffectAdd = Literal["proficiency_bonus", "spellcasting_modifier", "class_level", "weapon_ability"]
+EffectAdd = Literal[
+    "proficiency_bonus", "spellcasting_modifier", "class_level", "weapon_ability", "wisdom_modifier"
+]
 EffectTarget = Literal[
     "saving_throw",
     "damage",

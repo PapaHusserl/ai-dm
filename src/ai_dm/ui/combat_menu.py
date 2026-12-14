@@ -45,7 +45,7 @@ CATEGORY_BY_KIND = {
     "move": "move",
     **dict.fromkeys(("dash", "disengage", "dodge", "second_wind", "stabilize"), "free"),
     "hide_bonus": "free",
-    **dict.fromkeys(("action_surge", "steady_aim", "tireless"), "free"),
+    **dict.fromkeys(("action_surge", "steady_aim", "tireless", "wholeness_of_body"), "free"),
     **dict.fromkeys((
         "rage", "rage_extend", "reckless_attack", "rage_pounce", "brutal_strike", "brutal_follow",
         "tactical_master",

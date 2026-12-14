@@ -418,7 +418,9 @@ class UseFeature(Request):
     заряд и эффект по данным движка."""
 
     type: Literal["use_feature"]
-    feature_id: str = Field(description="Id умения героя: second_wind, tireless или lay_on_hands.")
+    feature_id: str = Field(
+        description="Id умения героя: second_wind, tireless, wholeness_of_body или lay_on_hands."
+    )
     target: str = Field("", description="lay_on_hands: hero или id NPC в локации; пусто = на себя.")
     amount: int = Field(
         0, description="lay_on_hands: очки запаса; 0 = сколько не хватает до максимума."

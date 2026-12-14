@@ -55,6 +55,8 @@ features:
   feature: acrobatic_movement
 - level: 10
   feature: self_restoration
+- level: 10
+  feature: heightened_focus
 - level: 12
   feature: ability_score_improvement
 - level: 16

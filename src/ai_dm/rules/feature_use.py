@@ -1,5 +1,5 @@
 from ai_dm.core.dice import roll_dice
-from ai_dm.rules.derived import effect_amount
+from ai_dm.rules.derived import ability_mod, effect_amount, martial_arts_die
 from ai_dm.rules.healing import heal
 
 
@@ -24,6 +24,14 @@ def tireless_temp(hero, registry, rng) -> int:
     amount = max(1, amount + effect_amount(effect, hero, registry))
     hero.creature.hp_temp = max(hero.creature.hp_temp, amount)
     return hero.creature.hp_temp
+
+
+def wholeness_heal(hero, registry, rng) -> int:
+    # Целостность тела: тратит заряд, лечит кость боевых искусств + Мдр (не меньше 1)
+    hero.creature.resources["wholeness_of_body"].current -= 1
+    die = martial_arts_die(hero, registry)
+    amount = roll_dice(f"1d{die}", rng).total + ability_mod(hero, "wis")
+    return heal(hero, max(1, amount))
 
 
 LAY_CURE_COST = 5

@@ -1,0 +1,15 @@
+id: wholeness_of_body
+name: Целостность тела
+description: 'Бонусным действием вы бросаете кость боевых искусств и восстанавливаете хит-пойнты: выпавшее + модификатор
+  Мудрости (не меньше 1). Использований — по модификатору Мудрости (не меньше одного), все возвращаются после
+  продолжительного отдыха.'
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: wholeness_of_body
+  max_add: wisdom_modifier
+  recover:
+  - "on": long_rest
+    amount: all
+activation: bonus_action

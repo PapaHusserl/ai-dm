@@ -1,5 +1,5 @@
 from ai_dm.combat import aura, downed, opportunity
-from ai_dm.combat.actions import rogue
+from ai_dm.combat.actions import monk_focus, rogue
 from ai_dm.combat.actions.attack import roll_damage, split_dice
 from ai_dm.combat.zone_effects import zone_effects
 from ai_dm.combat.zones import hazards, is_difficult
@@ -61,6 +61,7 @@ def perform(engine, ref, option) -> list[DomainEvent]:
     p.turn.move -= 1
     rogue.mark_moved(engine, ref)
     engine.record_move(ref, p.zone_id, new_zone)
+    monk_focus.wind_follow(engine, ref, p.zone_id, new_zone)
     p.zone_id = new_zone
     engine.log(f"{engine.name(ref)} идёт: {zone_of(engine, new_zone).name}")
     if is_difficult(zone_of(engine, new_zone)):

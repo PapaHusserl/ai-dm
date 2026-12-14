@@ -22,6 +22,7 @@ from ai_dm.combat.actions import (
     fighter,
     metamagic,
     monk,
+    monk_focus,
     paladin,
     paladin_channel,
     parley,
@@ -890,7 +891,34 @@ def focus_options(engine, ref) -> list[ActionOption]:
                 params={"focus": True}, cost="bonus",
             ),
         ]
-    return result
+        result += wind_ally_options(engine, ref)
+    return result + wholeness_options(engine, ref)
+
+
+def wind_ally_options(engine, ref) -> list[ActionOption]:
+    # Обострённый фокус: Поступь ветра за очко с союзником из своей зоны
+    if not monk_focus.heightened(engine, ref):
+        return []
+    return [
+        ActionOption(
+            id=f"step_of_wind_focus:{ally}", kind="step_of_wind",
+            label=f"Поступь ветра: Отход и Рывок с {engine.name(ally)} (1 фокус)",
+            params={"focus": True, "ally": ally}, cost="bonus",
+        )
+        for ally in monk_focus.wind_allies(engine, ref)
+    ]
+
+
+def wholeness_options(engine, ref) -> list[ActionOption]:
+    pool = engine.creature(ref).resources.get("wholeness_of_body")
+    if not rogue.has(engine, ref, "wholeness_of_body") or pool is None or pool.current < 1:
+        return []
+    return [
+        ActionOption(
+            id="wholeness_of_body", kind="wholeness_of_body", label="Целостность тела",
+            cost="bonus",
+        )
+    ]
 
 
 def monk_choice_options(engine, ref) -> list[ActionOption]:

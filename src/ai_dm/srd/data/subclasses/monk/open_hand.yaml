@@ -7,3 +7,5 @@ class_id: monk
 features:
 - level: 3
   feature: open_hand_technique
+- level: 6
+  feature: wholeness_of_body
