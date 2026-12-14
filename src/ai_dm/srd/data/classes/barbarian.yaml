@@ -51,8 +51,14 @@ features:
   feature: extra_attack
 - level: 5
   feature: fast_movement
+- level: 7
+  feature: feral_instinct
+- level: 7
+  feature: instinctive_pounce
 - level: 8
   feature: ability_score_improvement
+- level: 9
+  feature: brutal_strike
 - level: 12
   feature: ability_score_improvement
 - level: 16

@@ -49,6 +49,7 @@ def start_rage(engine, ref, option) -> list[DomainEvent]:
     bonus = rage.damage_bonus(engine.heroes[ref])
     name = engine.name(ref)
     engine.log(f"{name}: Ярость (+{bonus} к урону Силой, сопротивление дроб./кол./руб.)")
+    shed_mindless(engine, ref)
     return []
 
 
@@ -159,3 +160,74 @@ def slips(engine, ref, from_zone_id) -> bool:
     ):
         engine.log(f"  {engine.name(ref)}: Быстрое движение — уход без провокации")
     return True
+
+
+# Варвар 6-10 (К8.3): Безумная ярость, Инстинктивный бросок, Ответный удар.
+MINDLESS = ("charmed", "frightened")
+
+
+def mindless(engine, ref) -> bool:
+    # Безумная ярость (Берсерк 6): в ярости иммунитет к очарованию и испугу
+    return raging(engine, ref) and rogue.has(engine, ref, "mindless_rage")
+
+
+def shed_mindless(engine, ref) -> None:
+    # вход в ярость снимает очарование и испуг
+    if not mindless(engine, ref):
+        return
+    creature = engine.creature(ref)
+    gone = [c for c in creature.conditions if c.id in MINDLESS]
+    if not gone:
+        return
+    creature.conditions = [c for c in creature.conditions if c.id not in MINDLESS]
+    engine.log(f"  {engine.name(ref)}: Безумная ярость снимает очарование и испуг")
+
+
+def can_pounce(engine, ref) -> bool:
+    return can_rage(engine, ref) and rogue.has(engine, ref, "instinctive_pounce")
+
+
+def pounce(engine, ref, option) -> list[DomainEvent]:
+    # Инстинктивный бросок: ярость и переход в соседнюю зону без траты движения;
+    # уход из зоны врага -- по общим правилам провокации
+    from ai_dm.combat import opportunity
+
+    events = start_rage(engine, ref, option)
+    p = engine.part(ref)
+    events += opportunity.provoke(engine, ref, p.zone_id)
+    if not engine.is_capable(ref):
+        return events
+    zone_id = option.params["zone"]
+    engine.record_move(ref, p.zone_id, zone_id)
+    p.zone_id = zone_id
+    zone = [z for z in engine.state.zones if z.id == zone_id][0]
+    engine.log(f"  {engine.name(ref)}: Инстинктивный бросок — {zone.name}")
+    return events
+
+
+def can_retaliate(engine, attacker_ref, ref) -> bool:
+    # Ответный удар (Берсерк 10): реакция есть, дееспособен, атакующий в той же зоне
+    if not rogue.has(engine, ref, "retaliation") or not engine.part(ref).turn.reaction:
+        return False
+    if not engine.is_capable(ref) or rage.incapacitated(engine.creature(ref)):
+        return False
+    if engine.creature(attacker_ref).hp_current <= 0:
+        return False
+    return engine.part(attacker_ref).zone_id == engine.part(ref).zone_id
+
+
+def retaliate(engine, attacker_ref, ref) -> list[DomainEvent]:
+    # реакцией одна атака ближнего боя: оружие в руке или безоружный удар
+    from ai_dm.combat.actions import attack
+
+    if not can_retaliate(engine, attacker_ref, ref):
+        return []
+    hero = engine.heroes[ref]
+    melee = [i for i in attack.attacks_of(engine, ref) if i.kind == "melee"]
+    wanted = hero.equipped.main_hand or "unarmed"
+    chosen = [i for i in melee if i.weapon_id == wanted or i.id == wanted] or melee
+    if not chosen:
+        return []
+    engine.part(ref).turn.reaction = False
+    engine.log(f"  {engine.name(ref)}: Ответный удар")
+    return attack.attack(engine, ref, attacker_ref, chosen[0])

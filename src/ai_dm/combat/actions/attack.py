@@ -12,6 +12,7 @@ from ai_dm.combat import (
 from ai_dm.combat.actions import (
     barbarian,
     bard,
+    brutal,
     features,
     monk,
     monk_auto,
@@ -352,7 +353,7 @@ def spell_disadvantage(engine, ref, target_ref) -> list[str]:
 
 def roll_attack(
     engine, ref, target_ref, bonus, base_adv, label="", parts=None, dc=None, dc_note="",
-    base_note="", strength=False, ability=None
+    base_note="", strength=False, ability=None, brutal=False
 ):
     if dc is None:
         dc = engine.armor_class(target_ref)
@@ -363,6 +364,8 @@ def roll_attack(
     tags = attack_tags(engine, ref, target_ref)
     if strength:
         tags["strength"] = True
+    if brutal:
+        tags["brutal"] = True
     request = RollRequest(
         kind="attack", actor=engine.actor(ref), actor_id=ref, target=engine.actor(target_ref),
         target_id=target_ref, tags=tags, base_adv=base_adv,
@@ -640,6 +643,23 @@ def weapon_damage_mods(engine, ref) -> int:
     return total
 
 
+def brutal_effect(engine, ref, target_ref, info, base_adv) -> str | None:
+    # Жестокий удар: метка тратится на атаку Силой без помехи (помеха гасит преимущество
+    # Безрассудной -- отказываться не от чего, метка ждёт следующей атаки)
+    if not brutal.ready(engine, ref, info):
+        return None
+    request = RollRequest(
+        kind="attack", actor=engine.actor(ref), actor_id=ref, target=engine.actor(target_ref),
+        target_id=target_ref, tags={**attack_tags(engine, ref, target_ref), "brutal": True},
+        base_adv=base_adv, now_s=engine.world.clock.now_s,
+    )
+    mods = engine.modifiers.collect(request, engine.registry)
+    hindered = base_adv == "disadvantage" or spell_disadvantage(engine, ref, target_ref)
+    if hindered or any(m.disadvantage for m in mods):
+        return None
+    return brutal.spend(engine, ref)
+
+
 def attack(
     engine, ref, target_ref, info, nonlethal=False, provoked=False, ammo=None
 ) -> list[DomainEvent]:
@@ -658,10 +678,12 @@ def attack(
     if ac != engine.armor_class(target_ref, pierce):
         notes.append("рассекает магические щиты")
     spend_ammo(engine, ref, info, ammo)
+    strike = brutal_effect(engine, ref, target_ref, info, base_adv)
     result = roll_attack(
         engine, ref, target_ref, info.bonus, base_adv, info.name, info.bonus_parts, ac,
         ", ".join(notes), base_label(engine, ref, target_ref, info), strength=info.strength,
         ability=hero_attack_ability(engine, ref, info),
+        brutal=strike is not None,
     )
     barbarian.keep(engine, ref)
     if mirror.deflect(engine, target_ref, result):
@@ -684,6 +706,8 @@ def attack(
         total += colossus_damage(engine, ref, target_ref, crit, info.damage_type)
         total += sneak.damage(engine, ref, target_ref, info, result)
         total += frenzy_damage(engine, ref, info, crit)
+        if strike is not None:
+            total += brutal.extra_damage(engine, crit)
         if result.advantage == "advantage" and info.advantage_dice is not None:
             total += roll_damage(
                 engine, ref, info.advantage_dice, 0, crit, label=f"Урон ({info.name}, доп.)",
@@ -714,6 +738,10 @@ def attack(
         arrow_conditions(engine, ref, target_ref, ammo, effects)
         events += mastery.on_hit(engine, ref, target_ref, info, dealt.final, provoked)
         events += rebuke.react(engine, target_ref, ref, dealt)
+        if strike is not None:
+            events += brutal.on_hit(engine, ref, target_ref, strike)
+        if dealt.final > 0 and engine.is_hero(target_ref):
+            events += barbarian.retaliate(engine, ref, target_ref)
         paladin.open_window(engine, ref, target_ref, info, crit)
         warlock.open_window(engine, ref, target_ref, info, crit)
         return events

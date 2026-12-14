@@ -7,3 +7,7 @@ class_id: barbarian
 features:
 - level: 3
   feature: frenzy
+- level: 6
+  feature: mindless_rage
+- level: 10
+  feature: retaliation

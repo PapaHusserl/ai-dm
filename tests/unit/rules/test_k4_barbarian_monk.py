@@ -129,7 +129,8 @@ def test_class_features_1_to_5(registry, class_id, features):
 ])
 def test_subclass_feature_on_level_3(registry, subclass_id, feature):
     rows = registry.get("subclass", subclass_id).features
-    assert [(r.level, r.feature) for r in rows] == [(3, feature)]
+    # К8: дальше идут умения 6+ (Берсерк -- 6 и 10)
+    assert [(r.level, r.feature) for r in rows if r.level <= 5] == [(3, feature)]
 
 
 # В2, М3: защита без доспехов

@@ -15,6 +15,7 @@ from ai_dm.combat import (
 from ai_dm.combat.actions import (
     barbarian,
     breath,
+    brutal,
     cast,
     cleric,
     druid,
@@ -759,11 +760,52 @@ def rage_options(engine, ref) -> list[ActionOption]:
     if barbarian.can_rage(engine, ref):
         pool = engine.creature(ref).resources["rage"]
         label = f"Ярость (осталось {pool.current})"
-        return [ActionOption(id="rage", kind="rage", label=label, cost="bonus")]
+        return [ActionOption(id="rage", kind="rage", label=label, cost="bonus")] + pounce_options(
+            engine, ref
+        )
     if barbarian.can_extend(engine, ref):
         label = "Продлить ярость"
         return [ActionOption(id="rage_extend", kind="rage_extend", label=label, cost="bonus")]
     return []
+
+
+def pounce_options(engine, ref) -> list[ActionOption]:
+    # Инстинктивный бросок (варвар 7): ярость с переходом в соседнюю зону
+    if not barbarian.can_pounce(engine, ref):
+        return []
+    here = [z for z in engine.state.zones if z.id == engine.part(ref).zone_id][0]
+    return [
+        ActionOption(
+            id=f"rage_pounce:{z.id}", kind="rage_pounce", label=f"Ярость с броском: {z.name}",
+            params={"zone": z.id}, cost="bonus",
+        )
+        for z in engine.state.zones
+        if z.id in here.adjacent
+    ]
+
+
+def brutal_options(engine, ref) -> list[ActionOption]:
+    # Жестокий удар (варвар 9): эффект следующей атаки Силой; подход после толчка
+    if not engine.is_hero(ref):
+        return []
+    options = []
+    if brutal.can_choose(engine, ref):
+        options += [
+            ActionOption(
+                id=f"brutal_strike:{effect}", kind="brutal_strike", label=name,
+                params={"effect": effect}, cost="free",
+            )
+            for effect, name in brutal.EFFECTS.items()
+        ]
+    zone_id = brutal.follow_zone(engine, ref)
+    if zone_id is not None:
+        options.append(
+            ActionOption(
+                id="brutal_follow", kind="brutal_follow", label="Подойти к отброшенной цели",
+                params={"zone": zone_id}, cost="free",
+            )
+        )
+    return options
 
 
 def reckless_options(engine, ref) -> list[ActionOption]:
@@ -950,6 +992,7 @@ def list_options(engine, ref) -> list[ActionOption]:
     options += move_options(engine, ref)
     options += bonus_actions(engine, ref) + strike_options(engine, ref)
     options += reckless_options(engine, ref) + monk_choice_options(engine, ref)
+    options += brutal_options(engine, ref)
     options += caster_options.free_options(engine, ref)
     options += paladin_options(engine, ref)
     options += summons.summon_options(engine, ref)

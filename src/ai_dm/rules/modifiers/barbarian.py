@@ -7,6 +7,9 @@ from ai_dm.rules.modifiers.base import Modifier
 def reckless_attacker(request) -> bool:
     # атака Силой варвара с Безрассудной атакой
     actor = request.actor
+    # Жестокий удар (тег brutal) отказывается от этого преимущества
+    if request.tags.get("brutal"):
+        return False
     return bool(request.tags.get("strength")) and is_hero(actor) \
         and rage.has_flag(actor, rage.RECKLESS)
 

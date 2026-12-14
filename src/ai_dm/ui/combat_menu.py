@@ -46,7 +46,9 @@ CATEGORY_BY_KIND = {
     **dict.fromkeys(("dash", "disengage", "dodge", "second_wind", "stabilize"), "free"),
     "hide_bonus": "free",
     **dict.fromkeys(("action_surge", "steady_aim", "tireless"), "free"),
-    **dict.fromkeys(("rage", "rage_extend", "reckless_attack"), "free"),
+    **dict.fromkeys((
+        "rage", "rage_extend", "reckless_attack", "rage_pounce", "brutal_strike", "brutal_follow"
+    ), "free"),
     **dict.fromkeys(("martial_strike", "flurry"), "target"),
     **dict.fromkeys(("patient_defense", "step_of_wind", "stunning_strike"), "free"),
     **dict.fromkeys(("bardic_inspiration", "font_of_inspiration"), "free"),

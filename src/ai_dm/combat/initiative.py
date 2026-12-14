@@ -1,3 +1,4 @@
+from ai_dm.combat.actions import rogue
 from ai_dm.rules.derived import ability_modifier, initiative_bonus
 from ai_dm.rules.roll_pipeline import RollRequest, roll
 
@@ -16,8 +17,12 @@ def roll_initiative(engine) -> None:
         else:
             bonus = ability_modifier(dex_score(engine, p.ref))
         base_adv = "normal"
-        if p.surprised:
+        feral = engine.is_hero(p.ref) and rogue.has(engine, p.ref, "feral_instinct")
+        if p.surprised and not feral:
             base_adv = "disadvantage"
+        elif feral and not p.surprised:
+            # Дикий инстинкт (варвар 7); внезапность гасит преимущество
+            base_adv = "advantage"
         request = RollRequest(
             kind="initiative", actor=engine.actor(p.ref), actor_id=p.ref, ability="dex",
             bonus=bonus, base_adv=base_adv,

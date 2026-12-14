@@ -19,6 +19,7 @@ from ai_dm.combat.actions import (
     barbarian,
     bard,
     breath,
+    brutal,
     cast,
     cast_conditions,
     cleric,
@@ -98,6 +99,9 @@ PERFORM = {
     "rage": barbarian.start_rage,
     "rage_extend": barbarian.extend_rage,
     "reckless_attack": barbarian.reckless,
+    "rage_pounce": barbarian.pounce,
+    "brutal_strike": brutal.choose,
+    "brutal_follow": brutal.follow,
     "martial_strike": monk.martial_strike,
     "flurry": monk.flurry,
     "patient_defense": monk.patient_defense,
@@ -521,6 +525,10 @@ class CombatEngine:
         if self.monster_of(ref) and condition.id in self.monster(ref).condition_immunities:
             word = self.registry.get("condition", condition.id).name
             self.log(f"  {self.name(ref)}: иммунитет к состоянию {word}")
+            return False
+        if condition.id in barbarian.MINDLESS and barbarian.mindless(self, ref):
+            word = self.registry.get("condition", condition.id).name
+            self.log(f"  {self.name(ref)}: Безумная ярость — не {word}")
             return False
         if condition.id in WARDED and self.warded(ref, condition.source):
             word = self.registry.get("condition", condition.id).name
