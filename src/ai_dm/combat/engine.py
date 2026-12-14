@@ -50,7 +50,7 @@ from ai_dm.combat.monster_traits import PackTacticsSource
 from ai_dm.combat.setup import CombatSetupError, validate_start
 from ai_dm.combat.zones import CoverSource, ElevationSource
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules import divine
+from ai_dm.rules import divine, indomitable
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.cast_checks import default_cast_check_registry
 from ai_dm.rules.creatures import hp_label, live_effects
@@ -94,6 +94,7 @@ PERFORM = {
     "horde_breaker": features.horde_breaker,
     "cleave": fighter.cleave,
     "action_surge": fighter.action_surge,
+    "tactical_master": fighter.tactic,
     "steady_aim": rogue.steady_aim,
     "cunning_strike": rogue.cunning_strike,
     "rage": barbarian.start_rage,
@@ -355,6 +356,8 @@ class CombatEngine:
             tags=tags, bonus_parts=parts, base_adv=base_adv,
         )
         result = roll(request, self.rng, self.registry, modifiers=self.modifiers)
+        if ref in self.heroes:
+            result = indomitable.apply(self.heroes[ref], self.registry, self.rng, result)
         self.log(f"  {self.name(ref)}: спасбросок {ability}: {result.log.text}")
         return result
 
@@ -489,6 +492,7 @@ class CombatEngine:
         barbarian.check(self, ref)
         druid.check(self, ref)
         if p.status == "active":
+            fighter.heroic_warrior(self, ref)
             stand_up(self, ref)
             tempo.start_turn(self, ref)
             zone_effects.sleet_prone(self, ref)

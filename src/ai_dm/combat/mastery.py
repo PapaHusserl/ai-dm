@@ -3,6 +3,8 @@ from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import proficiency, weapon_ability_mod
 from ai_dm.state.creature import ActiveEffect, AppliedCondition, Expiry
 
+TACTIC = "tactical_master"
+
 
 def mastery_of(engine, ref, info) -> str | None:
     # мастерство срабатывает, только если оружие выбрано в листе героя
@@ -11,7 +13,17 @@ def mastery_of(engine, ref, info) -> str | None:
     hero = engine.heroes[ref]
     if info.weapon_id not in hero.sheet.weapon_masteries:
         return None
-    return engine.registry.get("weapon", info.weapon_id).mastery
+    own = engine.registry.get("weapon", info.weapon_id).mastery
+    tactic = [e for e in engine.creature(ref).active_effects if e.id == TACTIC]
+    return tactic[0].params["mastery"] if tactic and own else own
+
+
+def drop_tactic(engine, ref, info) -> None:
+    # Мастер тактики: метка действует на одну атаку оружием с мастерством, снимается и при промахе
+    if mastery_of(engine, ref, info) is None:
+        return
+    creature = engine.creature(ref)
+    creature.active_effects = [e for e in creature.active_effects if e.id != TACTIC]
 
 
 def on_hit(engine, ref, target_ref, info, damage, provoked=False) -> list[DomainEvent]:

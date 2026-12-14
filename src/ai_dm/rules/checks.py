@@ -1,4 +1,4 @@
-from ai_dm.rules import tactical_mind
+from ai_dm.rules import indomitable, tactical_mind
 from ai_dm.rules.derived import (
     saving_throw_bonus,
     saving_throw_parts,
@@ -64,4 +64,5 @@ def saving_throw(
         dc=dc,
         now_s=now_s,
     )
-    return roll(request, rng, registry, modifiers=modifiers, rerollers=rerollers)
+    result = roll(request, rng, registry, modifiers=modifiers, rerollers=rerollers)
+    return indomitable.apply(hero, registry, rng, result)

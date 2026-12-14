@@ -737,6 +737,7 @@ def attack(
         # после урона: сон от стрелы не снимается её же попаданием
         arrow_conditions(engine, ref, target_ref, ammo, effects)
         events += mastery.on_hit(engine, ref, target_ref, info, dealt.final, provoked)
+        mastery.drop_tactic(engine, ref, info)
         events += rebuke.react(engine, target_ref, ref, dealt)
         if strike is not None:
             events += brutal.on_hit(engine, ref, target_ref, strike)
@@ -746,6 +747,7 @@ def attack(
         warlock.open_window(engine, ref, target_ref, info, crit)
         return events
     graze, graze_events = mastery.on_miss(engine, ref, target_ref, info)
+    mastery.drop_tactic(engine, ref, info)
     events.append(attack_event(ref, target_ref, info.id, info.kind, "miss", graze))
     return events + graze_events
 

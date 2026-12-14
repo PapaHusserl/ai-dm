@@ -282,6 +282,13 @@ def mastery_growth(char_class, level: int) -> int:
     return by_level(table, level) - by_level(table, level - 1)
 
 
+def extra_style_at(subclass, level: int) -> set[str]:
+    # Чемпион 7: второй боевой стиль -- тот же выбор, что стиль класса
+    refs = [r for r in subclass.features if r.level == level]
+    found = any(r.feature == "additional_fighting_style" for r in refs)
+    return {"fighting_style"} if found else set()
+
+
 def required_choices(hero, registry, level: int) -> set[str]:
     # что игрок обязан выбрать при получении уровня level (после level_up):
     # fighting_style, expertise, weapon_mastery, cantrip, spellbook, savant_spell, subclass,
@@ -312,6 +319,7 @@ def required_choices(hero, registry, level: int) -> set[str]:
     if entry.subclass_id is not None:
         subclass = registry.get("subclass", entry.subclass_id)
         result |= option_features_at(registry, subclass.features, level)
+        result |= extra_style_at(subclass, level)
     elif level == SUBCLASS_LEVEL and registry.subclasses_of(entry.class_id):
         result.add("subclass")
     return result

@@ -17,7 +17,8 @@ RANK_BY_KIND = {
     "move": 1,
     **dict.fromkeys(("dodge", "second_wind", "action_surge", "steady_aim", "tireless"), 2),
     **dict.fromkeys((
-        "rage", "rage_extend", "reckless_attack", "rage_pounce", "brutal_strike", "brutal_follow"
+        "rage", "rage_extend", "reckless_attack", "rage_pounce", "brutal_strike", "brutal_follow",
+        "tactical_master",
     ), 2),
     **dict.fromkeys(("martial_strike", "flurry"), 0),
     **dict.fromkeys(("patient_defense", "stunning_strike"), 2),

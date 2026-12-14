@@ -19,6 +19,7 @@ from ai_dm.combat.actions import (
     cast,
     cleric,
     druid,
+    fighter,
     metamagic,
     monk,
     paladin,
@@ -784,6 +785,20 @@ def pounce_options(engine, ref) -> list[ActionOption]:
     ]
 
 
+def tactic_options(engine, ref) -> list[ActionOption]:
+    # Мастер тактики (воин 9): свойство следующей атаки оружием с мастерством
+    p = engine.part(ref)
+    if not (p.turn.action or p.turn.attacks_left > 0) or not fighter.can_tactic(engine, ref):
+        return []
+    return [
+        ActionOption(
+            id=f"tactical_master:{key}", kind="tactical_master", label=name,
+            params={"mastery": key}, cost="free",
+        )
+        for key, name in fighter.TACTICS.items()
+    ]
+
+
 def brutal_options(engine, ref) -> list[ActionOption]:
     # Жестокий удар (варвар 9): эффект следующей атаки Силой; подход после толчка
     if not engine.is_hero(ref):
@@ -992,7 +1007,7 @@ def list_options(engine, ref) -> list[ActionOption]:
     options += move_options(engine, ref)
     options += bonus_actions(engine, ref) + strike_options(engine, ref)
     options += reckless_options(engine, ref) + monk_choice_options(engine, ref)
-    options += brutal_options(engine, ref)
+    options += brutal_options(engine, ref) + tactic_options(engine, ref)
     options += caster_options.free_options(engine, ref)
     options += paladin_options(engine, ref)
     options += summons.summon_options(engine, ref)

@@ -47,7 +47,8 @@ CATEGORY_BY_KIND = {
     "hide_bonus": "free",
     **dict.fromkeys(("action_surge", "steady_aim", "tireless"), "free"),
     **dict.fromkeys((
-        "rage", "rage_extend", "reckless_attack", "rage_pounce", "brutal_strike", "brutal_follow"
+        "rage", "rage_extend", "reckless_attack", "rage_pounce", "brutal_strike", "brutal_follow",
+        "tactical_master",
     ), "free"),
     **dict.fromkeys(("martial_strike", "flurry"), "target"),
     **dict.fromkeys(("patient_defense", "step_of_wind", "stunning_strike"), "free"),

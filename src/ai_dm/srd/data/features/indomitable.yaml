@@ -1,0 +1,13 @@
+id: indomitable
+name: Несгибаемость
+description: Если вы провалили спасбросок, вы можете перебросить его с бонусом, равным вашему уровню воина. Вы должны
+  использовать новый результат. Повторно — после продолжительного отдыха.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: indomitable
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all

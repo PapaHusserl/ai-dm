@@ -58,6 +58,10 @@ features:
   feature: ability_score_improvement
 - level: 8
   feature: ability_score_improvement
+- level: 9
+  feature: indomitable
+- level: 9
+  feature: tactical_master
 - level: 12
   feature: ability_score_improvement
 - level: 14

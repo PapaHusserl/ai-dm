@@ -9,3 +9,7 @@ features:
   feature: improved_critical
 - level: 3
   feature: remarkable_athlete
+- level: 7
+  feature: additional_fighting_style
+- level: 10
+  feature: heroic_warrior
