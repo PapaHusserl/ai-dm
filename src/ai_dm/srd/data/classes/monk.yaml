@@ -45,8 +45,16 @@ features:
   feature: extra_attack
 - level: 5
   feature: stunning_strike
+- level: 6
+  feature: empowered_strikes
+- level: 7
+  feature: evasion
 - level: 8
   feature: ability_score_improvement
+- level: 9
+  feature: acrobatic_movement
+- level: 10
+  feature: self_restoration
 - level: 12
   feature: ability_score_improvement
 - level: 16

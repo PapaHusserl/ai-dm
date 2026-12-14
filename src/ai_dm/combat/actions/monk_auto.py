@@ -1,3 +1,5 @@
+import copy
+
 from ai_dm.combat.actions import rogue
 from ai_dm.combat.actions.monk import FOCUS, focus_dc, focus_left, spend_focus
 from ai_dm.combat.zones import distance, range_band_ft
@@ -92,3 +94,46 @@ def slow_fall(engine, ref) -> int:
     cut = 5 * engine.heroes[ref].sheet.class_level("monk")
     engine.log(f"  {engine.name(ref)}: Медленное падение (−{cut})")
     return cut
+
+
+def damage_rank(engine, ref, damage_type) -> int:
+    # чем больше, тем больнее цели: иммунитет 0, сопротивление 1, обычный 2, уязвимость 3
+    if not engine.monster_of(ref):
+        return 2
+    monster = engine.monster(ref)
+    if damage_type in monster.damage_immunities:
+        return 0
+    if damage_type in monster.damage_resistances:
+        return 1
+    return 3 if damage_type in monster.damage_vulnerabilities else 2
+
+
+def empowered(engine, ref, target_ref, info):
+    # Мощные удары (монах 6, решение 13): безоружный удар -- силовой; дробящий, если его
+    # цель режет меньше
+    if info.id != "unarmed" or not rogue.has(engine, ref, "empowered_strikes"):
+        return info
+    force = damage_rank(engine, target_ref, "force")
+    kind = "bludgeoning" if damage_rank(engine, target_ref, "bludgeoning") > force else "force"
+    word = "силовым полем" if kind == "force" else "дробящим"
+    engine.log(f"  {engine.name(ref)}: Мощные удары — {word}")
+    changed = copy.copy(info)
+    changed.damage_type = kind
+    return changed
+
+
+# Самовосстановление (монах 10): одно состояние за конец своего хода, по порядку
+RESTORED = ("charmed", "frightened", "poisoned")
+
+
+def self_restore(engine, ref) -> None:
+    if not rogue.has(engine, ref, "self_restoration"):
+        return
+    creature = engine.creature(ref)
+    for state in RESTORED:
+        found = [c for c in creature.conditions if c.id == state]
+        if found:
+            creature.conditions.remove(found[0])
+            name = engine.registry.get("condition", state).name
+            engine.log(f"{engine.name(ref)}: Самовосстановление — снято «{name}»")
+            return

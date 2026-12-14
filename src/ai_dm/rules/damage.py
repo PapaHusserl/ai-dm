@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
 from ai_dm.core.dice import roll_damage_dice
+from ai_dm.rules import evasion
 from ai_dm.rules.checks import saving_throw
 from ai_dm.rules.creatures import creature_of, end_concentration, live_effects
 from ai_dm.rules.inventory import find_item
@@ -130,19 +131,22 @@ def hazard_dice(level: int, severity: str, registry) -> str:
 def roll_hazard(
     hero, severity: str, damage_type: str, registry, rng, *,
     failed_save: bool = False, now_s=None, level: int | None = None, half: bool = False,
+    ability: str | None = None,
 ) -> HazardResult:
-    # level -- уровень для кубов (нет -- уровень героя); half -- спасбросок пройден, урон вдвое
+    # level -- уровень для кубов (нет -- уровень героя); half -- спасбросок пройден, урон вдвое;
+    # ability -- характеристика спасброска (Уклонение при Лов: успех 0, провал половина)
     dice = hazard_dice(hero.sheet.level if level is None else level, severity, registry)
     if severity == "deadly" and not (failed_save or half):
         raise HazardError("смертельный урон только после проваленного спасброска")
     rolled = roll_damage_dice(dice, 0, rng)
-    applied = apply_damage(
-        hero, rolled.total // 2 if half else rolled.total, damage_type, registry, now_s=now_s
-    )
-    if half:
-        applied.notes.insert(
-            0, adjust_note("Спасбросок пройден", None, rolled.total, rolled.total // 2, damage_type)
-        )
+    amount = rolled.total // 2 if half else rolled.total
+    label = "Спасбросок пройден" if half else None
+    if evasion.applies(hero, registry, ability):
+        amount = evasion.scale(hero, registry, ability, rolled.total, half, True)
+        label = "Уклонение"
+    applied = apply_damage(hero, amount, damage_type, registry, now_s=now_s)
+    if label is not None:
+        applied.notes.insert(0, adjust_note(label, None, rolled.total, amount, damage_type))
     log = RollLogEntry(text=damage_log_text(
         rolled, 0, False, label="Урон (опасность)", damage_type=damage_type
     ))

@@ -8,4 +8,5 @@ effects:
 - type: modifier
   target: speed
   value: 10
+  value_by_level: {2: 10, 6: 15, 10: 20}
   when: unarmored

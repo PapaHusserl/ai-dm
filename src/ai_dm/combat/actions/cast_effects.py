@@ -13,6 +13,7 @@ from ai_dm.combat.actions.cast_support import (
 )
 from ai_dm.core.dice import roll_dice
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import evasion
 from ai_dm.rules.derived import effect_amount, spell_save_dc
 from ai_dm.rules.healing import grant_max_hp, heal
 from ai_dm.rules.inventory import add_catalog_item
@@ -322,7 +323,7 @@ def cast_burst(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
         if q.ref == ref or q.zone_id != zone_id or q.status not in TARGETABLE:
             continue
         saved = engine.save(q.ref, save.ability, dc).outcome == "success"
-        amount = rolled.total // 2 if saved else rolled.total
+        amount = evasion.in_combat(engine, q.ref, save.ability, rolled.total, saved)
         dealt = engine.damage(q.ref, amount, burst.damage_type)
         engine.log_notes(dealt)
         engine.log(f"  {engine.name(q.ref)}: {engine.hp_text(q.ref)}")

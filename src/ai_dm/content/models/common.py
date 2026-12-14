@@ -231,6 +231,8 @@ class EffectSpec(ContentModel):
     max_add: EffectAdd | None = None
     # максимум пула по уровню героя (ключ -- уровень); перекрывает max
     max_by_level: dict[int, int] | None = None
+    # value по уровню источника (Движение без доспехов монаха); перекрывает value
+    value_by_level: dict[int, int] | None = None
     # id заклинания (spell_access: всегда подготовлено, бесплатные касты из pool)
     spell: str | None = None
     # spell_access: на себя без ячейки сколько угодно (Доспехи теней колдуна)

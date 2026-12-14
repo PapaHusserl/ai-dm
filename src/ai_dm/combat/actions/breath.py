@@ -6,6 +6,7 @@ from ai_dm.combat.area import affected_zones
 from ai_dm.combat.zones import cover_dc_bonus
 from ai_dm.core.dice import roll_dice
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import evasion
 from ai_dm.rules.creatures import live_effects
 from ai_dm.rules.derived import spell_save_dc
 from ai_dm.rules.spellcasting import effect_of
@@ -91,7 +92,8 @@ def perform(engine, ref, option) -> list[DomainEvent]:
         if q.zone_id != engine.part(ref).zone_id:
             cover = cover_dc_bonus([z for z in engine.state.zones if z.id == q.zone_id][0])
         saved = engine.save(q.ref, cone.ability, dc, cover).outcome == "success"
-        dealt = engine.damage(q.ref, total // 2 if saved else total, kind)
+        amount = evasion.in_combat(engine, q.ref, cone.ability, total, saved)
+        dealt = engine.damage(q.ref, amount, kind)
         engine.log_notes(dealt)
         engine.log(f"  {engine.name(q.ref)}: {engine.hp_text(q.ref)}")
         events.append(attack_event(ref, q.ref, spell.id, "spell", "auto", dealt.final))

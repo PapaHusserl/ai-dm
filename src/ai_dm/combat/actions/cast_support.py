@@ -8,6 +8,7 @@ from ai_dm.combat.actions.attack import (
     split_dice,
 )
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import evasion
 from ai_dm.rules.creatures import end_concentration
 from ai_dm.rules.derived import (
     hero_feature_ids,
@@ -158,10 +159,8 @@ def damage_on_save(engine, pair, spell, total, saved) -> list[DomainEvent]:
     ref, target_ref = pair
     save = effect_of(spell, "save_effect")
     effect = effect_of(spell, "damage")
-    amount = total
-    if saved:
-        half = save.mode == "half" or is_potent(engine, engine.heroes[ref], spell)
-        amount = total // 2 if half else 0
+    half = save.mode == "half" or is_potent(engine, engine.heroes[ref], spell)
+    amount = evasion.in_combat(engine, target_ref, save.ability, total, saved, half)
     dealt = engine.damage(target_ref, amount, effect.damage_type)
     engine.log_notes(dealt)
     engine.log(f"  {engine.name(target_ref)}: {engine.hp_text(target_ref)}")

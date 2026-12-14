@@ -692,6 +692,7 @@ def attack(
     if result.outcome in ("hit", "crit"):
         crit = result.outcome == "crit"
         features.athlete_crit(engine, ref, crit)
+        info = monk_auto.empowered(engine, ref, target_ref, info)
         if info.dice is None:
             total = fixed_damage(engine, info)
         else:

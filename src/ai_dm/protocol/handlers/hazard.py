@@ -96,6 +96,7 @@ def spring(ctx, location, placed):
         hazard = roll_hazard(
             hero, trap.severity_by_level.get(band, trap.severity), trap.damage_type, ctx.registry,
             ctx.rng, failed_save=failed, half=not failed, now_s=now_s, level=level,
+            ability=trap.save.ability if trap.save is not None else None,
         )
         log += [hazard.log.text, *hazard.damage.notes]
         tail, data["hero_status"], _ = hazard_aftermath(ctx, hazard)

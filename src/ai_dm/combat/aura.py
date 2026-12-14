@@ -2,6 +2,7 @@ from ai_dm.combat import downed
 from ai_dm.combat.actions.attack import attack_event, roll_damage, split_dice
 from ai_dm.core.dice import parse_dice
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import evasion
 from ai_dm.rules.derived import spell_save_dc
 from ai_dm.state.creature import ActiveEffect
 
@@ -79,10 +80,9 @@ def hit_by_aura(engine, pair, effect) -> list[DomainEvent]:
     )
     dc = spell_save_dc(engine.heroes[caster_ref], engine.registry, params["spell"])
     saved = engine.save(ref, params["ability"], dc).outcome == "success"
-    amount = rolled.total
-    if saved:
-        # по умолчанию половина; mode "none" (Призыв животных) -- ничего
-        amount = 0 if params.get("mode") == "none" else amount // 2
+    # по умолчанию половина; mode "none" (Призыв животных) -- ничего; Уклонение -- rules/evasion
+    half = params.get("mode") != "none"
+    amount = evasion.in_combat(engine, ref, params["ability"], rolled.total, saved, half)
     dealt = engine.damage(ref, amount, params["damage_type"])
     engine.log_notes(dealt)
     engine.log(f"  {engine.name(ref)}: {engine.hp_text(ref)}")

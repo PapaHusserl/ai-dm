@@ -7,6 +7,7 @@ from ai_dm.combat.actions.cast_support import (
 )
 from ai_dm.combat.zones import distance
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import evasion
 from ai_dm.rules.derived import (
     ability_mod,
     spell_attack_bonus,
@@ -153,7 +154,7 @@ def strike(engine, ref, spell, target_ref) -> list[DomainEvent]:
     )
     dc = spell_save_dc(hero, registry, spell.id)
     saved = engine.save(target_ref, spec.ability, dc).outcome == "success"
-    amount = rolled.total // 2 if saved else rolled.total
+    amount = evasion.in_combat(engine, target_ref, spec.ability, rolled.total, saved)
     dealt = engine.damage(target_ref, amount, spec.damage_type)
     engine.log_notes(dealt)
     engine.log(f"  {engine.name(target_ref)}: {engine.hp_text(target_ref)}")

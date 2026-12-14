@@ -1,4 +1,5 @@
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import evasion
 
 
 def explode(engine, ref) -> list[DomainEvent]:
@@ -23,9 +24,8 @@ def explode(engine, ref) -> list[DomainEvent]:
     )
     events = []
     for victim in victims:
-        amount = rolled.total
-        if engine.save(victim, burst.save, burst.dc).outcome == "success":
-            amount //= 2
+        saved = engine.save(victim, burst.save, burst.dc).outcome == "success"
+        amount = evasion.in_combat(engine, victim, burst.save, rolled.total, saved)
         dealt = engine.damage(victim, amount, burst.damage_type)
         engine.log_notes(dealt)
         engine.log(f"  {engine.name(victim)}: {engine.hp_text(victim)}")

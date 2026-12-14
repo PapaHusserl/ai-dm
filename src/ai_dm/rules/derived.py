@@ -676,8 +676,17 @@ def speed_bonuses(hero, registry) -> list[tuple[str, int]]:
             if effect.type != "modifier" or effect.target != "speed":
                 continue
             if gear_fits(hero, effect.when):
-                result.append((source.name, effect.value or 0))
+                result.append((source.name, effect_value(hero, registry, source, effect)))
     return result
+
+
+def effect_value(hero, registry, source, effect) -> int:
+    # value_by_level (Движение без доспехов: 10 / 15 / 20) -- по уровню источника умения
+    table = getattr(effect, "value_by_level", None)
+    if table is None:
+        return effect.value or 0
+    level = dict(hero_feature_levels(hero, registry)).get(source.id, hero.sheet.level)
+    return by_level(table, level)
 
 
 def proficiency_extras(hero, registry) -> set[str]:
