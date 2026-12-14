@@ -1,20 +1,13 @@
-from ai_dm.core.dice import roll_dice
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules.derived import effect_amount, hero_feature_ids
-from ai_dm.rules.healing import heal
+from ai_dm.rules.derived import hero_feature_ids
+from ai_dm.rules.feature_use import second_wind_heal, tireless_temp
 from ai_dm.state.creature import ActiveEffect, Expiry
 
 
 def second_wind(engine, ref, option) -> list[DomainEvent]:
     hero = engine.heroes[ref]
     engine.part(ref).turn.bonus = False
-    hero.creature.resources["second_wind"].current -= 1
-    # кубики и добавка берутся из данных умения
-    effects = engine.registry.get("feature", "second_wind").effects
-    effect = [e for e in effects if e.type == "heal"][0]
-    amount = roll_dice(effect.dice, engine.rng).total
-    amount += effect_amount(effect, hero, engine.registry)
-    healed = heal(hero, amount)
+    healed = second_wind_heal(hero, engine.registry, engine.rng)
     engine.log(f"{engine.name(ref)}: Второе дыхание +{healed}, {engine.hp_text(ref)}")
     if "tactical_shift" in hero_feature_ids(hero, engine.registry):
         engine.part(ref).turn.disengaged = True
@@ -25,14 +18,8 @@ def second_wind(engine, ref, option) -> list[DomainEvent]:
 def tireless(engine, ref, option) -> list[DomainEvent]:
     hero = engine.heroes[ref]
     engine.part(ref).turn.action = False
-    hero.creature.resources["tireless"].current -= 1
-    # кубики и добавка берутся из данных умения; меньше 1 временного HP не бывает
-    effects = engine.registry.get("feature", "tireless").effects
-    effect = [e for e in effects if e.type == "temp_hp"][0]
-    amount = roll_dice(effect.dice, engine.rng).total
-    amount = max(1, amount + effect_amount(effect, hero, engine.registry))
-    hero.creature.hp_temp = max(hero.creature.hp_temp, amount)
-    engine.log(f"{engine.name(ref)}: Неутомимость, временные HP {hero.creature.hp_temp}")
+    temp = tireless_temp(hero, engine.registry, engine.rng)
+    engine.log(f"{engine.name(ref)}: Неутомимость, временные HP {temp}")
     return []
 
 

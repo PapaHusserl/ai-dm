@@ -1643,17 +1643,17 @@ updated: 2026-11-15
 (Находка папы, docs/plan-k8s.md) `animal_friendship`, `animal_messenger`, `locate_animals_or_plants` (SRD 5.2.1, open5e).
 
 ## 318. Охотник 7/11/15
-status: idea
+status: planned
 priority: low
-updated: 2026-11-15
+updated: 2026-12-14
 
 (Находка папы, docs/plan-k8s.md, решение 15) Defensive Tactics, Superior Hunter's Prey, Superior Hunter's Defense — к К8;
 нужны правки провоцированных атак.
 
 ## 319. Умения с действием вне боя
-status: idea
+status: planned
 priority: low
-updated: 2026-11-15
+updated: 2026-12-14
 
 (Находка папы, docs/plan-k8s.md, решение 10) Неутомимость и Второе дыхание вне боя: пути в протоколе нет.
 

@@ -2,6 +2,7 @@ from ai_dm.protocol.decision import Invalid
 from ai_dm.protocol.handlers import (
     checks,
     combat,
+    feature_use,
     growth,
     hero,
     knowledge,
@@ -38,6 +39,7 @@ HANDLERS = {
     "give_item": resources.give_item,
     "give_custom_item": resources.give_custom_item,
     "use_item": resources.use_item,
+    "use_feature": feature_use.use_feature,
     "cast_spell": resources.cast_spell,
     "take_item": resources.take_item,
     "trade": trade.trade,

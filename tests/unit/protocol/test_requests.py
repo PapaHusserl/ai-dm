@@ -53,6 +53,7 @@ VALID = {
         "cost_cp": 300, "quest": True,
     },
     "use_item": {"item_id": "potion_of_healing", "qty": 1},
+    "use_feature": {"feature_id": "second_wind"},
     "cast_spell": {"spell_id": "cure_wounds", "circle": 1, "target": "hero", "free": False},
     "take_item": {"item_id": "crowbar", "qty": 1, "why": "lost"},
     "trade": {"npc_id": "mara", "direction": "buy", "item_id": "arrows", "qty": 2},
@@ -104,8 +105,8 @@ def example(type_name):
     return {"type": type_name, **copy.deepcopy(VALID[type_name])}
 
 
-def test_there_are_50_request_types():
-    assert len(ALL_TYPES) == 50
+def test_there_are_51_request_types():
+    assert len(ALL_TYPES) == 51
     assert sorted(REQUEST_MODELS) == sorted(ALL_TYPES)
 
 
@@ -114,7 +115,7 @@ def test_examples_cover_every_type():
 
 
 def test_visible_hidden_and_npc_only_partition_all_types():
-    assert len(VISIBLE_TYPES) == 48
+    assert len(VISIBLE_TYPES) == 49
     assert sorted(HIDDEN_TYPES) == ["afterlife_action"]
     assert NPC_ONLY_TYPES == ("npc_action",)
     assert sorted(VISIBLE_TYPES + HIDDEN_TYPES + NPC_ONLY_TYPES) == sorted(ALL_TYPES)
@@ -124,7 +125,7 @@ def test_visible_set_matches_plan():
     plan = [
         "skill_check", "saving_throw", "start_combat", "player_action", "defeat_outcome",
         "end_combat", "damage", "curse", "reckless_action", "give_item", "give_custom_item",
-        "use_item", "take_item",
+        "use_item", "use_feature", "take_item",
         "gold", "trade", "haggle", "service", "award_xp",
         "advance_time",
         "rest", "set_flag", "npc_create", "location_create", "npc_update", "offer_choices",

@@ -179,9 +179,26 @@ def pick(choices, key, options) -> None:
     elif key == "spells":
         choices.spells_add.append(first)
     elif key == "asi_or_feat":
-        choices.asi = {first.partition("+")[0]: 2}
+        a, _, b = first.partition("+")
+        choices.asi = {a: 2} if b == "2" else {a: 1, b: 1}
     else:
         choices.feature_choices[key] = [first]
+
+
+def fitting(hero, key, options) -> list[str]:
+    # ASI +2 только в характеристику, которая не превысит 20; черты и пары -- как есть
+    if key != "asi_or_feat":
+        return options
+    abilities = hero.sheet.abilities
+    return [o for o in options if "+" not in o or fits(abilities, o)]
+
+
+def fits(abilities, option) -> bool:
+    # "dex+2" или пара "str+dex": итог каждой характеристики не выше 20
+    a, _, b = option.partition("+")
+    if b == "2":
+        return abilities.get(a, 0) + 2 <= 20
+    return abilities.get(a, 0) < 20 and abilities.get(b, 0) < 20
 
 
 def auto_level(hero, registry, level) -> None:
@@ -191,7 +208,7 @@ def auto_level(hero, registry, level) -> None:
         choices = LevelChoices(level=hero.sheet.level)
         key = next_choice(hero, registry, choices)
         while key is not None:
-            pick(choices, key, choice_options(hero, registry, key, choices))
+            pick(choices, key, fitting(hero, key, choice_options(hero, registry, key, choices)))
             key = next_choice(hero, registry, choices)
         errors = apply_level_choices(hero, registry, choices)
         if errors is not None:

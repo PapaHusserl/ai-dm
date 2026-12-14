@@ -413,6 +413,14 @@ class UseItem(Request):
     qty: int = Field(1, description="Сколько штук применить (эликсир с эффектом на время: одну).")
 
 
+class UseFeature(Request):
+    """Герой применяет умение класса вне боя (Второе дыхание, Неутомимость): заряд и эффект
+    по данным движка."""
+
+    type: Literal["use_feature"]
+    feature_id: str = Field(description="Id умения героя: second_wind или tireless.")
+
+
 class CastSpell(Request):
     """Герой творит заклинание вне боя: ячейка, бесплатное применение и эффект по данным движка."""
 
@@ -1357,6 +1365,7 @@ REQUEST_MODELS = {
     "give_item": GiveItem,
     "give_custom_item": GiveCustomItem,
     "use_item": UseItem,
+    "use_feature": UseFeature,
     "cast_spell": CastSpell,
     "take_item": TakeItem,
     "trade": Trade,
@@ -1430,7 +1439,7 @@ MasterRequest = Annotated[
     SkillCheck | SavingThrow | StartCombat | PlayerAction | NpcAction | DefeatOutcome | EndCombat
     | Damage | Curse | RecklessAction | DelayedCondition
     | TrapSearch | TrapDisarm | TrapTrigger | TrapEscape
-    | GiveItem | GiveCustomItem | UseItem | CastSpell
+    | GiveItem | GiveCustomItem | UseItem | UseFeature | CastSpell
     | TakeItem | Trade | Haggle
     | Service | Gold | AwardXp
     | AdvanceTime | Rest

@@ -128,6 +128,42 @@ def test_build_hero_reaches_the_level(registry, class_id, level):
     assert hero.sheet.level_history == [class_id] * level
 
 
+ALL_CLASSES = [
+    "barbarian", "bard", "cleric", "druid", "fighter", "monk",
+    "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard",
+]
+
+
+# К8.1: третье ASI воина (6 ур.) не уводит характеристику выше 20 -- герои 10 ур. собираются
+@pytest.mark.parametrize("class_id", ALL_CLASSES)
+def test_k8_every_class_builds_at_10(registry, class_id):
+    hero = build_hero(class_id, 10, registry)
+    assert hero.sheet.level == 10
+    assert max(hero.sheet.abilities.values()) <= 20
+
+
+def test_pick_pair_gives_one_and_one():
+    choices = grid_heroes.LevelChoices(level=4)
+    grid_heroes.pick(choices, "asi_or_feat", ["str+dex"])
+    assert choices.asi == {"str": 1, "dex": 1}
+    grid_heroes.pick(choices, "asi_or_feat", ["dex+2"])
+    assert choices.asi == {"dex": 2}
+
+
+def test_fitting_drops_asi_over_20():
+    class Sheet:
+        abilities = {"str": 19, "dex": 14}
+
+    class Hero:
+        sheet = Sheet()
+
+    options = ["str+2", "dex+2", "str+dex", "alert"]
+    assert grid_heroes.fitting(Hero(), "asi_or_feat", options) == ["dex+2", "str+dex", "alert"]
+    Sheet.abilities = {"str": 20, "dex": 14}
+    assert grid_heroes.fitting(Hero(), "asi_or_feat", options) == ["dex+2", "alert"]
+    assert grid_heroes.fitting(Hero(), "subclass", options) == options
+
+
 @pytest.mark.parametrize("class_id", CLASSES)
 def test_hit_points_grow_every_level(registry, class_id):
     maxima = [build_hero(class_id, level, registry).creature.hp_max for level in range(1, 6)]
