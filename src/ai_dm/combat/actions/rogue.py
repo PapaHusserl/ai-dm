@@ -9,7 +9,13 @@ STRIKE = "cunning_strike"
 PENDING = "cunning_strike_pending"
 MOVED = "moved"
 # варианты Хитрого удара в порядке меню и подписи
-EFFECTS = {"trip": "Сбить с ног", "poison": "Отравить", "withdraw": "Отступить"}
+EFFECTS = {
+    "trip": "Сбить с ног", "poison": "Отравить", "withdraw": "Отступить",
+    "stealth": "Скрытная атака",
+}
+# Скрытная атака (Вор 9): атака не сняла скрытность (ждёт исхода) и Скрытая атака её сохранила
+DEFERRED = "stealth_deferred"
+KEPT = "stealth_kept"
 # Отравить: «отравлен» на 1 минуту
 POISON_ROUNDS = 10
 
@@ -109,6 +115,10 @@ def resolve_pending(engine, ref, target_ref, dealt) -> None:
 def resolve(engine, ref, target_ref, effect) -> None:
     # Хитрый удар: Сбить с ног (спас Лов), Отравить (спас Тел, 1 минута), Отступить (без провокаций)
     name = EFFECTS[effect]
+    if effect == "stealth":
+        turn_flag(engine, ref, KEPT)
+        engine.log(f"  Хитрый удар ({name}): скрытность сохраняется до конца хода")
+        return
     if effect == "withdraw":
         engine.part(ref).turn.disengaged = True
         engine.log(f"  Хитрый удар ({name}): ход не провоцирует атаки")
@@ -125,6 +135,44 @@ def resolve(engine, ref, target_ref, effect) -> None:
         return
     if engine.impose(target_ref, AppliedCondition(id=condition, source=ref, expires=expires)):
         engine.log(f"  {engine.name(target_ref)} {word}")
+
+
+def defer_reveal(engine, ref) -> bool:
+    # Скрытная атака выбрана: атака не снимает скрытность сразу, решает её исход (settle_stealth)
+    flags = [e for e in engine.creature(ref).active_effects if e.id == STRIKE]
+    if not flags or flags[0].params["effect"] != "stealth":
+        return False
+    turn_flag(engine, ref, DEFERRED)
+    return True
+
+
+def settle_stealth(engine, ref) -> None:
+    # после атаки: Скрытая атака не сохранила скрытность -- она снимается, как обычно
+    # локальный импорт: цикл импортов attack <-> rogue
+    from ai_dm.combat.actions.attack import reveal
+
+    effects = engine.creature(ref).active_effects
+    deferred = [e for e in effects if e.id == DEFERRED]
+    if not deferred:
+        return
+    effects.remove(deferred[0])
+    if not any(e.id == KEPT for e in effects):
+        reveal(engine, ref)
+
+
+def end_turn(engine, ref) -> None:
+    # Скрытная атака: в конце хода плут вне укрытия и затенения -- скрытность снимается
+    from ai_dm.combat.actions.attack import reveal
+    from ai_dm.combat.zones import has_hiding_place
+
+    effects = engine.creature(ref).active_effects
+    kept = [e for e in effects if e.id == KEPT]
+    if not kept:
+        return
+    effects.remove(kept[0])
+    zone = [z for z in engine.state.zones if z.id == engine.part(ref).zone_id][0]
+    if not has_hiding_place(zone):
+        reveal(engine, ref)
 
 
 def uncanny_dodge(engine, target_ref, total) -> int:

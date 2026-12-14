@@ -377,7 +377,8 @@ def roll_attack(
     engine.log(f"{engine.name(ref)} -> {engine.name(target_ref)}: {result.log.text}")
     bard.cut_attack(engine, ref, result, dc)
     shield.react(engine, target_ref, result, dc)
-    reveal(engine, ref)
+    if not rogue.defer_reveal(engine, ref):
+        reveal(engine, ref)
     return result
 
 
@@ -791,6 +792,7 @@ def perform(engine, ref, option) -> list[DomainEvent]:
         engine, ref, option.params["target"], info, option.params["nonlethal"],
         ammo=option.params.get("ammo"),
     )
+    rogue.settle_stealth(engine, ref)
     sanctuary.drop(engine, ref)
     if info.grip == "thrown":
         thrown.drop(engine, ref, info, option.params["target"])

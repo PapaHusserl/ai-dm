@@ -9,3 +9,5 @@ features:
   feature: fast_hands
 - level: 3
   feature: second_story_work
+- level: 9
+  feature: supreme_sneak

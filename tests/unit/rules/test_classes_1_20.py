@@ -469,8 +469,9 @@ def test_rogue_has_two_expertise_skills_after_building(registry):
     assert len(make_hero(registry, "rogue").sheet.skill_expertise) == 2
 
 
-def test_rogue_keeps_two_expertise_skills_to_level_20(climbs):
-    assert len(climbs["rogue"][0].sheet.skill_expertise) == 2
+def test_rogue_has_four_expertise_skills_at_level_20(climbs):
+    # две на 1-м и ещё две на 6-м (К8.7)
+    assert len(climbs["rogue"][0].sheet.skill_expertise) == 4
 
 
 def test_rogue_level_2_requires_no_expertise_when_it_was_chosen(registry):

@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from ai_dm.content.models.common import DAMAGE_TYPE_WORDS
 from ai_dm.core.dice import roll_damage_dice, roll_dice
 from ai_dm.rules.creatures import D20_KINDS, creature_of, is_hero, live_effects
-from ai_dm.rules.derived import feat_effects
+from ai_dm.rules.derived import feat_effects, hero_feature_ids
 from ai_dm.rules.growth import note_roll
 from ai_dm.rules.modifiers import default_modifier_registry
 from ai_dm.rules.modifiers.species import species_effects
@@ -253,6 +253,20 @@ def feat_reroll_id(actor, registry, target: str) -> str | None:
     return None
 
 
+def reliable_term(request, natural, registry) -> RollTerm | None:
+    # Надёжный талант (плут 7): проверка навыка с владением -- к20 ниже 10 считается 10
+    actor = request.actor
+    if request.kind != "check" or not request.skill or natural >= 10 or not is_hero(actor):
+        return None
+    if request.skill not in actor.sheet.skill_proficiencies:
+        return None
+    if "reliable_talent" not in hero_feature_ids(actor, registry):
+        return None
+    label = source_label(registry, "reliable_talent")
+    detail = f"{natural}→10"
+    return RollTerm(source="reliable_talent", value=10 - natural, detail=detail, label=label)
+
+
 def roll_d20(request, rng, registry, mods, rerollers) -> RollResult:
     advantage = resolve_advantage(request, mods)
     advantage_from = advantage_labels(request, mods, registry, "advantage")
@@ -292,6 +306,10 @@ def roll_d20(request, rng, registry, mods, rerollers) -> RollResult:
             if reroll_id is not None:
                 rerolls.append(reroll_id)
         natural = kept_pair.natural
+        talent = reliable_term(request, natural, registry)
+        if talent is not None:
+            kept_pair.extra += talent.value
+            extra_terms.append(talent)
         extra_terms += [t for t in [bardic_term(request, kept_pair, rng, registry)] if t]
     d20_rolls = []
     if kept_pair is not None:

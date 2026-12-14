@@ -739,19 +739,22 @@ def steady_aim_options(engine, ref) -> list[ActionOption]:
 
 def strike_options(engine, ref) -> list[ActionOption]:
     # Хитрый удар: выбор эффекта следующей Скрытой атаки (бесплатно, до самой атаки);
-    # «Отравить» -- только с набором отравителя
+    # «Отравить» -- только с набором отравителя, «Скрытная атака» -- у Вора 9 (supreme_sneak)
     if not rogue.has(engine, ref, "cunning_strike"):
         return []
     if any(e.id == sneak.USED for e in engine.creature(ref).active_effects):
         return []
-    kit = count_item(engine.heroes[ref], "poisoners_kit") > 0
+    allowed = {
+        "poison": count_item(engine.heroes[ref], "poisoners_kit") > 0,
+        "stealth": rogue.has(engine, ref, "supreme_sneak"),
+    }
     return [
         ActionOption(
             id=f"cunning_strike:{effect}", kind="cunning_strike", label=name,
             params={"effect": effect}, cost="free",
         )
         for effect, name in rogue.EFFECTS.items()
-        if effect != "poison" or kit
+        if allowed.get(effect, True)
     ]
 
 

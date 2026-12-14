@@ -637,6 +637,7 @@ class CombatEngine:
                 return events
         barbarian.end_turn(self, ref)
         monk_auto.self_restore(self, ref)
+        rogue.end_turn(self, ref)
         druid.check(self, ref)
         self.expire("end_of_turn", ref)
         # конец хода во вражеской ауре (Духовные стражи)

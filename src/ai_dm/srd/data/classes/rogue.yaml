@@ -51,6 +51,12 @@ features:
   feature: cunning_strike
 - level: 5
   feature: uncanny_dodge
+- level: 6
+  feature: expertise
+- level: 7
+  feature: evasion
+- level: 7
+  feature: reliable_talent
 - level: 8
   feature: ability_score_improvement
 - level: 10
