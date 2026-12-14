@@ -136,14 +136,25 @@ def with_implied(creature) -> list:
 
 class ConditionSource:
     id = "conditions"
+    # suppressed(ref) -> id состояний, которые на существе не действуют (аура паладина, К8.8);
+    # движок боя ставит свою функцию, вне боя — ничего не подавлено
+    suppressed = None
+
+    def quiet(self, ref) -> set:
+        if self.suppressed is None or not ref:
+            return set()
+        return self.suppressed(ref)
 
     def modifiers(self, request, registry) -> list[Modifier]:
         result = []
-        holders = [("actor", creature_of(request.actor))]
+        holders = [("actor", creature_of(request.actor), request.actor_id)]
         if request.target is not None:
-            holders.append(("target", creature_of(request.target)))
-        for who, creature in holders:
+            holders.append(("target", creature_of(request.target), request.target_id))
+        for who, creature, ref in holders:
+            quiet = self.quiet(ref)
             for applied in with_implied(creature):
+                if applied.id in quiet:
+                    continue
                 for rule in CONDITION_RULES.get(applied.id, []):
                     if rule.who == who and rule_matches(rule, request, applied):
                         result.append(rule_modifier(applied.id, rule, applied))

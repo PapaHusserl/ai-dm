@@ -76,8 +76,12 @@ features:
   feature: extra_attack
 - level: 5
   feature: faithful_steed
+- level: 6
+  feature: aura_of_protection
 - level: 8
   feature: ability_score_improvement
+- level: 10
+  feature: aura_of_courage
 - level: 12
   feature: ability_score_improvement
 - level: 16

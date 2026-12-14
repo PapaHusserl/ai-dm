@@ -30,6 +30,9 @@ class ModifierRegistry:
     def register(self, source) -> None:
         self._sources.append(source)
 
+    def source(self, source_id):
+        return next(s for s in self._sources if s.id == source_id)
+
     def collect(self, request, registry) -> list[Modifier]:
         result = []
         for source in self._sources:

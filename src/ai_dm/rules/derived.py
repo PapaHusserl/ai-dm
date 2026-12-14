@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from ai_dm.content.models.common import SKILLS
 from ai_dm.core.clock import DAY
-from ai_dm.rules import rage, wild_shape
+from ai_dm.rules import paladin_aura, rage, wild_shape
 from ai_dm.rules.creatures import live_effects
 from ai_dm.rules.names import ABILITY_SHORT
 from ai_dm.rules.slots import PACT_PREFIX, SLOT_PREFIX, pact_id, slot_id
@@ -134,15 +134,20 @@ def ability_part(hero, ability: str) -> tuple[str, int]:
     return (ABILITY_SHORT[ability], ability_mod(hero, ability))
 
 
-def saving_throw_parts(hero, registry, ability: str) -> list[tuple[str, int]]:
+def saving_throw_parts(hero, registry, ability: str, aura=None) -> list[tuple[str, int]]:
+    # aura -- бонус Ауры защиты извне (бой: зона, вне боя: партия); None -- своя аура паладина
     parts = [ability_part(hero, ability)]
     if ability in registry.get("class", hero.sheet.class_id).saving_throws:
         parts.append(("мастерство", proficiency(hero, registry)))
+    if aura is None:
+        aura = paladin_aura.protection_bonus(hero, registry)
+    if aura:
+        parts.append(("аура", aura))
     return parts
 
 
-def saving_throw_bonus(hero, registry, ability: str) -> int:
-    return sum(value for _, value in saving_throw_parts(hero, registry, ability))
+def saving_throw_bonus(hero, registry, ability: str, aura=None) -> int:
+    return sum(value for _, value in saving_throw_parts(hero, registry, ability, aura))
 
 
 def skill_parts(hero, registry, skill: str) -> list[tuple[str, int]]:

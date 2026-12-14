@@ -43,6 +43,6 @@ def skill_check(ctx, request):
 def saving_throw(ctx, request):
     result = checks.saving_throw(
         ctx.hero, ctx.registry, ctx.rng, request.ability, request.category,
-        tags=position_tags(request), now_s=ctx.bundle.world.clock.now_s,
+        tags=position_tags(request), now_s=ctx.bundle.world.clock.now_s, party=ctx.bundle.heroes,
     )
     return desperate_pool(ctx, request, roll_decision(ctx, result, ctx.hero.id))

@@ -13,3 +13,5 @@ features:
   feature: tenets_of_devotion
 - level: 5
   feature: oath_of_devotion_spells_5
+- level: 7
+  feature: aura_of_devotion

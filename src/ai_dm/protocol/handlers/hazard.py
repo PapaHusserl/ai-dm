@@ -83,7 +83,7 @@ def spring(ctx, location, placed):
     if trap.save is not None:
         save = saving_throw(
             hero, ctx.registry, ctx.rng, trap.save.ability, dc=band_dc(trap.save.dc, band),
-            now_s=now_s,
+            now_s=now_s, party=ctx.bundle.heroes,
         )
         ctx.add_roll(save, hero.id, engine=True)
         log.append(save.log.text)

@@ -51,7 +51,7 @@ from ai_dm.combat.monster_traits import PackTacticsSource
 from ai_dm.combat.setup import CombatSetupError, validate_start
 from ai_dm.combat.zones import CoverSource, ElevationSource
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules import divine, indomitable
+from ai_dm.rules import divine, indomitable, paladin_aura
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.cast_checks import default_cast_check_registry
 from ai_dm.rules.creatures import hp_label, live_effects
@@ -206,6 +206,7 @@ class CombatEngine:
         self.cfg = cfg
         self.rng = rng
         self.modifiers = default_modifier_registry()
+        self.modifiers.source("conditions").suppressed = self.aura_quiet
         self.modifiers.register(CoverSource())
         self.modifiers.register(ElevationSource())
         self.modifiers.register(PackTacticsSource())
@@ -345,10 +346,14 @@ class CombatEngine:
         # спасбросок участника (герой с мастерством, монстр -- по модификатору);
         # cover -- бонус укрытия от источника в другой зоне (работает для Ловкости)
         if ref in self.heroes:
-            parts = saving_throw_parts(self.heroes[ref], self.registry, ability)
+            parts = saving_throw_parts(
+                self.heroes[ref], self.registry, ability, paladin_aura.combat_bonus(self, ref),
+            )
         else:
             score = self.monster(ref).abilities[ability]
             parts = [(ABILITY_SHORT[ability], ability_modifier(score))]
+            if aura := paladin_aura.combat_bonus(self, ref):
+                parts.append(("аура", aura))
         bonus = sum(value for _, value in parts)
         tags = {}
         if cover:
@@ -536,12 +541,22 @@ class CombatEngine:
             word = self.registry.get("condition", condition.id).name
             self.log(f"  {self.name(ref)}: Безумная ярость — не {word}")
             return False
+        if condition.id in paladin_aura.combat_warded(self, ref):
+            word = self.registry.get("condition", condition.id).name
+            self.log(f"  {self.name(ref)}: Аура паладина — не {word}")
+            return False
         if condition.id in WARDED and self.warded(ref, condition.source):
             word = self.registry.get("condition", condition.id).name
             self.log(f"  {self.name(ref)}: защита не даёт наложить состояние {word}")
             return False
         self.creature(ref).conditions.append(condition)
         return True
+
+    def aura_quiet(self, ref) -> set:
+        # состояния, которые аура паладина гасит на участнике (не участник боя — ничего)
+        if ref not in {p.ref for p in self.state.participants}:
+            return set()
+        return paladin_aura.combat_warded(self, ref)
 
     def warded(self, ref, source) -> bool:
         # цель под защитой от существ с тегами источника (Защита от зла и добра)

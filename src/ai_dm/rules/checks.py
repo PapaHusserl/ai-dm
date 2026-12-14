@@ -1,4 +1,4 @@
-from ai_dm.rules import indomitable, tactical_mind
+from ai_dm.rules import indomitable, paladin_aura, tactical_mind
 from ai_dm.rules.derived import (
     saving_throw_bonus,
     saving_throw_parts,
@@ -50,17 +50,19 @@ def skill_check(
 
 def saving_throw(
     hero, registry, rng, ability, category=None, *, dc=None, tags=None,
-    modifiers=None, rerollers=None, now_s=None,
+    modifiers=None, rerollers=None, now_s=None, party=None,
 ):
+    # party -- остальные герои партии: Аура защиты паладина вне боя (решение 16 К8)
     dc = pick_dc(category, dc, registry)
+    aura = None if party is None else paladin_aura.party_bonus(hero, party, registry)
     request = RollRequest(
         kind="save",
         actor=hero,
         actor_id=hero.id,
         ability=ability,
         tags=tags or {},
-        bonus=saving_throw_bonus(hero, registry, ability),
-        bonus_parts=saving_throw_parts(hero, registry, ability),
+        bonus=saving_throw_bonus(hero, registry, ability, aura),
+        bonus_parts=saving_throw_parts(hero, registry, ability, aura),
         dc=dc,
         now_s=now_s,
     )
