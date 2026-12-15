@@ -262,6 +262,53 @@ def expertise_owed(hero, registry) -> int:
     return owed
 
 
+# К8.11: догон выборов 7-го уровня у героев, переросших его до К8 (решение 20 plan-k8.md)
+TACTICS = "defensive_tactics"
+STYLE_FEATURES = ("fighting_style", "additional_fighting_style")
+
+
+def subclass_at(hero, class_id: str, subclass_id: str, level: int) -> bool:
+    return any(
+        c.class_id == class_id and c.subclass_id == subclass_id and c.level >= level
+        for c in hero.sheet.classes
+    )
+
+
+def styles_due(hero, registry) -> int:
+    # боевые стили по умениям классов и подклассов героя, каждого -- до его уровня
+    total = 0
+    for entry in hero.sheet.classes:
+        refs = list(registry.get("class", entry.class_id).features)
+        if entry.subclass_id is not None:
+            refs += registry.get("subclass", entry.subclass_id).features
+        total += sum(1 for r in refs if r.level <= entry.level and r.feature in STYLE_FEATURES)
+    return total
+
+
+def styles_owed(hero, registry) -> int:
+    # недобор стилей у Чемпиона 7+; 0, если выбирать не из чего
+    if not subclass_at(hero, "fighter", "champion", 7):
+        return 0
+    taken = [f for f in hero.sheet.feats if registry.get("feat", f).category == "fighting_style"]
+    owed = styles_due(hero, registry) - len(taken)
+    return owed if owed > 0 and catchup_options(hero, registry, "fighting_style") else 0
+
+
+def tactics_owed(hero, registry) -> bool:
+    return subclass_at(hero, "ranger", "hunter", 7) and TACTICS not in hero.sheet.feature_choices
+
+
+def catchup_options(hero, registry, key) -> list[str]:
+    # варианты догона: стили воина (не по классу последнего уровня) или варианты Тактики
+    if key == "fighting_style":
+        return [
+            f.id for f in registry.all("feat")
+            if f.category == "fighting_style" and f.id not in hero.sheet.feats
+            and (not f.classes or "fighter" in f.classes)
+        ]
+    return list(registry.get("feature", key).options)
+
+
 def expertise_skills(hero, registry, level: int) -> list[str] | None:
     # навыки, из которых экспертиза выбирается на этом уровне (Учёный); None = любые освоенные
     char_class = leveled_class(hero, registry)

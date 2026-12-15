@@ -47,9 +47,13 @@ from ai_dm.rules.progression import (
     MC_INSTRUMENT,
     MC_KEYS,
     MC_SKILL,
+    TACTICS,
     can_level_up,
+    catchup_options,
     choice_options,
     expertise_owed,
+    styles_owed,
+    tactics_owed,
 )
 from ai_dm.rules.spellbook import PICK_KEYS
 
@@ -57,6 +61,13 @@ LOADED_PREFIX = "Загружено: "
 SIMPLE_REASON = "звук только в TUI"
 INV_NOTES_PREFIX = "Перед этим герой сам: "
 EXPERTISE_LINE = "Экспертиза: выберите навык для экспертизы."
+# догон выборов при старте и /load: строка-приглашение и подпись ответа (К8с, К8.11 решение 20)
+CATCHUP_LINES = {
+    "expertise": EXPERTISE_LINE,
+    "fighting_style": "Боевой стиль: выберите второй стиль Чемпиона.",
+    TACTICS: "Тактика защиты: выберите вариант.",
+}
+CATCHUP_DONE = {"fighting_style": "Боевой стиль", TACTICS: "Тактика защиты"}
 LEVEL_MENU = ["average", "roll"]
 DEAD_MENU = ["load_last_save", "quit"]
 CHOICE_TITLES = {
@@ -167,8 +178,8 @@ class GameApp:
             director=director, director_adapter=director_adapter,
         )
         self.pending = self.start_pending()
-        if self.pending == "expertise":
-            self.startup_lines.append(EXPERTISE_LINE)
+        if self.pending in CATCHUP_LINES:
+            self.startup_lines.append(CATCHUP_LINES[self.pending])
         # роль, чью модель меняет меню 2.2 ("narrator", "summarizer" или "both")
         self.switch_role = "narrator"
         # причина сбоя последнего хода ("network", "refusal", ...) или None
@@ -205,13 +216,22 @@ class GameApp:
         self.level_class = None
         if hero.pending_level is not None:
             return "level_up"
+        return self.next_catchup()
+
+    def next_catchup(self):
+        # следующий догон: экспертиза, второй стиль Чемпиона, Тактика Охотника (К8.11)
+        hero = hero_of(self.bundle)
         if expertise_owed(hero, self.registry) > 0:
             return "expertise"
-        return None
+        if styles_owed(hero, self.registry) > 0:
+            return "fighting_style"
+        return TACTICS if tactics_owed(hero, self.registry) else None
 
     def menu_for(self, pending):
         if pending == "expertise":
             return choice_options(hero_of(self.bundle), self.registry, "expertise")
+        if pending in CATCHUP_DONE:
+            return catchup_options(hero_of(self.bundle), self.registry, pending)
         if pending == "level_up":
             return self.level_menu()
         if pending == "model_choice":
@@ -367,6 +387,8 @@ class GameApp:
             return self.choose_level_up(key)
         if self.pending == "expertise":
             return self.choose_expertise(key)
+        if self.pending in CATCHUP_DONE:
+            return self.choose_catchup(key)
         if self.pending == "error_menu":
             return self.choose_error(key)
         if self.pending == "model_choice":
@@ -472,8 +494,21 @@ class GameApp:
         self.expertise_picks.append(SKILL_NAMES[key])
         if expertise_owed(hero, self.registry) > 0:
             return self.reply([f"Выберите: {CHOICE_TITLES['expertise']}."])
-        self.pending = None
-        return self.reply([f"Экспертиза: {', '.join(self.expertise_picks)}."])
+        self.pending = self.next_catchup()
+        lines = [f"Экспертиза: {', '.join(self.expertise_picks)}."]
+        return self.reply(lines + ([CATCHUP_LINES[self.pending]] if self.pending else []))
+
+    def choose_catchup(self, key) -> Reply:
+        # догон стиля или Тактики: выбор сразу пишется в лист (К8.11)
+        sheet = hero_of(self.bundle).sheet
+        done = self.pending
+        if done == "fighting_style":
+            sheet.feats.append(key)
+        else:
+            sheet.feature_choices[TACTICS] = [key]
+        self.pending = self.next_catchup()
+        lines = [f"{CATCHUP_DONE[done]}: {self.plain_label(key)}."]
+        return self.reply(lines + ([CATCHUP_LINES[self.pending]] if self.pending else []))
 
     def step_title(self, step) -> str:
         if step in CHOICE_TITLES:
@@ -600,8 +635,8 @@ class GameApp:
         lines = [f"{LOADED_PREFIX}{slot}."]
         if context.report:
             lines.append(context.warning())
-        if self.pending == "expertise":
-            lines.append(EXPERTISE_LINE)
+        if self.pending in CATCHUP_LINES:
+            lines.append(CATCHUP_LINES[self.pending])
         if pending_boundary:
             # граница сцены не была завершена: достраиваем до первого хода
             result = TurnResult("")
