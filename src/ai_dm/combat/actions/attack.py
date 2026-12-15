@@ -14,6 +14,7 @@ from ai_dm.combat.actions import (
     bard,
     brutal,
     features,
+    hunter_tactics,
     monk,
     monk_auto,
     rebuke,
@@ -679,10 +680,14 @@ def attack(
     if ac != engine.armor_class(target_ref, pierce):
         notes.append("рассекает магические щиты")
     spend_ammo(engine, ref, info, ammo)
+    base_adv, base_note = hunter_tactics.hinder(
+        base_adv, base_label(engine, ref, target_ref, info),
+        hunter_tactics.hindrance(engine, ref, target_ref, provoked),
+    )
     strike = brutal_effect(engine, ref, target_ref, info, base_adv)
     result = roll_attack(
         engine, ref, target_ref, info.bonus, base_adv, info.name, info.bonus_parts, ac,
-        ", ".join(notes), base_label(engine, ref, target_ref, info), strength=info.strength,
+        ", ".join(notes), base_note, strength=info.strength,
         ability=hero_attack_ability(engine, ref, info),
         brutal=strike is not None,
     )
@@ -732,6 +737,7 @@ def attack(
             attack_event(ref, target_ref, info.id, info.kind, result.outcome, dealt.final)
         )
         weapon_rider(engine, ref, target_ref, info)
+        hunter_tactics.mark(engine, ref, target_ref)
         events += monk.after_hit(engine, ref, target_ref, info)
         events += downed.after_damage(
             engine, target_ref, dealt, ref, crit=crit, nonlethal=nonlethal

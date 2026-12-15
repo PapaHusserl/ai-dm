@@ -9,3 +9,5 @@ features:
   feature: hunters_lore
 - level: 3
   feature: hunters_prey
+- level: 7
+  feature: defensive_tactics

@@ -83,6 +83,8 @@ from ai_dm.state.hero import InventoryEntry, Journey
 from ai_dm.state.world import CustomItem
 
 PREY_FEATURE = "hunters_prey"
+# поле запроса rest -> умение с вариантами, сменяемое после отдыха (К8.10)
+SWAPS = (("prey_swap", PREY_FEATURE, "prey"), ("tactics_swap", "defensive_tactics", "tactics"))
 # ритуал занимает на 10 минут больше обычного
 RITUAL_SECONDS = 600
 CURSED = "cursed"
@@ -1596,21 +1598,25 @@ def travel(ctx, request):
 
 
 def prey_invalid(ctx, request):
-    # смена Добычи охотника не годится: Invalid до отдыха
-    if request.prey_swap is None:
-        return None
-    problem = feature_swap_problem(ctx.hero, ctx.registry, PREY_FEATURE, request.prey_swap)
-    if problem is None:
-        return None
-    return Invalid(code=problem[0], message=problem[1])
+    # смена варианта умения (Добыча охотника, Тактика защиты) не годится: Invalid до отдыха
+    for field, feature_id, _ in SWAPS:
+        option = getattr(request, field)
+        if option is None:
+            continue
+        problem = feature_swap_problem(ctx.hero, ctx.registry, feature_id, option)
+        if problem is not None:
+            return Invalid(code=problem[0], message=problem[1])
+    return None
 
 
 def apply_prey(ctx, request, log, result) -> None:
-    # смена Добычи охотника после отдыха (проверена в rest до отдыха)
-    if request.prey_swap is None:
-        return
-    old = ctx.hero.sheet.feature_choices[PREY_FEATURE][0]
-    swap_feature_choice(ctx.hero, ctx.registry, PREY_FEATURE, request.prey_swap)
-    names = [ctx.registry.get("feature", i).name for i in (request.prey_swap, old)]
-    log.append(f"Добыча охотника: {names[0]} (было: {names[1]})")
-    result["prey"] = request.prey_swap
+    # смена вариантов умений после отдыха (проверена в rest до отдыха)
+    for field, feature_id, key in SWAPS:
+        option = getattr(request, field)
+        if option is None:
+            continue
+        old = ctx.hero.sheet.feature_choices[feature_id][0]
+        swap_feature_choice(ctx.hero, ctx.registry, feature_id, option)
+        names = [ctx.registry.get("feature", i).name for i in (feature_id, option, old)]
+        log.append(f"{names[0]}: {names[1]} (было: {names[2]})")
+        result[key] = option

@@ -618,7 +618,12 @@ class Rest(Request):
         description="Смена приёма Добычи охотника после отдыха (следопыт 3+): id варианта "
         "colossus_slayer или horde_breaker; пусто = без смены.",
     )
-    NEUTRAL: ClassVar[dict] = {"hit_dice": 0, "prey_swap": ""}
+    tactics_swap: str = Field(
+        "",
+        description="Смена Тактики защиты после отдыха (Охотник 7+): id варианта "
+        "escape_the_horde или multiattack_defense; пусто = без смены.",
+    )
+    NEUTRAL: ClassVar[dict] = {"hit_dice": 0, "prey_swap": "", "tactics_swap": ""}
 
     @model_validator(mode="after")
     def cut_swap(self):

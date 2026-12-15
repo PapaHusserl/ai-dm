@@ -1,0 +1,8 @@
+id: defensive_tactics
+name: Тактика защиты
+description: Вы выбираете один из двух приёмов — «Ускользание от орды» или «Защита от мультиатаки». После короткого или продолжительного отдыха выбор можно сменить.
+source: srd-5.2
+license: CC-BY-4.0
+options:
+- escape_the_horde
+- multiattack_defense
