@@ -1,7 +1,7 @@
 from ai_dm.combat import aura, downed, falling
 from ai_dm.combat.actions import metamagic, move
 from ai_dm.combat.actions.attack import arrow_conditions, attack_event, roll_damage, split_dice
-from ai_dm.combat.actions.cast_conditions import impose_effects
+from ai_dm.combat.actions.cast_conditions import condition_names, impose_effects
 from ai_dm.combat.actions.cast_support import (
     TARGETABLE,
     damage_on_save,
@@ -14,6 +14,7 @@ from ai_dm.combat.actions.cast_support import (
 from ai_dm.core.dice import roll_dice
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules import evasion
+from ai_dm.rules.creatures import free_from_magic
 from ai_dm.rules.derived import effect_amount, spell_save_dc
 from ai_dm.rules.healing import grant_max_hp, heal
 from ai_dm.rules.inventory import add_catalog_item
@@ -157,6 +158,9 @@ def defend(engine, ref, spell, target_ref) -> None:
         creature.active_effects.append(
             ActiveEffect(id=spell.id, source=ref, kind=kind, params=params, expires=expires)
         )
+    dropped = free_from_magic(creature, engine.registry)
+    if dropped:
+        engine.log(f"  {engine.name(target_ref)}: снято — {condition_names(engine, dropped)}")
 
 
 def cast_ward(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
@@ -168,7 +172,9 @@ def cast_ward(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     creature.active_effects = [e for e in creature.active_effects if e.id != spell.id]
     creature.active_effects.append(
         ActiveEffect(
-            id=spell.id, source=ref, kind="ward", params={"tags": ",".join(effect.vs)},
+            # Развеивание добра и зла: только помеха атакам, состояния не отражает (block)
+            id=spell.id, source=ref, kind="ward",
+            params={"tags": ",".join(effect.vs), "block": effect_of(spell, "dismiss") is None},
             expires=spell_expiry(engine, ref, spell),
         )
     )

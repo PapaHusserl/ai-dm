@@ -1,6 +1,7 @@
-from ai_dm.rules.creatures import creature_of, live_effects
+from ai_dm.rules.creatures import D20_KINDS, creature_of, live_effects
 from ai_dm.rules.derived import ability_modifier
 from ai_dm.rules.modifiers.base import Modifier
+from ai_dm.rules.revive import ORDEAL, ordeal_penalty
 
 # характеристики, которые снижает старость (ТЗ 4.1 п.4)
 OLD_AGE_ABILITIES = ("str", "dex", "con")
@@ -36,6 +37,11 @@ class EffectSource:
                         result.append(
                             Modifier(source=effect.id, flat=penalty - ability_modifier(score))
                         )
+                    continue
+                if effect.kind == ORDEAL:
+                    penalty = ordeal_penalty(effect, request.now_s)
+                    if side == "actor" and request.kind in D20_KINDS and penalty > 0:
+                        result.append(Modifier(source=effect.id, flat=-penalty))
                     continue
                 if effect.kind != "modifier":
                     continue

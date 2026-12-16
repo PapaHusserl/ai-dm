@@ -665,7 +665,8 @@ def brutal_effect(engine, ref, target_ref, info, base_adv) -> str | None:
 def attack(
     engine, ref, target_ref, info, nonlethal=False, provoked=False, ammo=None
 ) -> list[DomainEvent]:
-    # локальный импорт: paladin импортирует этот модуль
+    # локальный импорт: paladin и retaliate импортируют этот модуль
+    from ai_dm.combat import retaliate
     from ai_dm.combat.actions import paladin, paladin_channel, warlock
 
     paladin_channel.sacred_info(engine, ref, info)
@@ -747,6 +748,7 @@ def attack(
         events += mastery.on_hit(engine, ref, target_ref, info, dealt.final, provoked)
         mastery.drop_tactic(engine, ref, info)
         events += rebuke.react(engine, target_ref, ref, dealt)
+        events += retaliate.react(engine, target_ref, ref, info)
         if strike is not None:
             events += brutal.on_hit(engine, ref, target_ref, strike)
         if dealt.final > 0 and engine.is_hero(target_ref):

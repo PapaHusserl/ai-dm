@@ -4,6 +4,7 @@ from ai_dm.combat.actions.attack import roll_damage, split_dice
 from ai_dm.combat.zone_effects import zone_effects
 from ai_dm.combat.zones import hazards, is_difficult
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules.creatures import is_free_moving
 
 
 def zone_of(engine, zone_id):
@@ -64,7 +65,7 @@ def perform(engine, ref, option) -> list[DomainEvent]:
     monk_focus.wind_follow(engine, ref, p.zone_id, new_zone)
     p.zone_id = new_zone
     engine.log(f"{engine.name(ref)} идёт: {zone_of(engine, new_zone).name}")
-    if is_difficult(zone_of(engine, new_zone)):
+    if is_difficult(zone_of(engine, new_zone)) and not is_free_moving(engine.creature(ref)):
         p.turn.move = 0
     events += hazard_check(engine, ref) + thorns(engine, ref, new_zone)
     return events + aura.on_enter(engine, ref)

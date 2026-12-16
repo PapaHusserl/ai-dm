@@ -41,6 +41,33 @@ def live_effects(creature, now_s=None) -> list:
     ]
 
 
+def freed_conditions(creature) -> set:
+    # Свобода перемещения: состояния, которые магия на существо не накладывает
+    return {
+        c for e in creature.active_effects if e.kind == "free_movement"
+        for c in e.params["conditions"].split(",")
+    }
+
+
+def is_free_moving(creature) -> bool:
+    return any(e.kind == "free_movement" for e in creature.active_effects)
+
+
+def magic_blocked(creature, condition, registry) -> bool:
+    # состояние от заклинания, от которого существо свободно
+    return (
+        condition.id in freed_conditions(creature) and condition.source is not None
+        and registry.has("spell", condition.source)
+    )
+
+
+def free_from_magic(creature, registry) -> list[str]:
+    # снимает уже наложенные магией состояния, от которых существо теперь свободно; id снятых
+    blocked = [c for c in creature.conditions if magic_blocked(creature, c, registry)]
+    creature.conditions = [c for c in creature.conditions if c not in blocked]
+    return [c.id for c in blocked]
+
+
 def _alive(item, now_s) -> bool:
     return item.expires is None or item.expires.kind != "seconds" or item.expires.value > now_s
 

@@ -1,5 +1,6 @@
 from ai_dm.combat import minions
 from ai_dm.combat.actions.cast import UNARMORED_ONLY
+from ai_dm.combat.actions.cast_conditions import EXHAUSTION_WORD, cure_one
 from ai_dm.combat.actions.cast_support import with_variant
 from ai_dm.combat.available import variants_of
 from ai_dm.combat.zone_effects import place_circle
@@ -555,7 +556,7 @@ def spell_target(ctx, spell, kind, target):
             )
     if (kind == "mark" or single) and npc is None:
         return None, Invalid(code="bad_target", message=f"{spell.name} нужна цель: NPC в локации")
-    needs_creature = kind in ("heal", "buff", "max_hp", *DEFENSE_KINDS) or single
+    needs_creature = kind in ("heal", "buff", "max_hp", "cure", *DEFENSE_KINDS) or single
     if needs_creature and npc is not None and npc.creature is None:
         return None, Invalid(
             code="bad_target", message=f"у {npc.name} нет состояния здоровья: цель не подходит"
@@ -569,7 +570,7 @@ def spell_target(ctx, spell, kind, target):
     return hero, None
 
 
-def revive_target(ctx, target):
+def revive_target(ctx, spell, target):
     # цель Оживления: тело мёртвого NPC рядом с героем, не позже окна от смерти (Покой удлиняет)
     npc = ctx.bundle.world.npcs.get(target)
     if npc is None:
@@ -578,11 +579,15 @@ def revive_target(ctx, target):
             message=f"нет NPC {target!r}" + allowed(ctx.bundle.world.npcs),
         )
     now_s = ctx.bundle.world.clock.now_s
-    if npc.location_id != ctx.hero.location_id or not revive_rules.revivable(npc, now_s):
+    window_s = revive_rules.window_of(spell)
+    if npc.location_id != ctx.hero.location_id or not revive_rules.revivable(
+        npc, now_s, window_s
+    ):
+        limit = "минуты" if window_s == revive_rules.WINDOW_S else "10 дней"
         return None, Invalid(
             code="bad_target",
             message=(
-                f"{npc.name}: нужно тело NPC рядом с героем, умершего не более минуты назад "
+                f"{npc.name}: нужно тело NPC рядом с героем, умершего не более {limit} назад "
                 "(под Покоем — до 10 дней)"
             ),
         )
@@ -590,11 +595,22 @@ def revive_target(ctx, target):
 
 
 def revive_npc(ctx, spell, npc) -> list[str]:
-    revive_rules.raise_npc(npc)
+    revive_rules.raise_npc(npc, spell, ctx.bundle.world.clock.now_s)
     event = DomainEvent(type="creature_revived", data={"id": npc.id})
     apply_events(ctx.bundle.world, [event])
     ctx.events.append(event)
     return [f"  {spell.name}: {npc.name} жив, 1 HP"]
+
+
+def cure_out(ctx, spell, who) -> str:
+    # вне боя: снимает первое по порядку данных состояние или степень истощения
+    removed = cure_one(who.creature, effect_of(spell, "remove_condition").conditions)
+    if removed is None:
+        return f"  {spell.name}: на {who.name} снимать нечего"
+    if removed == "exhaustion":
+        return f"  {spell.name}: с {who.name} снята {EXHAUSTION_WORD}"
+    word = ctx.registry.get("condition", removed).name
+    return f"  {spell.name}: с {who.name} снято — {word}"
 
 
 def combat_ready(spell, kind) -> bool:
@@ -645,7 +661,7 @@ def cast_spell(ctx, request):
             )
         spell = with_variant(spell, request.variant)
     if kind == "revive":
-        who, invalid = revive_target(ctx, request.target)
+        who, invalid = revive_target(ctx, spell, request.target)
     else:
         who, invalid = spell_target(ctx, spell, kind, request.target)
     if invalid is not None:
@@ -720,6 +736,9 @@ def cast_spell(ctx, request):
         result["target"] = who.name
     elif kind == "revive":
         log += revive_npc(ctx, spell, who)
+        result["target"] = who.name
+    elif kind == "cure":
+        log.append(cure_out(ctx, spell, who))
         result["target"] = who.name
     elif kind == "conjure":
         minions.add(hero, spell, ctx.registry, now_s)

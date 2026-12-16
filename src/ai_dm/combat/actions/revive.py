@@ -17,13 +17,13 @@ def revive_refs(engine, ref, spell) -> list[str]:
     return [
         q.ref for q in engine.state.participants
         if q.status == "dead" and q.ref in engine.world.npcs
-        and revive.revivable(engine.world.npcs[q.ref], now_s)
+        and revive.revivable(engine.world.npcs[q.ref], now_s, revive.window_of(spell))
         and range_band_ft(distance(engine.state.zones, p.zone_id, q.zone_id)) <= reach_ft(spell)
     ]
 
 
 def cast_revive(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
-    revive.raise_npc(engine.world.npcs[target_ref])
+    revive.raise_npc(engine.world.npcs[target_ref], spell, projected_now(engine))
     engine.part(target_ref).status = "active"
     engine.log(f"  {spell.name}: {engine.name(target_ref)} жив, 1 HP")
     return [DomainEvent(type="creature_revived", data={"id": target_ref})]

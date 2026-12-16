@@ -1,0 +1,21 @@
+id: fire_shield
+name: Огненный щит
+description: "На 10 минут ваше тело окутывает пламя: тёплый щит даёт сопротивление холоду, холодный — огню. Существо в пределах 5 футов, попавшее по вам рукопашной атакой, получает 2d8 урона огнём от тёплого щита или холодом от холодного. Пламя даёт яркий свет в радиусе 10 футов."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: evocation
+range_kind: self
+duration: 10m
+classes:
+- druid
+- sorcerer
+- wizard
+effects:
+# вариант -- тип ответного урона: огонь -- тёплый щит (сопротивление холоду), холод -- холодный
+- type: retaliate
+  dice: 2d8
+  variants:
+  - fire
+  - cold
+- type: resist

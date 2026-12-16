@@ -1,6 +1,6 @@
 from itertools import combinations
 
-from ai_dm.combat import downed, sanctuary, summons, tempo, zone_effects
+from ai_dm.combat import downed, life_aura, sanctuary, summons, tempo, zone_effects
 from ai_dm.combat.actions import (
     breath,
     cast_conditions,
@@ -193,7 +193,10 @@ def cure_refs(engine, ref, spell) -> list[str]:
     effect = effect_of(spell, "remove_condition")
     result = []
     for one in ally_refs(engine, ref, spell, ("active", "down")):
-        present = {c.id for c in engine.creature(one).conditions}
+        creature = engine.creature(one)
+        present = {c.id for c in creature.conditions}
+        if creature.exhaustion > 0:
+            present.add("exhaustion")
         if present & set(effect.conditions) or has_effect(spell, "resist"):
             result.append(one)
     return result
@@ -289,12 +292,13 @@ TARGETERS = {
     "dispel": lambda e, r, s, c: dispel_refs(e, r, s),
     "revive": lambda e, r, s, c: revive.revive_refs(e, r, s),
     "max_hp": lambda e, r, s, c: groups_of(ally_refs(e, r, s), targets_limit(s, c, "max_hp")),
-    "ward": lambda e, r, s, c: ally_refs(e, r, s),
+    "ward": lambda e, r, s, c: [r] if s.range_kind == "self" else ally_refs(e, r, s),
     "stabilize": lambda e, r, s, c: dying_refs(e, r, s),
     "teleport": lambda e, r, s, c: ranged_zones(e, r, s, effect_of(s, "teleport").size_ft),
     **dict.fromkeys(("fog", "hazard"), lambda e, r, s, c: ranged_zones(e, r, s)),
     "summon": lambda e, r, s, c: summons.summon_targets(e, r, s),
     "aura": lambda e, r, s, c: [""],
+    "life_aura": lambda e, r, s, c: [""],
 }
 
 
@@ -532,6 +536,7 @@ CASTERS = {
     "size": cast_motion.cast_size, "calm": cast_conditions.cast_calm,
     "breath": breath.cast_breath, "true_strike": true_strike.cast_true_strike,
     "dispel": dispel.cast_dispel, "revive": revive.cast_revive,
+    "life_aura": life_aura.cast_life_aura,
 }
 
 

@@ -2,6 +2,7 @@ from ai_dm.combat.actions.cast_conditions import STAGED
 from ai_dm.combat.actions.cast_guards import guard_kinds
 from ai_dm.protocol.decision import Invalid
 from ai_dm.protocol.hints import allowed
+from ai_dm.rules.creatures import free_from_magic
 from ai_dm.rules.derived import spell_save_dc
 from ai_dm.rules.dispel import caster_env, dispel, report
 from ai_dm.rules.healing import grant_max_hp
@@ -49,6 +50,8 @@ def apply_defense(ctx, spell, who, now_s) -> None:
         creature.active_effects.append(
             ActiveEffect(id=spell.id, source=hero.id, kind=kind, params=params, expires=expires)
         )
+    # Свобода перемещения снимает паралич и опутывание от магии
+    free_from_magic(creature, ctx.registry)
 
 
 def apply_max_hp(ctx, spell, who, now_s) -> str:

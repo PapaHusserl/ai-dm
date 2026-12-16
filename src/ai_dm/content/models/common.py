@@ -129,6 +129,12 @@ EffectType = Literal[
     # кара после попадания (vs -- доп. кости по тегам) и скакун-спутник паладина (К6, бой -- П3)
     "smite",
     "steed",
+    # заклинания 4-5 круга (К9.4а): ответный урон (Огненный щит), свобода от состояний и
+    # труднопроходимой местности, аура жизни, изгнание и снятие чар (Развеивание добра и зла)
+    "retaliate",
+    "free_movement",
+    "life_aura",
+    "dismiss",
 ]
 
 # Закрытые значения полей эффектов: то, что читает движок. Новое значение = правка Literal.
@@ -258,6 +264,11 @@ class EffectSpec(ContentModel):
     variants: list[str] = []
     # id предмета (create_item)
     item: str | None = None
+    # revive: окно от смерти до возвращения в секундах мира (Оживление мёртвых -- 10 дней);
+    # None -- минута (Оживление)
+    window_s: int | None = None
+    # revive: штраф к d20 вернувшегося, снижается на 1 в сутки (Оживление мёртвых)
+    penalty: int | None = None
     # модификатор на цели: чей бросок (actor -- её атаки, target -- атаки по ней, Огонь фей)
     side: Literal["actor", "target"] | None = None
     # модификатор снимается после первого броска (Злая насмешка)
@@ -265,7 +276,7 @@ class EffectSpec(ContentModel):
 
     @model_validator(mode="after")
     def check_variants(self):
-        kinds = ("damage", "resist", "modifier", "size", "breath", "conjure")
+        kinds = ("damage", "resist", "modifier", "size", "breath", "conjure", "retaliate")
         if self.variants and self.type not in kinds:
             raise ValueError("variants: только для " + ", ".join(kinds))
         return self

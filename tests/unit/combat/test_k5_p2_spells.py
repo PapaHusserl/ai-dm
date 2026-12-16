@@ -40,10 +40,10 @@ def test_new_spells_have_a_combat_kind(registry, spell_id, kind):
     ("sorcerer", {0: 16, 1: 21, 2: 27, 3: 21}),
 ])
 def test_class_lists_match_srd_by_circle(registry, class_id, expected):
-    # open5e srd-2024, как в К3
+    # open5e srd-2024, как в К3; круги 0–3 (4–5 — счётчики К9 в test_k3_spells.py)
     found = {}
     for spell in registry.all("spell"):
-        if class_id in spell.classes:
+        if class_id in spell.classes and spell.level <= 3:
             found[spell.level] = found.get(spell.level, 0) + 1
     assert found == expected
 

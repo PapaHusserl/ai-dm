@@ -51,16 +51,34 @@ def has_effect(spell, *types) -> bool:
     return any(effect.type in types for effect in spell.effects)
 
 
+# Огненный щит: тип ответного урона -> сопротивление щита (тёплый щит жжёт огнём и хранит от холода)
+SHIELD_RESIST = {"fire": "cold", "cold": "fire"}
+
+
+def shield_resist(spell) -> str | None:
+    # сопротивление без типа в данных берётся от выбранного ответного урона
+    retaliate = effect_of(spell, "retaliate")
+    return None if retaliate is None else SHIELD_RESIST.get(retaliate.damage_type)
+
+
+# тип эффекта защиты -> (вид ActiveEffect, параметры); невидимость -- состояние, её здесь нет
+DEFENSE_BUILDERS = {
+    "ac_bonus": lambda e, s: (
+        "ac_floor" if e.mode == "floor" else "ac",
+        {"label": s.name, "amount": e.value, "magic": True},
+    ),
+    "resist": lambda e, s: ("resist", {"damage_type": e.damage_type or shield_resist(s)}),
+    "retaliate": lambda e, s: ("retaliate", {"dice": e.dice, "damage_type": e.damage_type}),
+    "free_movement": lambda e, s: ("free_movement", {"conditions": ",".join(e.conditions)}),
+    "blur": lambda e, s: (
+        "modifier", {"target": "attack_roll", "side": "target", "mode": "disadvantage"}
+    ),
+}
+
+
 def defense_effect(effect, spell) -> tuple[str, dict] | None:
-    # (вид ActiveEffect, параметры) для эффекта защиты; невидимость -- состояние, её здесь нет
-    if effect.type == "ac_bonus":
-        kind = "ac_floor" if effect.mode == "floor" else "ac"
-        return kind, {"label": spell.name, "amount": effect.value, "magic": True}
-    if effect.type == "resist":
-        return "resist", {"damage_type": effect.damage_type}
-    if effect.type == "blur":
-        return "modifier", {"target": "attack_roll", "side": "target", "mode": "disadvantage"}
-    return None
+    build = DEFENSE_BUILDERS.get(effect.type)
+    return None if build is None else build(effect, spell)
 
 
 # первый подходящий эффект даёт вид (после rider, mark и area)
@@ -70,7 +88,8 @@ KIND_BY_EFFECT = (
     ("zone", "zone"), ("sanctuary", "sanctuary"), ("bond", "bond"),
     ("see_invisible", "see_invisible"), ("tempo", "tempo"), ("mirror_image", "mirror_image"),
     ("blink", "blink"), ("feather_fall", "feather_fall"), ("flight", "flight"), ("size", "size"),
-    ("heal", "heal"), ("remove_condition", "cure"),
+    ("heal", "heal"), ("remove_condition", "cure"), ("free_movement", "defense"),
+    ("life_aura", "life_aura"),
     ("temp_hp", "temp_hp"), ("ac_bonus", "defense"), ("resist", "defense"),
     ("invisible", "defense"), ("blur", "defense"), ("summon", "summon"), ("aura", "aura"),
     ("ward", "ward"), ("teleport", "teleport"), ("hazard", "hazard"),

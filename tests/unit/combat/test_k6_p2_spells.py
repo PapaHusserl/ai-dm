@@ -41,7 +41,7 @@ def test_class_lists_match_srd_by_circle(registry, class_id, expected):
     # open5e srd-2024, круги 0–3 (как К3 и К5)
     found = {}
     for spell in registry.all("spell"):
-        if class_id in spell.classes:
+        if class_id in spell.classes and spell.level <= 3:
             found[spell.level] = found.get(spell.level, 0) + 1
     assert found == expected
 

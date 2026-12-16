@@ -1,0 +1,22 @@
+id: stoneskin
+name: Каменная кожа
+description: "Пока держится концентрация (до 1 часа), согласное существо, которого вы коснулись, получает сопротивление дробящему, колющему и рубящему урону."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: abjuration
+range_kind: touch
+duration: 1h
+concentration: true
+classes:
+- druid
+- ranger
+- sorcerer
+- wizard
+effects:
+- type: resist
+  damage_type: bludgeoning
+- type: resist
+  damage_type: piercing
+- type: resist
+  damage_type: slashing

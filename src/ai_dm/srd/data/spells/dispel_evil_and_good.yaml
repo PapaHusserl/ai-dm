@@ -1,0 +1,23 @@
+id: dispel_evil_and_good
+name: Развеивание добра и зла
+description: "Пока держится концентрация (до 1 минуты), небожители, элементали, феи, исчадия и нежить атакуют вас с помехой. Заклинание можно завершить досрочно действием: снять с существа, которого вы коснулись, очарование, испуг или одержимость от существ этих типов — или изгнать такое существо в 5 футах от вас на родной план, если оно провалит спасбросок Харизмы."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: abjuration
+range_kind: self
+duration: 1m
+concentration: true
+classes:
+- cleric
+- paladin
+effects:
+- type: ward
+  vs:
+  - celestial
+  - elemental
+  - fey
+  - fiend
+  - undead
+- type: dismiss
+  ability: cha

@@ -8,6 +8,7 @@ from ai_dm.combat.area import affected_zones
 from ai_dm.combat.zones import cover_dc_bonus
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import spell_save_dc
+from ai_dm.rules.exhaustion import remove_exhaustion
 from ai_dm.rules.spellcasting import effect_of, modifier_params
 from ai_dm.state.creature import ActiveEffect, AppliedCondition
 
@@ -16,6 +17,23 @@ from ai_dm.state.creature import ActiveEffect, AppliedCondition
 STAGED = "unconscious"
 # Усмирение чувств: состояния врага, проигравшего спасбросок
 CALMED = ("charmed", "incapacitated")
+
+
+EXHAUSTION_WORD = "1 степень истощения"
+
+
+def cure_one(creature, conditions) -> str | None:
+    # снимает первое по порядку данных, что есть на существе; exhaustion -- одна степень
+    # истощения (Высшее восстановление); id снятого или None
+    present = {c.id for c in creature.conditions}
+    for condition in conditions:
+        if condition == "exhaustion" and creature.exhaustion > 0:
+            remove_exhaustion(creature)
+            return condition
+        if condition in present:
+            creature.conditions = [c for c in creature.conditions if c.id != condition]
+            return condition
+    return None
 
 
 def condition_names(engine, ids) -> str:
@@ -159,16 +177,12 @@ def cast_calm(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
 
 def cast_cure(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     # снимает первое по порядку данных состояние; Защита от яда ещё даёт сопротивление
-    effect = effect_of(spell, "remove_condition")
     creature = engine.creature(target_ref)
-    present = {c.id for c in creature.conditions}
     name = engine.name(target_ref)
-    for condition in effect.conditions:
-        if condition in present:
-            creature.conditions = [c for c in creature.conditions if c.id != condition]
-            engine.log(f"{engine.name(ref)}: {spell.name} снимает с {name}: "
-                       f"{condition_names(engine, [condition])}")
-            break
+    removed = cure_one(creature, effect_of(spell, "remove_condition").conditions)
+    if removed is not None:
+        word = EXHAUSTION_WORD if removed == "exhaustion" else condition_names(engine, [removed])
+        engine.log(f"{engine.name(ref)}: {spell.name} снимает с {name}: {word}")
     resist = effect_of(spell, "resist")
     if resist is not None:
         creature.active_effects.append(

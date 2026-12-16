@@ -5,6 +5,7 @@ from ai_dm.combat import (
     downed,
     end,
     initiative,
+    life_aura,
     offhand,
     roles,
     shove,
@@ -23,6 +24,7 @@ from ai_dm.combat.actions import (
     cast,
     cast_conditions,
     cleric,
+    dispel_evil,
     druid,
     features,
     fighter,
@@ -54,7 +56,7 @@ from ai_dm.core.events import DomainEvent
 from ai_dm.rules import divine, indomitable, paladin_aura
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.cast_checks import default_cast_check_registry
-from ai_dm.rules.creatures import hp_label, live_effects
+from ai_dm.rules.creatures import hp_label, live_effects, magic_blocked
 from ai_dm.rules.damage import DamageResult, apply_damage
 from ai_dm.rules.derived import ability_modifier, armor_class, gear_ac, saving_throw_parts
 from ai_dm.rules.modifiers import default_modifier_registry
@@ -138,6 +140,8 @@ PERFORM = {
     "divine_sense": paladin_channel.divine_sense,
     "sacred_weapon": paladin_channel.sacred_weapon,
     "abjure_foes": paladin_channel.abjure_foes,
+    "dismissal": dispel_evil.dismissal,
+    "break_enchantment": dispel_evil.break_enchantment,
     "find_steed": paladin_channel.find_steed,
     "rebuke_toggle": rebuke.toggle,
     "eldritch_smite": warlock.smite,
@@ -494,6 +498,7 @@ class CombatEngine:
         events = self.burn(ref)
         blink.start_turn(self, ref)
         self.expire("start_of_turn", ref)
+        life_aura.start_turn(self, ref)
         asleep = "incapacitated" in {c.id for c in with_implied(self.creature(ref))}
         if p.status == "active" and p.side == "enemies" and self.monster_of(ref) and not asleep:
             stealth.search(self, ref)
@@ -525,6 +530,7 @@ class CombatEngine:
             }
         lists["immunities"] = lists["immunities"] + zone_effects.extra_immunities(self, ref)
         lists["resistances"] = lists["resistances"] + barbarian.resistances(self, ref)
+        lists["resistances"] = lists["resistances"] + life_aura.resistances(self, ref)
         dealt = apply_damage(
             self.actor(ref), amount, damage_type, self.registry,
             now_s=self.world.clock.now_s, **lists,
@@ -535,24 +541,30 @@ class CombatEngine:
 
     def impose(self, ref, condition) -> bool:
         # состояние на существо; монстр с иммунитетом к нему его не получает
-        if self.monster_of(ref) and condition.id in self.monster(ref).condition_immunities:
+        reason = self.impose_blocker(ref, condition)
+        if reason is not None:
             word = self.registry.get("condition", condition.id).name
-            self.log(f"  {self.name(ref)}: иммунитет к состоянию {word}")
-            return False
-        if condition.id in barbarian.MINDLESS and barbarian.mindless(self, ref):
-            word = self.registry.get("condition", condition.id).name
-            self.log(f"  {self.name(ref)}: Безумная ярость — не {word}")
-            return False
-        if condition.id in paladin_aura.combat_warded(self, ref):
-            word = self.registry.get("condition", condition.id).name
-            self.log(f"  {self.name(ref)}: Аура паладина — не {word}")
-            return False
-        if condition.id in WARDED and self.warded(ref, condition.source):
-            word = self.registry.get("condition", condition.id).name
-            self.log(f"  {self.name(ref)}: защита не даёт наложить состояние {word}")
+            self.log(f"  {self.name(ref)}: {reason}{word}")
             return False
         self.creature(ref).conditions.append(condition)
         return True
+
+    def impose_blocker(self, ref, condition) -> str | None:
+        # почему состояние не ложится (начало строки лога до названия состояния) или None
+        checks = (
+            (lambda: self.monster_of(ref)
+             and condition.id in self.monster(ref).condition_immunities,
+             "иммунитет к состоянию "),
+            (lambda: condition.id in barbarian.MINDLESS and barbarian.mindless(self, ref),
+             "Безумная ярость — не "),
+            (lambda: condition.id in paladin_aura.combat_warded(self, ref),
+             "Аура паладина — не "),
+            (lambda: magic_blocked(self.creature(ref), condition, self.registry),
+             "Свобода перемещения — не "),
+            (lambda: condition.id in WARDED and self.warded(ref, condition.source),
+             "защита не даёт наложить состояние "),
+        )
+        return next((reason for check, reason in checks if check()), None)
 
     def aura_quiet(self, ref) -> set:
         # состояния, которые аура паладина гасит на участнике (не участник боя — ничего)
@@ -566,7 +578,8 @@ class CombatEngine:
             return False
         tags = self.tags(source)
         return any(
-            e.kind == "ward" and tags & set(e.params["tags"].split(","))
+            e.kind == "ward" and e.params.get("block", True)
+            and tags & set(e.params["tags"].split(","))
             for e in self.creature(ref).active_effects
         )
 

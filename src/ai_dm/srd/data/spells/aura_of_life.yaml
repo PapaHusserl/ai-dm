@@ -1,0 +1,16 @@
+id: aura_of_life
+name: Аура жизни
+description: "Пока держится концентрация (до 10 минут), от вас исходит аура в 30 футов. Вы и союзники в ней получаете сопротивление некротическому урону, и ваш максимум хитов нельзя уменьшить. Союзник с 0 хитов, начинающий ход в ауре, восстанавливает 1 хит."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: abjuration
+range_kind: self
+duration: 10m
+concentration: true
+classes:
+- cleric
+- paladin
+effects:
+- type: life_aura
+  damage_type: necrotic

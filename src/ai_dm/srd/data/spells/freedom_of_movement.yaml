@@ -1,0 +1,22 @@
+id: freedom_of_movement
+name: Свобода перемещения
+description: "На 1 час согласное существо, которого вы коснулись, не замедляет труднопроходимая местность; заклинания и магия не могут снизить его скорость, парализовать или опутать его. Оно плавает со своей скоростью и может потратить 5 футов движения, чтобы освободиться от немагических пут или захвата. На каждый уровень ячейки выше 4-го — ещё одна цель."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: abjuration
+range_kind: touch
+duration: 1h
+classes:
+- bard
+- cleric
+- druid
+- ranger
+effects:
+- type: free_movement
+  conditions:
+  - paralyzed
+  - restrained
+upcast:
+  per_slot_level:
+    targets: 1

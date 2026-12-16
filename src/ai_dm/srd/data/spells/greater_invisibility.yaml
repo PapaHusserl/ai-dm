@@ -1,0 +1,16 @@
+id: greater_invisibility
+name: Высшая невидимость
+description: "Существо, которого вы коснулись, становится невидимым, пока держится концентрация (до 1 минуты). Атаки и заклинания невидимость не снимают."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: illusion
+range_kind: touch
+duration: 1m
+concentration: true
+classes:
+- bard
+- sorcerer
+- wizard
+effects:
+- type: invisible

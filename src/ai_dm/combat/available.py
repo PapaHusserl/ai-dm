@@ -18,6 +18,7 @@ from ai_dm.combat.actions import (
     brutal,
     cast,
     cleric,
+    dispel_evil,
     druid,
     fighter,
     metamagic,
@@ -974,6 +975,7 @@ def standard_actions(engine, ref, conditions) -> list[ActionOption]:
     options += cleric.channel_options(engine, ref)
     options += caster_options.action_options(engine, ref)
     options += tireless_options(engine, ref)
+    options += dispel_evil.options(engine, ref)
     zone = [z for z in engine.state.zones if z.id == p.zone_id][0]
     if zone.exit and "restrained" not in conditions:
         options.append(ActionOption(id="flee", kind="flee", label="Бежать"))
