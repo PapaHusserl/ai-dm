@@ -198,6 +198,18 @@ def test_style_comes_before_tactics(registry, tmp_path):
     assert app.pending == "fighting_style"
 
 
+def test_style_choice_reply_announces_the_next_debt(registry, tmp_path):
+    from ai_dm.game.app import CATCHUP_LINES
+
+    app, _ = loaded(registry, tmp_path, multi_hero(registry))
+    key = app.menu_for("fighting_style")[0]
+    reply = app.choose(key)
+    assert reply.lines == [
+        f"Боевой стиль: {registry.get('feat', key).name}.",
+        CATCHUP_LINES["defensive_tactics"],
+    ]
+
+
 def test_tactics_follows_style(registry, tmp_path):
     app, _ = loaded(registry, tmp_path, multi_hero(registry))
     app.choose(app.menu_for("fighting_style")[0])

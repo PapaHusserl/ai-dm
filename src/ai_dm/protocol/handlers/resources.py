@@ -84,7 +84,12 @@ from ai_dm.state.world import CustomItem
 
 PREY_FEATURE = "hunters_prey"
 # поле запроса rest -> умение с вариантами, сменяемое после отдыха (К8.10)
-SWAPS = (("prey_swap", PREY_FEATURE, "prey"), ("tactics_swap", "defensive_tactics", "tactics"))
+def swaps(request) -> tuple:
+    # (выбранный вариант, умение, ключ результата) — смены вариантов умений на отдыхе
+    return (
+        (request.prey_swap, PREY_FEATURE, "prey"),
+        (request.tactics_swap, "defensive_tactics", "tactics"),
+    )
 # ритуал занимает на 10 минут больше обычного
 RITUAL_SECONDS = 600
 CURSED = "cursed"
@@ -1599,8 +1604,7 @@ def travel(ctx, request):
 
 def prey_invalid(ctx, request):
     # смена варианта умения (Добыча охотника, Тактика защиты) не годится: Invalid до отдыха
-    for field, feature_id, _ in SWAPS:
-        option = getattr(request, field)
+    for option, feature_id, _ in swaps(request):
         if option is None:
             continue
         problem = feature_swap_problem(ctx.hero, ctx.registry, feature_id, option)
@@ -1611,8 +1615,7 @@ def prey_invalid(ctx, request):
 
 def apply_prey(ctx, request, log, result) -> None:
     # смена вариантов умений после отдыха (проверена в rest до отдыха)
-    for field, feature_id, key in SWAPS:
-        option = getattr(request, field)
+    for option, feature_id, key in swaps(request):
         if option is None:
             continue
         old = ctx.hero.sheet.feature_choices[feature_id][0]

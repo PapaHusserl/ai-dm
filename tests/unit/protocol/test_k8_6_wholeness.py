@@ -53,6 +53,12 @@ def test_monk_hero_has_the_pool(registry):
     assert monk_hero(registry).creature.resources[FEATURE].max == 2
 
 
+def test_wholeness_result_names_the_feature_and_healed_amount(registry, cfg):
+    # к8 5 + Мдр 2
+    d = use(monk_ctx(registry, cfg, rolls=(5,)))
+    assert d.result == {"feature_id": FEATURE, "healed": 7}
+
+
 def test_wholeness_outside_combat_is_accepted(registry, cfg):
     d = use(monk_ctx(registry, cfg))
     assert isinstance(d, Decision) and d.status == "accepted"

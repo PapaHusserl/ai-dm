@@ -22,6 +22,30 @@
 | Second Wind | Второе дыхание | `second_wind` | |
 | Roving | Странствие | `roving` | следопыт 6 ур.: скорость +10 фт. без тяжёлого доспеха; лазание и плавание — текстом |
 | Tireless | Неутомимость | `tireless` | следопыт 10 ур.: действием временные HP, пул по Мдр; короткий отдых −1 истощение |
+| Mindless Rage | Безумная ярость | `mindless_rage` | Берсерк 6 ур. (К8) |
+| Feral Instinct | Дикий инстинкт | `feral_instinct` | варвар 7 ур. |
+| Instinctive Pounce | Инстинктивный бросок | `instinctive_pounce` | варвар 7 ур.: ярость с переходом в соседнюю зону |
+| Brutal Strike | Жестокий удар | `brutal_strike` | варвар 9 ур.: толчок / подсечка (`hamstring`) |
+| Retaliation | Ответный удар | `retaliation` | Берсерк 10 ур. |
+| Additional Fighting Style | Дополнительный боевой стиль | `additional_fighting_style` | Чемпион 7 ур. |
+| Indomitable | Несгибаемость | `indomitable` | воин 9 ур. |
+| Tactical Master | Мастер тактики | `tactical_master` | воин 9 ур. |
+| Heroic Warrior | Героический воин | `heroic_warrior` | Чемпион 10 ур. |
+| Empowered Strikes | Мощные удары | `empowered_strikes` | монах 6 ур. |
+| Wholeness of Body | Целостность тела | `wholeness_of_body` | Открытая ладонь 6 ур.; в бою и вне боя |
+| Evasion | Уклонение | `evasion` | монах и плут 7 ур.; одно имя с действием Dodge — вопрос Владу (К8.12) |
+| Acrobatic Movement | Акробатическое движение | `acrobatic_movement` | монах 9 ур.; текстом |
+| Heightened Focus | Обострённый фокус | `heightened_focus` | монах 10 ур. |
+| Self-Restoration | Самовосстановление | `self_restoration` | монах 10 ур. |
+| Reliable Talent | Надёжный талант | `reliable_talent` | плут 7 ур. |
+| Supreme Sneak | Непревзойдённая скрытность | `supreme_sneak` | Вор 9 ур. |
+| Aura of Protection | Аура защиты | `aura_of_protection` | паладин 6 ур. |
+| Aura of Devotion | Аура преданности | `aura_of_devotion` | Преданность 7 ур. |
+| Abjure Foes | Отвержение врагов | `abjure_foes` | паладин 9 ур. |
+| Aura of Courage | Аура отваги | `aura_of_courage` | паладин 10 ур. |
+| Defensive Tactics | Тактика защиты | `defensive_tactics` | Охотник 7 ур.; варианты ниже |
+| Escape the Horde | Ускользание от орды | `escape_the_horde` | Тактика защиты |
+| Multiattack Defense | Защита от мультиатаки | `multiattack_defense` | Тактика защиты |
 | Spellcasting | Использование заклинаний | `spellcasting` | |
 | Exhaustion | Истощение | `exhaustion` | правила 2024: уровни до 6, −2 к к20 за уровень |
 | Prone | Лежит | `prone` | в 2014 — «сбит с ног» |

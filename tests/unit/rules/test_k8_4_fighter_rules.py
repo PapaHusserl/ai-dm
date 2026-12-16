@@ -199,6 +199,57 @@ def test_fighter_eight_has_no_reroll(registry):
     assert (result.outcome, rng.left("d20")) == ("fail", 1)
 
 
+# --- К8.12: добивание мутантов Несгибаемости (спасбросок Сил: бонус не нулевой) ---
+
+def str_save(registry, hero, first, reroll, dc):
+    rng = ScriptedRng(d20=[first, reroll])
+    return saving_throw(hero, registry, rng, "str", dc=dc), rng
+
+
+def test_reroll_adds_the_save_bonus_and_level_to_the_new_die(registry):
+    hero = fighter_at(registry, 9)
+    bonus = saving_throw_bonus(hero, registry, "str")
+    result, _ = str_save(registry, hero, 1, 8, dc=15)
+    assert (result.total, result.natural) == (8 + bonus + 9, 8)
+
+
+def test_reroll_total_equal_to_dc_is_a_success(registry):
+    hero = fighter_at(registry, 9)
+    dc = 8 + saving_throw_bonus(hero, registry, "str") + 9
+    result, _ = str_save(registry, hero, 1, 8, dc=dc)
+    assert result.outcome == "success"
+
+
+def test_reroll_that_can_only_just_reach_the_dc_is_made(registry):
+    # 20 на перебросе даёт ровно СЛ: переброс возможен и заряд тратится
+    hero = fighter_at(registry, 9)
+    dc = 20 + saving_throw_bonus(hero, registry, "str") + 9
+    result, _ = str_save(registry, hero, 1, 20, dc=dc)
+    assert (result.outcome, pool(hero).current) == ("success", 0)
+
+
+def test_result_without_dc_is_returned_untouched(registry):
+    from types import SimpleNamespace
+
+    from ai_dm.rules.indomitable import apply
+
+    hero = fighter_at(registry, 9)
+    result = SimpleNamespace(outcome="fail", dc=None, natural=5, total=5)
+    assert apply(hero, registry, ScriptedRng(d20=[20]), result) is result
+    assert pool(hero).current == 1
+
+
+def test_result_without_natural_is_returned_untouched(registry):
+    from types import SimpleNamespace
+
+    from ai_dm.rules.indomitable import apply
+
+    hero = fighter_at(registry, 9)
+    result = SimpleNamespace(outcome="fail", dc=15, natural=None, total=5)
+    assert apply(hero, registry, ScriptedRng(d20=[20]), result) is result
+    assert pool(hero).current == 1
+
+
 # --- 7: порядок с вдохновением ---
 
 def test_inspiration_goes_first_and_saves_indomitable(registry):

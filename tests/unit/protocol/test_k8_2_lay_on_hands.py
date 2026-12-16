@@ -102,6 +102,24 @@ def test_without_amount_heals_whole_stock_when_missing_is_bigger(registry, cfg):
     assert ctx.hero.creature.hp_current == 75 and pool(ctx).current == 0
 
 
+def test_amount_equal_to_stock_is_accepted(registry, cfg):
+    ctx = paladin_ctx(registry, cfg, missing=40, stock=5)
+    d = lay(ctx, amount=5)
+    assert isinstance(d, Decision) and d.status == "accepted"
+    assert pool(ctx).current == 0
+
+
+def test_heal_result_names_the_feature_and_healed_amount(registry, cfg):
+    ctx = paladin_ctx(registry, cfg, missing=20, stock=25)
+    assert lay(ctx, amount=7).result == {"feature_id": POOL, "healed": 7}
+
+
+def test_cure_result_names_the_feature_and_cured_condition(registry, cfg):
+    ctx = paladin_ctx(registry, cfg, missing=0)
+    poison(ctx.hero.creature)
+    assert lay(ctx, cure=True).result == {"feature_id": POOL, "cured": "poisoned"}
+
+
 # 3. amount больше недостающего
 
 def test_amount_above_missing_heals_only_missing(registry, cfg):

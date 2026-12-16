@@ -68,6 +68,18 @@ def test_second_wind_log_has_name_and_hp(registry, cfg):
     assert ctx.hero.name in text and "82/100" in text
 
 
+def test_second_wind_result_names_the_feature_and_healed_amount(registry, cfg):
+    ctx = fighter_ctx(registry, cfg, rolls=(7,), missing=30)
+    d = apply(ctx, req("use_feature", feature_id="second_wind"))
+    assert d.result == {"feature_id": "second_wind", "healed": 12}
+
+
+def test_tireless_result_names_the_feature_and_temp_hp(registry, cfg):
+    ctx = ranger_ctx(registry, cfg, rolls=(5,))
+    d = apply(ctx, req("use_feature", feature_id="tireless"))
+    assert d.result == {"feature_id": "tireless", "temp_hp": 8}
+
+
 def test_tireless_outside_combat_is_accepted(registry, cfg):
     ctx = ranger_ctx(registry, cfg)
     d = apply(ctx, req("use_feature", feature_id="tireless"))

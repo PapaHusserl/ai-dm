@@ -1650,13 +1650,6 @@ updated: 2026-12-14
 (Находка папы, docs/plan-k8s.md, решение 15) Defensive Tactics, Superior Hunter's Prey, Superior Hunter's Defense — к К8;
 нужны правки провоцированных атак.
 
-## 319. Умения с действием вне боя
-status: planned
-priority: low
-updated: 2026-12-14
-
-(Находка папы, docs/plan-k8s.md, решение 10) Неутомимость и Второе дыхание вне боя: пути в протоколе нет.
-
 ## 321. Сон и недееспособность вне боя не рвут концентрацию
 status: idea
 priority: low
@@ -2656,3 +2649,13 @@ mutmut КМ17–КМ20 (docs/plan-k-multi.md, КМ20; узкий TESTS): 133 в�
 `progression.missing_choices` 15, `next_choice` 6, `level_up` 3; `level_up.begin_level_up` 7;
 `derived.hero_feature_levels` 3; `loader.registry_problems` 1. Часть может убиваться тестами вне узкого набора.
 Разобрать при касании.
+
+## 440. mutmut по старым модулям, тронутым К8
+status: idea
+priority: low
+updated: 2026-12-15
+
+К8.12 (docs/plan-k8.md, решение 21): мутации прогнаны только по новым модулям К8 и догону (55 функций, ≈ 1100
+мутантов); 89 изменённых функций старых модулей (`combat/actions/attack.py`, `monk.py`, `rogue.py`, `engine`,
+`protocol/handlers/resources.py`, `roll_pipeline`, `derived`, `mastery` и др.; ≈ 5000 мутантов, ≈ 85 ч в щадящем
+режиме) не прогонялись. Список — `git diff 2d23512^ 62b921f` по `src/`. Разобрать при касании модуля.

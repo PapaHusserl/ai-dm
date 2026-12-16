@@ -137,6 +137,12 @@ def test_monk_six_saved_dex_takes_half(registry):
     assert scale(monk(registry, 6), registry, saved=True) == 10
 
 
+def test_monk_six_saved_odd_total_takes_half_rounded_down_to_an_int(registry):
+    result = scale(monk(registry, 6), registry, total=15, saved=True)
+    assert result == 7
+    assert isinstance(result, int)
+
+
 def test_monk_six_failed_dex_takes_full(registry):
     assert scale(monk(registry, 6), registry, saved=False) == 20
 

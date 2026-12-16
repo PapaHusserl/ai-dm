@@ -45,6 +45,21 @@ def test_styles_owed_is_zero_for_other_subclass_fighter_seven(registry):
     assert styles_owed(hero, registry) == 0
 
 
+def test_styles_owed_is_zero_not_negative_with_too_many_styles(registry):
+    from ai_dm.rules.progression import styles_owed
+
+    hero = champion_with(registry, ["defense", "archery", "great_weapon_fighting"])
+    assert styles_owed(hero, registry) == 0
+
+
+def test_catchup_style_options_are_only_for_fighters(registry):
+    from ai_dm.rules.progression import catchup_options
+
+    options = catchup_options(champion_with(registry, []), registry, "fighting_style")
+    assert {"defense", "archery"} <= set(options)
+    assert not {"druidic_warrior", "blessed_warrior"} & set(options)
+
+
 def test_tactics_owed_for_hunter_seven_without_tactics(registry):
     from ai_dm.rules.progression import tactics_owed
 

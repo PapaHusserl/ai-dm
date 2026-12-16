@@ -325,6 +325,13 @@ def test_combat_warded_of_an_enemy_is_empty(registry, cfg):
     assert new_module().combat_warded(engine, "goblin_1") == set()
 
 
+def test_combat_warded_unites_the_wards_of_every_paladin(registry, cfg):
+    # слабый паладин после сильного не стирает его защиту от испуга
+    pals = [paladin_at(registry, level=10, ref="pal"), paladin_at(registry, level=7, ref="pal2")]
+    engine = fight(registry, cfg, pals)
+    assert new_module().combat_warded(engine, "ally") == {"charmed", "frightened"}
+
+
 def test_combat_warded_of_the_paladin_himself(registry, cfg):
     engine = fight(registry, cfg, [paladin_at(registry, level=10)])
     assert new_module().combat_warded(engine, "pal") == {"charmed", "frightened"}

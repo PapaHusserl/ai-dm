@@ -385,7 +385,14 @@ ai-dm/
     (`engine.monster_armor_class`, `derived.gear_ac`); оружия нет в `equipment.weapons` -- оно потеряно
     (`lost_weapons`), подбор возвращает его в `equipment`. Истребитель орд: флаг `horde_breaker` после первой
     атаки оружием за ход (до конца хода) и пункт `horde_breaker:<цель>` (бесплатная атака по другой цели в зоне
-    первой). Смена Добычи: `rest.prey_swap` (короткий и длинный, проверка до отдыха).
+    первой). Смена Добычи и Тактики защиты: `rest.prey_swap` / `rest.tactics_swap` (короткий и длинный, проверка
+    до отдыха; `handlers/resources.swaps`, `prey_invalid`, `apply_prey`).
+    Умение вне боя (К8): запрос `use_feature(id, target, amount, cure)` в explore, обработчик
+    `protocol/handlers/feature_use.py`, правила — `rules/feature_use.py` (Второе дыхание, Неутомимость, Целостность
+    тела, Наложение рук на себя и NPC рядом); бой зовёт те же функции правил. Отказы — `Invalid` (`refusal`).
+    Умения 6–10 воинских классов (К8): `combat/actions/brutal.py`, `monk_focus.py`, `hunter_tactics.py`,
+    `paladin_channel.abjure_*`; `rules/evasion.py`, `rules/paladin_aura.py`, `roll_pipeline.reliable_term`;
+    догон выборов при `/load` — `progression.styles_owed` / `tactics_owed`, `app.next_catchup`.
 18. **Контроллеры и тактика** — `Controller.choose(options, ctx)`, `available_actions` со стабильными id,
     `EngineTactics` (детерминированная; порядок: `pick_special`, `pick_shove` -- толчок вниз раз за бой при kill/drive_off,
     `step_to_weapon` -- шаг к своему выбитому оружию в соседней зоне), `ScriptedController`, `AutoHeroController`.

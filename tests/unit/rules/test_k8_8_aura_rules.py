@@ -145,6 +145,12 @@ def test_protection_bonus_is_zero_at_zero_hp(registry):
     assert new_module().protection_bonus(hero, registry) == 0
 
 
+def test_protection_bonus_works_at_one_hp(registry):
+    hero = paladin_at(registry, 6)
+    hero.creature.hp_current = 1
+    assert new_module().protection_bonus(hero, registry) == 3
+
+
 def test_protection_bonus_of_a_non_paladin_is_zero(registry):
     assert new_module().protection_bonus(fighter(registry), registry) == 0
 
