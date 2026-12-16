@@ -145,6 +145,14 @@ EffectType = Literal[
     "banish",
     "polymorph",
     "death_ward",
+    # К9.6а: контроль (Принуждение, Смятение, Подчинение, Телекинез) и преграды (Упругая сфера,
+    # стены и Отталкивающая жизнь оболочка -- barrier с mode)
+    "compel",
+    "confuse",
+    "dominate",
+    "telekinesis",
+    "sphere",
+    "barrier",
 ]
 
 # Закрытые значения полей эффектов: то, что читает движок. Новое значение = правка Literal.
@@ -189,6 +197,8 @@ EffectMode = Literal[
     "darkness", "light", "silence", "sleet", "circle",
     # вид темпа (tempo), полёта (flight) и размера (size)
     "haste", "slow", "fly", "levitate", "gaseous", "enlarge", "reduce",
+    # преграда (barrier, К9.6а): оболочка вокруг заклинателя, стена-зона
+    "shell", "wall",
 ]
 EffectShape = Literal["cone", "sphere", "cube", "line", "emanation"]
 

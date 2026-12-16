@@ -272,6 +272,10 @@ def attack_targets(engine, ref) -> list[str]:
 
 def base_advantage(engine, ref, target_ref, info) -> str | None:
     # None -- атаковать нельзя; иначе "normal" или "disadvantage"
+    from ai_dm.combat import barriers
+
+    if barriers.blocks_attack(engine, ref, target_ref, info):
+        return None
     steps = distance(engine.state.zones, engine.part(ref).zone_id, engine.part(target_ref).zone_id)
     if info.kind == "melee":
         # поднятого Левитацией в ближнем бою не достать (и он не достанет)

@@ -10,7 +10,8 @@
 - К9.4 — двумя коммитами (решение 6). К9.4а ✅ (169af81), К9.4б ✅ (d45be08): 10 перенесённых;
   новые вид `sentry` (combat/sentries.py) и модуль cast_lasting — «Правки по ходу».
 - К9.5 ✅: banishment, polymorph, death_ward, wall_of_fire; решения 7–10, «Правки по ходу».
-- Следующий — К9.6: 12 заклинаний новых видов, двумя коммитами (6а контроль, 6б призывы).
+- К9.6а ✅: 9 заклинаний контроля и преград (control.py, telekinesis.py, barriers.py); решения 11–13.
+- Следующий — К9.6б: призывы со статблоками — giant_insect, animate_objects, summon_dragon.
 - Ворота К9.4а гоняли и combat/protocol/rules (≈ 36 мин): находят то, что content+devtools не видят.
   Сверка open5e: `api.open5e.com/v2/spells/srd-2024_<id>/` (id через дефис; бывает HTML — повторить).
 - Ворота простого шага: файлы шага + `tests/unit/content tests/unit/devtools` (≈ 16 мин), ruff, smells.
@@ -20,7 +21,7 @@
 - Новая сессия: Read ~/.claude/kaban-kb/ family.md, okna.md, testy.md, sessiya.md; агенты — новыми Agent.
 
 ## Следующие 3 шага (из ROADMAP)
-1. К9.6 — остальные новые виды (12, Р1 = а).
+1. К9.6б — 3 призыва со статблоками (`data/monsters/`).
 2. К9.7 — прогрессия 6–10: данные и рост.
 3. К9.8 — бард 6–10.
 
@@ -47,7 +48,7 @@
 - Ворота шага: гонять и `tests/unit/devtools`.
 
 ## Ссылки
-- docs/plan-k9.md; последний коммит — К9.5.
+- docs/plan-k9.md; последний коммит — К9.6а.
 - ROADMAP: строку К9.4 разделить на 4а/4б и поставить ✅ — раскладчику при переборе.
 - Шапка ROADMAP «Сейв: v15» устарела (v26); строка К10 длиннее 200 — правка раскладчиком при переборе.
 - Очередь — docs/ROADMAP.md; беклог — docs/BACKLOG.md; NOTES.md. AGENTS.md, docs/RULES.md.

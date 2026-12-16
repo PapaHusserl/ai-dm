@@ -1,5 +1,6 @@
 from ai_dm.combat import (
     aura,
+    barriers,
     blink,
     disarm,
     downed,
@@ -27,6 +28,7 @@ from ai_dm.combat.actions import (
     cast_conditions,
     cast_lasting,
     cleric,
+    control,
     dispel_evil,
     druid,
     features,
@@ -47,6 +49,7 @@ from ai_dm.combat.actions import (
     rogue,
     sorcerer,
     standard,
+    telekinesis,
     warlock,
 )
 from ai_dm.combat.actions.attack import roll_damage, split_dice
@@ -85,6 +88,10 @@ PERFORM = {
     "attack": attack.perform,
     "multiattack": multiattack.perform,
     "cast": cast.perform,
+    "compel": control.perform_compel,
+    "order": control.perform_order,
+    "kinesis": telekinesis.perform_kinesis,
+    "break_wall": barriers.perform_break,
     "move": move.perform,
     "dash": standard.dash,
     "disengage": standard.disengage,
@@ -343,6 +350,7 @@ class CombatEngine:
         self.state.moves.append(
             MoveRecord(ref=ref, from_zone=from_zone, to_zone=to_zone, log_index=len(self.state.log))
         )
+        barriers.moved(self, ref, to_zone)
 
     def intervene(self, hero):
         # божественное вмешательство (+9) вместо смерти героя; id бога или None
@@ -397,6 +405,7 @@ class CombatEngine:
     def drop_concentration_effects(self, owner_ref) -> None:
         # концентрация владельца кончилась: снимаем его эффекты со всех участников
         banish.recall(self, owner_ref)
+        control.release(self, owner_ref)
         polymorph.release(self, owner_ref)
         for _, creature in self.all_creatures():
             creature.active_effects = [
@@ -509,6 +518,7 @@ class CombatEngine:
         life_aura.start_turn(self, ref)
         events += sentries.start_turn(self, ref)
         banish.start_turn(self, ref)
+        events += control.start_turn(self, ref)
         asleep = "incapacitated" in {c.id for c in with_implied(self.creature(ref))}
         if p.status == "active" and p.side == "enemies" and self.monster_of(ref) and not asleep:
             stealth.search(self, ref)
@@ -541,6 +551,9 @@ class CombatEngine:
         lists["immunities"] = lists["immunities"] + zone_effects.extra_immunities(self, ref)
         lists["resistances"] = lists["resistances"] + barbarian.resistances(self, ref)
         lists["resistances"] = lists["resistances"] + life_aura.resistances(self, ref)
+        # сфера и стена (К9.6а): урон не проходит
+        if barriers.shielded(self, ref):
+            lists["immunities"] = lists["immunities"] + [damage_type]
         dealt = apply_damage(
             self.actor(ref), amount, damage_type, self.registry,
             now_s=self.world.clock.now_s, **lists,
@@ -548,6 +561,8 @@ class CombatEngine:
         # 0 хитов обрывают Дикий облик; 0 временных -- Превращение
         druid.check(self, ref)
         polymorph.check(self, ref)
+        if dealt.final > 0:
+            control.on_damage(self, ref)
         return dealt
 
     def impose(self, ref, condition) -> bool:

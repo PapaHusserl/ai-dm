@@ -1,4 +1,4 @@
-from ai_dm.combat import sanctuary
+from ai_dm.combat import barriers, sanctuary
 from ai_dm.combat.actions import attack, barbarian, monk
 
 
@@ -36,7 +36,8 @@ def provoke(engine, mover_ref, from_zone_id) -> list:
         if not engine.is_capable(mover_ref):
             break
         info = melee_attack_of(engine, p.ref)
-        if info is None:
+        # сфера и оболочка (К9.6а) не дают дотянуться
+        if info is None or barriers.blocks_attack(engine, p.ref, mover_ref, info):
             continue
         p.turn.reaction = False
         engine.log(f"{engine.name(p.ref)}: провоцированная атака")

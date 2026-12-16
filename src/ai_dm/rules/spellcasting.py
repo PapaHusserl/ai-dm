@@ -88,6 +88,8 @@ KIND_BY_EFFECT = (
     ("conjure", "conjure"), ("revive", "revive"), ("banish", "banish"),
     ("polymorph", "polymorph"), ("death_ward", "defense"), ("sentry", "sentry"),
     ("contagion", "contagion"),
+    ("compel", "compel"), ("confuse", "confuse"), ("dominate", "dominate"),
+    ("telekinesis", "telekinesis"), ("sphere", "sphere"), ("barrier", "barrier"),
     ("elemental_strike", "elemental_strike"),
     ("breath", "breath"), ("true_strike", "true_strike"), ("dispel", "dispel"), ("calm", "calm"),
     ("zone", "zone"), ("sanctuary", "sanctuary"), ("bond", "bond"),

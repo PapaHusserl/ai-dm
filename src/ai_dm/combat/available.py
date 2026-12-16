@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field
 
 from ai_dm.combat import (
     ammo,
+    barriers,
     caster_options,
     disarm,
     flight,
@@ -18,6 +19,7 @@ from ai_dm.combat.actions import (
     brutal,
     cast,
     cleric,
+    control,
     dispel_evil,
     druid,
     fighter,
@@ -82,6 +84,11 @@ def target_text(engine, target) -> str:
     # цель заклинания: участник, зона (область) или несколько союзников через запятую
     names = []
     for one in target.split(","):
+        if "@" in one:
+            # Телекинез: «цель@зона»
+            who, where = one.split("@")
+            names.append(f"{engine.name(who)} в {target_text(engine, where)}")
+            continue
         zones = [z.name for z in engine.state.zones if z.id == one]
         names.append(zones[0] if zones else engine.name(one))
     return ", ".join(names)
@@ -341,6 +348,7 @@ def move_options(engine, ref) -> list[ActionOption]:
             cost="move",
         )
         for z in engine.state.zones if z.id in own.adjacent and not barred(engine, ref, z.id)
+        and not barriers.barred(engine, ref, z.id)
     ]
 
 
@@ -1059,6 +1067,7 @@ def list_options(engine, ref) -> list[ActionOption]:
     options += caster_options.free_options(engine, ref)
     options += paladin_options(engine, ref)
     options += summons.summon_options(engine, ref)
+    options += control.options(engine, ref) + barriers.options(engine, ref)
     options += standard_actions(engine, ref, conditions)
     options += pickup_options(engine, ref) + horde_options(engine, ref)
     options += cleave_options(engine, ref)

@@ -1,6 +1,15 @@
 from itertools import combinations
 
-from ai_dm.combat import downed, life_aura, sanctuary, sentries, summons, tempo, zone_effects
+from ai_dm.combat import (
+    barriers,
+    downed,
+    life_aura,
+    sanctuary,
+    sentries,
+    summons,
+    tempo,
+    zone_effects,
+)
 from ai_dm.combat.actions import (
     banish,
     breath,
@@ -10,10 +19,12 @@ from ai_dm.combat.actions import (
     cast_lasting,
     cast_motion,
     cast_zones,
+    control,
     dispel,
     metamagic,
     polymorph,
     revive,
+    telekinesis,
     true_strike,
 )
 from ai_dm.combat.actions.attack import attack_event, reveal, roll_damage, split_dice
@@ -61,7 +72,7 @@ from ai_dm.state.creature import ActiveEffect, Expiry
 # виды с враждебной одиночной целью: лежащего врага по ним в меню героя нет (решение 55)
 HOSTILE_KINDS = (
     "attack", "darts", "mark", "save", "rays", "condition", "summon", "true_strike", "contagion",
-    "banish",
+    "banish", "compel", "dominate", "telekinesis",
 )
 # Доспехи мага: только на существо без доспеха
 UNARMORED_ONLY = ("mage_armor",)
@@ -124,6 +135,9 @@ def uses_bonus_action(spell) -> bool:
 
 def in_reach(engine, p, q, spell) -> bool:
     # цель в дальности заклинания: касание и «на себя» -- своя зона
+    # стена между зонами (Стена силы, К9.6а) не пропускает заклинание
+    if barriers.split(engine, p.zone_id, q.zone_id):
+        return False
     return range_band_ft(distance(engine.state.zones, p.zone_id, q.zone_id)) <= reach_ft(spell)
 
 
@@ -183,6 +197,13 @@ def sentry_zones(engine, ref, spell) -> list[str]:
     if effect_of(spell, "sentry").when == "wall":
         return ranged_zones(engine, ref, spell)
     return summons.summon_zones(engine, ref)
+
+
+def barrier_targets(engine, ref, spell, circle) -> list[str]:
+    # оболочка -- на себя; стена -- зона в дальности, ещё не закрытая
+    if effect_of(spell, "barrier").mode == "shell":
+        return [""]
+    return [z for z in ranged_zones(engine, ref, spell) if not barriers.walled(engine, z)]
 
 
 def ranged_zones(engine, ref, spell, reach=None) -> list[str]:
@@ -316,6 +337,12 @@ TARGETERS = {
     "contagion": lambda e, r, s, c: enemy_refs(e, r, s),
     "banish": banish.banish_targets,
     "polymorph": lambda e, r, s, c: polymorph.targets(e, r, s),
+    "compel": lambda e, r, s, c: control.compel_targets(e, r, s),
+    "confuse": lambda e, r, s, c: area_zones(e, r, s),
+    "dominate": lambda e, r, s, c: control.dominate_targets(e, r, s),
+    "telekinesis": lambda e, r, s, c: telekinesis.kinesis_menu(e, r, s),
+    "sphere": lambda e, r, s, c: barriers.sphere_targets(e, r, s),
+    "barrier": barrier_targets,
 }
 
 
@@ -581,6 +608,9 @@ CASTERS = {
     "contagion": cast_lasting.cast_contagion,
     "elemental_strike": cast_lasting.cast_elemental_strike,
     "banish": banish.cast_banish, "polymorph": polymorph.cast_polymorph,
+    "compel": control.cast_compel, "confuse": control.cast_confuse,
+    "dominate": control.cast_dominate, "telekinesis": telekinesis.cast_kinesis,
+    "sphere": barriers.cast_sphere, "barrier": barriers.cast_barrier,
 }
 
 

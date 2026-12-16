@@ -96,11 +96,20 @@ class EngineTactics:
 
     def pick_early(self, options, ref):
         # что делается раньше атаки: особое, толчок вниз, шаг к своему оружию
-        for pick in (self.pick_help, self.pick_special, self.pick_shove, self.step_to_weapon):
+        for pick in (
+            self.pick_order, self.pick_help, self.pick_special, self.pick_shove,
+            self.step_to_weapon,
+        ):
             chosen = pick(options, ref)
             if chosen is not None:
                 return chosen
         return None
+
+    def pick_order(self, options, ref):
+        # подчинённый (Подчинение, К9.6а) выполняет приказ героя
+        from ai_dm.combat.actions.control import pick_order
+
+        return pick_order(self.engine, options, ref)
 
     def pick_help(self, options, ref):
         return minions.pick_help(self.engine, options, ref)
