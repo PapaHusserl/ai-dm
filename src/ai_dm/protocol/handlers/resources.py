@@ -1,7 +1,10 @@
+from fractions import Fraction
+
 from ai_dm.combat import minions
 from ai_dm.combat.actions.cast import UNARMORED_ONLY
 from ai_dm.combat.actions.cast_conditions import EXHAUSTION_WORD, cure_one
 from ai_dm.combat.actions.cast_support import with_variant
+from ai_dm.combat.actions.polymorph import beasts
 from ai_dm.combat.available import variants_of
 from ai_dm.combat.zone_effects import place_circle
 from ai_dm.core.duration import Duration
@@ -30,6 +33,7 @@ from ai_dm.rules import (
     reprisal,
     rests,
     time_ops,
+    wild_shape,
     work_hours,
     xp,
 )
@@ -613,6 +617,18 @@ def cure_out(ctx, spell, who) -> str:
     return f"  {spell.name}: с {who.name} снято — {word}"
 
 
+def polymorph_beast(ctx, spell, request):
+    # Превращение вне боя (решение 10 К9): только на себя, зверь -- variant с ПО не выше уровня
+    if request.target not in (None, "hero"):
+        return None, Invalid(code="bad_target", message=f"вне боя {spell.name} — только на себя")
+    choices = [m.id for m in beasts(ctx.registry, Fraction(ctx.hero.sheet.level))]
+    if request.variant not in choices:
+        return None, Invalid(
+            code="bad_variant", message=f"{spell.name}: нужен variant — зверь" + allowed(choices),
+        )
+    return ctx.registry.get("monster", request.variant), None
+
+
 def combat_ready(spell, kind) -> bool:
     # Святилище и зоны (кроме Магического круга) читаются только в бою
     if kind == "zone":
@@ -660,6 +676,11 @@ def cast_spell(ctx, request):
                 message=f"{spell.name}: нужен variant" + allowed(variants),
             )
         spell = with_variant(spell, request.variant)
+    beast = None
+    if kind == "polymorph":
+        beast, invalid = polymorph_beast(ctx, spell, request)
+        if invalid is not None:
+            return invalid
     if kind == "revive":
         who, invalid = revive_target(ctx, spell, request.target)
     else:
@@ -740,6 +761,17 @@ def cast_spell(ctx, request):
     elif kind == "cure":
         log.append(cure_out(ctx, spell, who))
         result["target"] = who.name
+    elif kind == "polymorph":
+        start_concentration(hero, world, spell, request.circle, now_s)
+        hero.creature.active_effects = [
+            e for e in hero.creature.active_effects if e.kind != "form"
+        ]
+        hero.creature.active_effects.append(wild_shape.make_polymorph(beast, hero.id))
+        hero.creature.hp_temp = beast.hp
+        hero.creature.hp_temp_expires = None
+        log.append(f"  {spell.name}: {hero.name} — {beast.name} (временные хиты {beast.hp})")
+        result["concentration"] = spell.id
+        result["target"] = hero.name
     elif kind == "conjure":
         minions.add(hero, spell, ctx.registry, now_s)
         monster = ctx.registry.get("monster", hero.minions[-1].monster_id)

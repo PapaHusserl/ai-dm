@@ -28,8 +28,12 @@ def with_variant(spell, variant):
     # характеристика): дальше заклинание читается как обычное
     effects = []
     for effect in spell.effects:
-        if effect.variants:
-            fields = {"modifier": "ability", "size": "mode", "conjure": "resource"}
+        # Превращение: зверь из меню, список не в данных, а по уровню цели (К9.5)
+        if effect.variants or effect.type == "polymorph":
+            fields = {
+                "modifier": "ability", "size": "mode", "conjure": "resource",
+                "polymorph": "resource",
+            }
             field = fields.get(effect.type, "damage_type")
             effect = effect.model_copy(update={field: variant, "variants": []})
         effects.append(effect)

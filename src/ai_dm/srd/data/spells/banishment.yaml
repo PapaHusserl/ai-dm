@@ -1,0 +1,31 @@
+id: banishment
+name: Изгнание
+description: "Существо, которое вы видите в пределах 30 фт., совершает спасбросок Харизмы; при провале оно, пока держится концентрация (до 1 минуты), находится на безопасном полуплане и недееспособно. Когда заклинание кончается, цель возвращается на прежнее место. Аберрация, небожитель, элементаль, фея или исчадие, продержанные всю минуту, не возвращаются — они уходят на родной план. На каждый уровень ячейки выше 4-го — ещё одна цель."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: abjuration
+range_kind: ranged
+range_ft: 30
+duration: 1m
+concentration: true
+classes:
+- cleric
+- paladin
+- sorcerer
+- warlock
+- wizard
+upcast:
+  per_slot_level:
+    targets: 1
+effects:
+- type: save_effect
+  ability: cha
+- type: banish
+  # типы, что после полной минуты не возвращаются
+  vs:
+  - aberration
+  - celestial
+  - elemental
+  - fey
+  - fiend

@@ -18,6 +18,7 @@ from ai_dm.combat import (
 )
 from ai_dm.combat.actions import (
     attack,
+    banish,
     barbarian,
     bard,
     breath,
@@ -41,6 +42,7 @@ from ai_dm.combat.actions import (
     paladin,
     paladin_channel,
     parley,
+    polymorph,
     rebuke,
     rogue,
     sorcerer,
@@ -300,7 +302,8 @@ class CombatEngine:
         now_s = self.world.clock.now_s
         monster = self.monster(ref)
         ac = monster.ac
-        worn = self.equipment(ref)
+        # в облике зверя (Превращение) снаряжение слито с телом
+        worn = None if polymorph.true_form(self, ref) else self.equipment(ref)
         dex = ability_modifier(monster.abilities["dex"])
         if worn is not None:
             ac += gear_ac(self.registry, worn.armor, worn.shield, dex)
@@ -325,7 +328,8 @@ class CombatEngine:
             return set()
         result = set()
         if self.part(ref).monster_id is not None:
-            monster = self.monster(ref)
+            # тип существа -- прежний и в облике зверя (Превращение)
+            monster = self.registry.get("monster", polymorph.original_id(self, ref))
             result.add(monster.creature_type)
             result.update(monster.tags)
         if ref in self.world.npcs:
@@ -392,6 +396,8 @@ class CombatEngine:
 
     def drop_concentration_effects(self, owner_ref) -> None:
         # концентрация владельца кончилась: снимаем его эффекты со всех участников
+        banish.recall(self, owner_ref)
+        polymorph.release(self, owner_ref)
         for _, creature in self.all_creatures():
             creature.active_effects = [
                 e for e in creature.active_effects
@@ -502,6 +508,7 @@ class CombatEngine:
         self.expire("start_of_turn", ref)
         life_aura.start_turn(self, ref)
         events += sentries.start_turn(self, ref)
+        banish.start_turn(self, ref)
         asleep = "incapacitated" in {c.id for c in with_implied(self.creature(ref))}
         if p.status == "active" and p.side == "enemies" and self.monster_of(ref) and not asleep:
             stealth.search(self, ref)
@@ -538,8 +545,9 @@ class CombatEngine:
             self.actor(ref), amount, damage_type, self.registry,
             now_s=self.world.clock.now_s, **lists,
         )
-        # 0 хитов обрывают Дикий облик
+        # 0 хитов обрывают Дикий облик; 0 временных -- Превращение
         druid.check(self, ref)
+        polymorph.check(self, ref)
         return dealt
 
     def impose(self, ref, condition) -> bool:

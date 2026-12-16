@@ -71,29 +71,49 @@ def revert(engine, ref, option) -> list[DomainEvent]:
 
 def end_form(engine, ref, reason) -> None:
     hero = engine.heroes[ref]
-    name = wild_shape.form_effect(hero).params["name"]
+    effect = wild_shape.form_effect(hero)
     wild_shape.drop_form(hero)
-    engine.log(f"{engine.name(ref)}: Дикий облик ({name}) кончается — {reason}")
+    polymorphed = effect.id == wild_shape.POLYMORPH
+    title = "Превращение" if polymorphed else "Дикий облик"
+    engine.log(f"{engine.name(ref)}: {title} ({effect.params['name']}) кончается — {reason}")
+    if polymorphed:
+        # временные хиты облика пропадают, концентрация заклинателя кончается
+        hero.creature.hp_temp = 0
+        polymorph_ended(engine, effect.source)
+
+
+def polymorph_ended(engine, caster) -> None:
+    from ai_dm.rules.creatures import end_concentration
+
+    creature = engine.creature(caster)
+    if creature.concentration is not None \
+            and creature.concentration.spell_id == wild_shape.POLYMORPH:
+        end_concentration(creature)
+        engine.drop_concentration_effects(caster)
 
 
 def check(engine, ref) -> None:
-    # 0 хитов, недееспособность или срок обрывают облик
+    # 0 хитов, недееспособность или срок обрывают облик; Превращение -- и 0 временных хитов
     if not in_form(engine, ref):
         return
     creature = engine.creature(ref)
     effect = wild_shape.form_effect(engine.heroes[ref])
-    if creature.hp_current <= 0:
+    if effect.id == wild_shape.POLYMORPH and creature.hp_temp <= 0:
+        end_form(engine, ref, "временные хиты кончились")
+    elif creature.hp_current <= 0:
         end_form(engine, ref, "0 хитов")
     elif "incapacitated" in {c.id for c in with_implied(creature)}:
         end_form(engine, ref, "недееспособен")
-    elif effect.expires is not None and effect.expires.value <= engine.world.clock.now_s:
+    elif effect.expires.kind == "seconds" and effect.expires.value <= engine.world.clock.now_s:
         end_form(engine, ref, "срок вышел")
 
 
 def after_combat(engine) -> None:
-    # вне боя облика нет (разведка и путь -- рассказом): облик кончается с боем
+    # вне боя Дикого облика нет (разведка и путь -- рассказом): облик кончается с боем;
+    # Превращение держится концентрацией и вне боя (решение 10 К9)
     for ref in engine.heroes:
-        if in_form(engine, ref):
+        effect = wild_shape.form_effect(engine.heroes[ref])
+        if effect is not None and effect.id == wild_shape.FORM:
             end_form(engine, ref, "бой окончен")
         flags = engine.heroes[ref].creature.active_effects
         flags[:] = [e for e in flags if e.id != RESURGENCE_USED]

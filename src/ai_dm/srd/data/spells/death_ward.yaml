@@ -1,0 +1,14 @@
+id: death_ward
+name: Защита от смерти
+description: "Вы касаетесь существа и даёте ему защиту от смерти на 8 часов. В первый раз, когда его хиты должны упасть до 0, они падают до 1, и заклинание кончается. Если до этого на цель подействует эффект, убивающий мгновенно без урона, он не срабатывает, и заклинание тоже кончается."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: abjuration
+range_kind: touch
+duration: 8h
+classes:
+- cleric
+- paladin
+effects:
+- type: death_ward

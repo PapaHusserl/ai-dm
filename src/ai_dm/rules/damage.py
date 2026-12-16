@@ -54,6 +54,21 @@ class HazardResult(BaseModel):
     log: RollLogEntry
 
 
+def death_ward(creature, hp_before, now_s, notes, lost_rest) -> tuple[int, int]:
+    # Защита от смерти (К9.5): хиты упали до 0 -- 1 HP, метка снята; избытка урона (мгновенной
+    # смерти) нет. Возвращает (hp_lost, rest) после неё
+    if hp_before == 0 or creature.hp_current > 0:
+        return lost_rest
+    ward = next((e for e in live_effects(creature, now_s) if e.kind == "death_ward"), None)
+    if ward is None:
+        return lost_rest
+    creature.active_effects.remove(ward)
+    creature.hp_current = 1
+    notes.append("Защита от смерти: 1 HP вместо 0")
+    hp_lost = lost_rest[0] - 1
+    return hp_lost, hp_lost
+
+
 def apply_damage(
     target, amount: int, damage_type: str, registry, *,
     resistances=(), vulnerabilities=(), immunities=(), now_s=None,
@@ -99,6 +114,7 @@ def apply_damage(
     rest = final - temp_absorbed
     hp_lost = min(creature.hp_current, rest)
     creature.hp_current -= hp_lost
+    hp_lost, rest = death_ward(creature, hp_before, now_s, notes, (hp_lost, rest))
     return DamageResult(
         final=final,
         temp_absorbed=temp_absorbed,

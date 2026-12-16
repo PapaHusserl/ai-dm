@@ -27,6 +27,7 @@ from ai_dm.combat.actions import (
     paladin,
     paladin_channel,
     parley,
+    polymorph,
     rebuke,
     rogue,
     warlock,
@@ -266,6 +267,19 @@ def variants_of(spell) -> list[str]:
     return next((e.variants for e in spell.effects if e.variants), [])
 
 
+def target_variants(engine, spell, target) -> list[str]:
+    # Превращение героя -- меню зверей по его уровню (решение 7 К9); врагу зверь выбирается сам
+    if cast.spell_kind(spell) == "polymorph":
+        return polymorph.beast_choices(engine, target)
+    return variants_of(spell)
+
+
+def variant_word(engine, variant) -> str:
+    if engine.registry.has("monster", variant):
+        return engine.registry.get("monster", variant).name
+    return VARIANT_WORDS.get(variant, variant)
+
+
 def circle_options(engine, spell, circle_target, slots, cost) -> list[ActionOption]:
     # пункты заклинания на один круг и цель; slots = (usable, free_pool); с variants -- по
     # пункту на значение (решение 19)
@@ -281,14 +295,14 @@ def circle_options(engine, spell, circle_target, slots, cost) -> list[ActionOpti
     name = spell.name
     if circle > spell.level:
         name = f"{spell.name} ({circle} круг)"
-    for variant in variants_of(spell) or [None]:
+    for variant in target_variants(engine, spell, target) or [None]:
         params = {"spell": spell.id, "circle": circle, "target": target}
         suffix = ""
         title = name
         if variant is not None:
             params["variant"] = variant
             params["title"] = name
-            title = f"{name} ({VARIANT_WORDS.get(variant, variant)})"
+            title = f"{name} ({variant_word(engine, variant)})"
             suffix = f":v:{variant}"
         label = f"{title} {where}".strip()
         if circle in usable:

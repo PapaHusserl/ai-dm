@@ -70,6 +70,8 @@ DEFENSE_BUILDERS = {
     "resist": lambda e, s: ("resist", {"damage_type": e.damage_type or shield_resist(s)}),
     "retaliate": lambda e, s: ("retaliate", {"dice": e.dice, "damage_type": e.damage_type}),
     "free_movement": lambda e, s: ("free_movement", {"conditions": ",".join(e.conditions)}),
+    # Защита от смерти (К9.5): первый раз 0 HP -- 1 HP, метка снята (rules/damage.py)
+    "death_ward": lambda e, s: ("death_ward", {}),
     "blur": lambda e, s: (
         "modifier", {"target": "attack_roll", "side": "target", "mode": "disadvantage"}
     ),
@@ -83,7 +85,9 @@ def defense_effect(effect, spell) -> tuple[str, dict] | None:
 
 # первый подходящий эффект даёт вид (после rider, mark и area)
 KIND_BY_EFFECT = (
-    ("conjure", "conjure"), ("revive", "revive"), ("sentry", "sentry"), ("contagion", "contagion"),
+    ("conjure", "conjure"), ("revive", "revive"), ("banish", "banish"),
+    ("polymorph", "polymorph"), ("death_ward", "defense"), ("sentry", "sentry"),
+    ("contagion", "contagion"),
     ("elemental_strike", "elemental_strike"),
     ("breath", "breath"), ("true_strike", "true_strike"), ("dispel", "dispel"), ("calm", "calm"),
     ("zone", "zone"), ("sanctuary", "sanctuary"), ("bond", "bond"),

@@ -40,12 +40,12 @@ def cast_sentry(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
     engine.creature(ref).active_effects.append(effect)
     name = [z.name for z in engine.state.zones if z.id == zone_id][0]
     engine.log(f"{engine.name(ref)}: {spell.name} — {name}")
-    if spec.when != "end_of_turn":
+    if spec.when not in ("end_of_turn", "wall"):
         return []
     events = []
     for q in engine.state.participants:
         if q.ref != ref and q.zone_id == zone_id and engine.is_capable(q.ref):
-            events += trigger(engine, effect, q.ref)
+            events += trigger(engine, effect, q.ref, initial=True)
     return events
 
 
@@ -91,14 +91,14 @@ def start_turn(engine, ref) -> list[DomainEvent]:
 
 
 def end_turn(engine, ref) -> list[DomainEvent]:
-    return fire(engine, ref, ("end_of_turn",))
+    return fire(engine, ref, ("end_of_turn", "wall"))
 
 
 def on_enter(engine, ref) -> list[DomainEvent]:
-    return fire(engine, ref, ("start_of_turn", "end_of_turn"))
+    return fire(engine, ref, ("start_of_turn", "end_of_turn", "wall"))
 
 
-def trigger(engine, effect, ref) -> list[DomainEvent]:
+def trigger(engine, effect, ref, initial=False) -> list[DomainEvent]:
     # спасбросок существа ref от стража; у удержанного элементалем — повтор
     creature = engine.creature(ref)
     flag_id = f"aura_hit:{effect.id}"
@@ -113,6 +113,9 @@ def trigger(engine, effect, ref) -> list[DomainEvent]:
     spell = engine.registry.get("spell", effect.id)
     spec = effect_of(spell, "sentry")
     engine.log(f"{engine.name(ref)}: {spell.name}")
+    if spec.when == "wall" and not initial:
+        # стена огня: после появления -- урон без спасброска
+        return hit(engine, effect, ref, (None, effect.params["dice"]))
     dc = spell_save_dc(engine.heroes[effect.source], engine.registry, spell.id)
     saved = engine.save(ref, spec.ability, dc).outcome == "success"
     if held == ref:
@@ -167,6 +170,7 @@ def grab(engine, effect, ref, dc) -> None:
 
 def hit(engine, effect, ref, roll) -> list[DomainEvent]:
     # урон стража: провал — полный, успех — половина у mode half (Страж веры), иначе ничего;
+    # saved None — без спасброска (стена огня после появления);
     # предел урона (max) — страж исчезает
     saved, expr = roll
     spec = spec_of(engine, effect)
@@ -177,7 +181,9 @@ def hit(engine, effect, ref, roll) -> list[DomainEvent]:
         engine, owner, dice, bonus, False, label=f"Урон ({name})",
         damage_type=effect.params["damage_type"],
     ).total
-    amount = evasion.in_combat(engine, ref, spec.ability, total, saved, spec.mode == "half")
+    amount = total
+    if saved is not None:
+        amount = evasion.in_combat(engine, ref, spec.ability, total, saved, spec.mode == "half")
     dealt = engine.damage(ref, amount, effect.params["damage_type"])
     engine.log_notes(dealt)
     engine.log(f"  {engine.name(ref)}: {engine.hp_text(ref)}")

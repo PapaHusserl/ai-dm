@@ -141,6 +141,10 @@ EffectType = Literal[
     "elemental_strike",
     "sentry",
     "contagion",
+    # К9.5: изгнание на время концентрации, облик зверя, метка «1 HP вместо 0»
+    "banish",
+    "polymorph",
+    "death_ward",
 ]
 
 # Закрытые значения полей эффектов: то, что читает движок. Новое значение = правка Literal.
@@ -175,6 +179,8 @@ EffectWhen = Literal[
     "no_armor", "unarmored",
     # страж в зоне (sentry, К9.4б): начало хода заклинателя, начало и конец хода существа в зоне
     "caster_turn", "start_of_turn", "end_of_turn",
+    # стена (Стена огня, К9.5): как end_of_turn, но спасбросок только при появлении
+    "wall",
 ]
 EffectMode = Literal[
     "advantage", "resistance", "half", "floor", "expertise", "attack_roll", "penalty",

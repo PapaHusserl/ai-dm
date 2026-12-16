@@ -2,6 +2,7 @@ from itertools import combinations
 
 from ai_dm.combat import downed, life_aura, sanctuary, sentries, summons, tempo, zone_effects
 from ai_dm.combat.actions import (
+    banish,
     breath,
     cast_conditions,
     cast_effects,
@@ -11,6 +12,7 @@ from ai_dm.combat.actions import (
     cast_zones,
     dispel,
     metamagic,
+    polymorph,
     revive,
     true_strike,
 )
@@ -59,6 +61,7 @@ from ai_dm.state.creature import ActiveEffect, Expiry
 # виды с враждебной одиночной целью: лежащего врага по ним в меню героя нет (решение 55)
 HOSTILE_KINDS = (
     "attack", "darts", "mark", "save", "rays", "condition", "summon", "true_strike", "contagion",
+    "banish",
 )
 # Доспехи мага: только на существо без доспеха
 UNARMORED_ONLY = ("mage_armor",)
@@ -173,6 +176,13 @@ def area_zones(engine, ref, spell) -> list[str]:
             continue
         result.append(zone.id)
     return result
+
+
+def sentry_zones(engine, ref, spell) -> list[str]:
+    # стражи -- своя и соседние зоны; стена (Стена огня) -- любая зона в дальности
+    if effect_of(spell, "sentry").when == "wall":
+        return ranged_zones(engine, ref, spell)
+    return summons.summon_zones(engine, ref)
 
 
 def ranged_zones(engine, ref, spell, reach=None) -> list[str]:
@@ -302,8 +312,10 @@ TARGETERS = {
     "aura": lambda e, r, s, c: [""],
     "life_aura": lambda e, r, s, c: [""],
     "elemental_strike": lambda e, r, s, c: [""],
-    "sentry": lambda e, r, s, c: summons.summon_zones(e, r),
+    "sentry": lambda e, r, s, c: sentry_zones(e, r, s),
     "contagion": lambda e, r, s, c: enemy_refs(e, r, s),
+    "banish": banish.banish_targets,
+    "polymorph": lambda e, r, s, c: polymorph.targets(e, r, s),
 }
 
 
@@ -568,6 +580,7 @@ CASTERS = {
     "life_aura": life_aura.cast_life_aura, "sentry": sentries.cast_sentry,
     "contagion": cast_lasting.cast_contagion,
     "elemental_strike": cast_lasting.cast_elemental_strike,
+    "banish": banish.cast_banish, "polymorph": polymorph.cast_polymorph,
 }
 
 
