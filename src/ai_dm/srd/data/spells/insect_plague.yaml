@@ -1,0 +1,23 @@
+id: insect_plague
+name: Нашествие насекомых
+description: "Рой саранчи заполняет сферу радиусом 20 фт. в пределах 300 фт. (концентрация, до 10 минут); местность в ней слегка заслонена и труднопроходима. Существо в ней совершает спасбросок Телосложения: 4d10 колющего урона при провале, половину при успехе — при появлении роя, при первом за ход входе в него и в конце хода в нём, не чаще раза в ход. На каждый уровень ячейки выше 5-го — +1d10."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: conjuration
+range_kind: ranged
+range_ft: 300
+duration: 10m
+concentration: true
+classes:
+- cleric
+- druid
+- sorcerer
+effects:
+- type: summon
+  dice: 4d10
+  ability: con
+  damage_type: piercing
+upcast:
+  per_slot_level:
+    dice: 1d10

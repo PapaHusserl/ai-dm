@@ -263,8 +263,16 @@ Intervention, Sculpt Spells). Внутри заклинаний — от дан�
   (`cast_area` не накладывает состояние), `conjure_minor_elementals` (доп. урон по всем в эманации, не метка одной
   цели), `faithful_hound` и `guardian_of_faith` (`summon` держит концентрацию и бьёт бонусным — у них концентрации
   нет, бьют сами; лимит 60 урона у Стража).
+- К9.2 (сверка open5e, 2026-12-16): в готовый вид легли 6 из 9 — `cone_of_cold` (area, конус 60), `mass_cure_wounds`
+  (heal, 6 целей), `hold_monster` (condition, любой тип), `cloudkill` и `insect_plague` (summon со спасброском Тел;
+  заслонение, дрейф облака, труднопроходимость — текстом), `arcane_hand` (summon с атакой 5d8, апкаст 2d8; толчок,
+  захват, укрытие — текстом). Три — в К9.4 по правилу раскладки: `flame_strike` (огонь + излучение, `cast_area` берёт
+  один тип — как `ice_storm`), `conjure_elemental` (выбор стихии и опутывание — `summon` их не умеет), `contagion`
+  (спасбросок + урон + отравлен — `spell_kind` такого вида не даёт; три успеха/провала).
 
 ## Коммит
 
 - К9.1: 4 YAML 4-го круга, `test_k9_1_cast.py`, `test_k9_1_spells.py`, счётчики `test_k3_spells.py` (187) — ворота
   шага: 2429 passed, ruff чист, smells 199.
+- К9.2: 6 YAML 5-го круга, `test_k9_2_cast.py`, `test_k9_2_spells.py`, счётчики `test_k3_spells.py` (193) — ворота
+  шага: 2438 passed, ruff чист, smells 199; три заклинания — в К9.4 («Правки по ходу»).

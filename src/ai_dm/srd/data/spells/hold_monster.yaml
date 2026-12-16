@@ -1,0 +1,25 @@
+id: hold_monster
+name: Удержание чудовища
+description: "Существо в пределах 90 фт. совершает спасбросок Мудрости; при провале оно парализовано, пока держится концентрация (до 1 минуты), и повторяет спасбросок в конце каждого своего хода. На каждый уровень ячейки выше 5-го — ещё одна цель."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: enchantment
+range_kind: ranged
+range_ft: 90
+duration: 1m
+concentration: true
+classes:
+- bard
+- sorcerer
+- warlock
+- wizard
+effects:
+- type: save_effect
+  ability: wis
+  repeat: true
+- type: apply_condition
+  condition: paralyzed
+upcast:
+  per_slot_level:
+    targets: 1

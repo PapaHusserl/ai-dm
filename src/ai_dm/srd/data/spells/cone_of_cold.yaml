@@ -1,0 +1,25 @@
+id: cone_of_cold
+name: Конус холода
+description: "Из ваших рук вырывается порыв ледяного воздуха — конус 60 фт. Каждое существо в нём совершает спасбросок Телосложения и получает 8d8 урона холодом, при успехе — половину. Убитое этим заклинанием существо становится ледяной статуей, пока не оттает. На каждый уровень ячейки выше 5-го — +1d8."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: evocation
+range_kind: self
+classes:
+- druid
+- sorcerer
+- wizard
+effects:
+- type: area
+  shape: cone
+  size_ft: 60
+- type: save_effect
+  ability: con
+  mode: half
+- type: damage
+  dice: 8d8
+  damage_type: cold
+upcast:
+  per_slot_level:
+    dice: 1d8

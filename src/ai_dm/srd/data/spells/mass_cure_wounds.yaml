@@ -1,0 +1,21 @@
+id: mass_cure_wounds
+name: Множественное лечение ран
+description: "Волна целительной энергии расходится от точки в пределах 60 фт.: до шести существ в сфере радиусом 30 фт. восстанавливают по 5d8 + модификатор заклинательной характеристики хит-пойнтов. На каждый уровень ячейки выше 5-го — +1d8."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: abjuration
+range_kind: ranged
+range_ft: 60
+classes:
+- bard
+- cleric
+- druid
+effects:
+- type: heal
+  dice: 5d8
+  add: spellcasting_modifier
+  targets: 6
+upcast:
+  per_slot_level:
+    dice: 1d8
