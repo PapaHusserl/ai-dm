@@ -1,0 +1,270 @@
+# К9. Умения 6–10 заклинателей
+
+## Суть
+
+Герой 6–10 уровня у барда, жреца, друида, чародея, колдуна и волшебника (с подклассами из репо) играет
+по SRD 5.2. Сейчас на 6–10 в `srd/data/classes/<class>.yaml` только ASI (и Экспертиза барда 9);
+подклассы (`srd/data/subclasses/<class>/`) обрываются на 3–5. В `srd/data/spells/` нет заклинаний
+4-го и 5-го круга (есть 0–3: 27/57/57/42), а ячейки 4-го круга — с 7 уровня, 5-го — с 9.
+Образец — К8 (docs/plan-k8.md) и К8с.
+
+Опись (по SRD 5.2 по памяти, сверка с open5e `srd-2024` — в простых шагах):
+
+| Класс | Подкласс в репо | Умения 6–10 |
+|---|---|---|
+| Бард | Коллегия знаний | Magical Discoveries (6), Countercharm (7), Magical Secrets (10) |
+| Жрец | Домен жизни | Blessed Healer (6), Blessed Strikes (7), Divine Intervention (10); заклинания домена 7, 9 |
+| Друид | Круг земли | Natural Recovery (6), Elemental Fury (7), Nature's Ward (10); заклинания круга 7, 9 |
+| Чародей | Драконья магия | Elemental Affinity (6), Sorcery Incarnate (7), Metamagic (10); заклинания 7, 9 |
+| Колдун | Исчадие | Dark One's Own Luck (6), Contact Patron (9), Fiendish Resilience (10); заклинания 7, 9; число воззваний |
+| Волшебник | Воплощение | Sculpt Spells (6), Empowered Evocation (10) |
+
+## Решения
+
+1. Заклинания 4–5 круга — все из SRD 5.2 для шести классов, механика как у 1–3 (Влад, 2026-12-16).
+2. Шаг сложный — раскладывает `kaban-raskladchik` на простые шаги, коммит на каждый (Влад, 2026-12-16).
+3. Р1 = а: 12 заклинаний без готового вида — механикой в К9.6 (Влад, 2026-12-16; рекомендация раскладчика была «б»).
+4. Р2 = б: Божественное вмешательство — в бою подменю из подготовленных, вне боя любое текстом (Влад, 2026-12-16).
+5. Р3 = а: догон пропущенных выборов — меню при загрузке, К9.14 в силе (Влад, 2026-12-16).
+
+## Простые шаги
+
+Раскладчик, 2026-12-16, HEAD 90aa321. Пятнадцать шагов, каждый — свой коммит. Данные — `src/ai_dm/srd/data/` (ниже
+`data/`), код — `src/ai_dm/`. Формат строки: что сделать — файлы — проверка — после.
+
+Список заклинаний сверен с open5e `srd-2024` (2026-12-16, запрос по кругу): 4-й круг — 34, 5-й — 38, всего 72; у каждого
+есть хотя бы один из шести классов. Поля заклинаний (дистанция, длительность, урон, спасбросок) и умения классов — не
+проверено: сверяются первым делом в своём шаге.
+
+Общее для шагов:
+
+- первым делом — сверка состава шага с open5e `srd-2024` (источник сверки — решение 47 К3, `plan-k3.md`): уровень, текст,
+  числа, классы; расхождение с описью или с этой раскладкой — править по open5e и записать строкой в «Правки по ходу»;
+- заклинание — YAML в `data/spells/<id>.yaml` по образцу 3-го круга: готовый вид — `fireball.yaml` (область, спасбросок,
+  урон), `hold_person.yaml` (состояние с повтором), `spirit_guardians.yaml` (`aura`), `moonbeam.yaml` (`summon`),
+  `misty_step.yaml` (`teleport`); без механики — `type: utility` + `effect_text` (`tiny_hut.yaml`). Вид определяет
+  `rules/spellcasting.py:91` `spell_kind`. `classes:` — полный список open5e, с паладином и следопытом (их 4–5 круг — К11);
+- счётчики `tests/unit/content/test_k3_spells.py:32` («183 заклинания») и `:38` (по кругам и классам) правит каждый шаг
+  заклинаний под новое число;
+- умение — строка `features:` в YAML класса или подкласса, YAML в `data/features/`, код в `combat/actions/<класс>.py` или
+  `rules/`; пункт меню боя — как в К8 (`combat/available.py`, `combat/engine.py`, `ui/menu_rows.py`, `ui/combat_menu.py`);
+- тесты — новыми файлами `tests/unit/<каталог>/test_k9_<N>_*.py` (имена в `combat/` и `rules/` разные — «Правки по ходу»
+  К8.4); в шагах классов — `build_hero(<класс>, 10, registry)` (`devtools/grid_heroes.py:218`) имеет умения шага, герой
+  5-го уровня — нет;
+- проверка шага — одна команда: `uv run pytest -q <файлы шага> tests/unit/content tests/unit/devtools && uv run ruff check
+  src tests && make smells` → все passed, ruff чист, smells ≤ 200 (сейчас 199 — запас 1; вырос — упростить в том же шаге).
+  Прогон — щадяще (`taskpolicy -b`, handoff). `make cov`, `make dead`, mutmut — один раз, в К9.15;
+- сейв v26 не меняется: выборы — в `feature_choices` листа, пулы — в `resources`; понадобилось поле — стоп и вопрос Владу.
+
+1. **К9.1 Заклинания 4-го круга, готовые виды** (11, только данные): `blight`, `ice_storm`, `vitriolic_sphere`,
+   `phantasmal_killer` (урон с повтором — образец `phantasmal_force.yaml`, `burn`), `charm_monster`, `black_tentacles`
+   (область + опутан + урон), `conjure_minor_elementals` (доп. урон — образец `hex.yaml`), `conjure_woodland_beings`
+   (`aura`), `faithful_hound` и `guardian_of_faith` (`summon`), `dimension_door` (`teleport`) — файлы: `data/spells/`
+   (11 новых), `tests/unit/content/test_k3_spells.py`, `tests/unit/content/test_k9_1_spells.py` (новый) — проверка: `uv run
+   pytest -q tests/unit/content tests/unit/devtools tests/unit/combat/test_k9_1_cast.py && uv run ruff check src tests &&
+   make smells` → passed; каждое из 11 имеет `spell_kind`, сотворяется в бою ячейкой 4-го круга, урон и спасбросок — по
+   open5e — после: нет.
+2. **К9.2 Заклинания 5-го круга, готовые виды** (9, только данные): `cone_of_cold`, `flame_strike` (два типа урона —
+   образец `ice_knife.yaml`), `mass_cure_wounds`, `hold_monster` (как `hold_person.yaml` без `target_types`), `cloudkill`
+   и `insect_plague` (область с уроном на концентрации — образец `moonbeam.yaml`), `conjure_elemental` и `arcane_hand`
+   (`summon`), `contagion` (спасбросок + отравлен) — файлы: `data/spells/` (9 новых), `test_k3_spells.py`,
+   `tests/unit/content/test_k9_2_spells.py` (новый) — проверка: `uv run pytest -q tests/unit/content tests/unit/devtools
+   tests/unit/combat/test_k9_2_cast.py && uv run ruff check src tests && make smells` → passed; сотворяются ячейкой 5-го
+   круга — после: 1.
+3. **К9.3 Заклинания 4–5 круга без механики** (28, только данные, `utility` + `effect_text` своими словами — решение 39
+   К3): 4-й — `arcane_eye`, `control_water`, `divination`, `fabricate`, `hallucinatory_terrain`, `locate_creature`,
+   `private_sanctum`, `secret_chest`, `stone_shape`; 5-й — `awaken`, `commune`, `commune_with_nature`,
+   `contact_other_plane`, `creation`, `dream`, `geas`, `hallow`, `legend_lore`, `mislead`, `modify_memory`, `passwall`,
+   `planar_binding`, `reincarnate`, `scrying`, `seeming`, `telepathic_bond`, `teleportation_circle`, `tree_stride`;
+   ритуалы — `ritual: true` по open5e; при Р1 = б сюда же 12 заклинаний шага 6 — файлы: `data/spells/` (28 или 40 новых),
+   `test_k3_spells.py`, `tests/unit/content/test_k9_3_spells.py` (новый) — проверка: `uv run pytest -q tests/unit/content
+   tests/unit/devtools tests/unit/protocol/test_k9_3_utility.py && uv run ruff check src tests && make smells` → passed;
+   `cast_spell` вне боя тратит ячейку и отдаёт рассказчику `effect_text` — после: нет (Р1 — до старта).
+4. **К9.4 Заклинания 4–5 круга, доработка готовых видов** (8, малый код — параметр к существующему виду):
+   `greater_invisibility` (`invisible`, атака и заклинание не снимают — образец `invisibility.yaml`), `stoneskin`
+   (`resist` сразу тремя типами — образец `protection_from_energy.yaml`), `fire_shield` (`resist` огонь или холод по
+   варианту + ответный урон 2d8 попавшему в ближнем бою), `freedom_of_movement` (иммунитет к параличу и опутыванию,
+   труднопроходимое не замедляет), `aura_of_life` (союзникам в зоне сопротивление некротическому; союзник с 0 HP в начале
+   хода — 1 HP), `greater_restoration` (`remove_condition` шире + степень истощения), `raise_dead` (`revive` с порогом
+   10 дней — образец `revivify.yaml`, `combat/actions/revive.py`), `dispel_evil_and_good` (`ward` — образец
+   `protection_from_evil_and_good.yaml`) — файлы: `data/spells/` (8 новых), `content/models/spells.py`,
+   `combat/actions/cast_effects.py`, `combat/actions/cast_conditions.py`, `combat/actions/revive.py`,
+   `protocol/handlers/utility_spells.py`, `test_k3_spells.py` — проверка: `uv run pytest -q
+   tests/unit/combat/test_k9_4_spells.py tests/unit/protocol/test_k9_4_spells.py tests/unit/content tests/unit/devtools &&
+   uv run ruff check src tests && make smells` → passed; тесты заклинаний К3 зелёные без правок — после: 1.
+5. **К9.5 Заклинания 4-го круга, новые виды — короткий список** (4, новый код): `banishment` (спасбросок Хар; провал —
+   цель вне боя на время концентрации: недееспособна и нецелеуказуема, возвращается в свою зону), `polymorph` (герой или
+   согласный союзник — облик зверя по образцу Дикого облика, `rules/wild_shape.py`, `combat/actions/druid.py:54`; врага —
+   спасбросок Мдр, статблок зверя до 0 его временных HP), `death_ward` (метка на 8 ч: первый раз при 0 HP — 1 HP вместо
+   падения, метка снята), `wall_of_fire` (зона с уроном 5d8 огнём при входе и в конце хода — образец зон
+   `combat/actions/cast_zones.py` и `hazard` у `spike_growth.yaml`) — файлы: `data/spells/` (4 новых),
+   `content/models/spells.py`, `combat/actions/cast_effects.py`, `combat/actions/cast_zones.py`, `combat/actions/cast.py`,
+   `rules/wild_shape.py`, `combat/downed.py` (не проверено: место «HP упали до 0» найти grep-ом в шаге),
+   `test_k3_spells.py` — проверка: `uv run pytest -q tests/unit/combat/test_k9_5_spells.py tests/unit/content
+   tests/unit/devtools && uv run ruff check src tests && make smells` → passed; тесты Дикого облика К5 зелёные без правок —
+   после: 4.
+6. **К9.6 Заклинания 4–5 круга, остальные новые виды** (12; только при Р1 = а, иначе они уходят текстом в шаг 3, а шаг —
+   ⛔ в ROADMAP и пункт BACKLOG «механика 12 заклинаний 4–5 круга»): `compulsion`, `confusion`, `dominate_beast`,
+   `dominate_person`, `resilient_sphere`, `telekinesis`, `antilife_shell`, `wall_of_force`, `wall_of_stone`,
+   `giant_insect`, `animate_objects`, `summon_dragon` (три последних — со статблоками в `data/monsters/`, образец призыва
+   со статблоком — `animate_dead.yaml`, `conjure`). При Р1 = а шаг идёт двумя коммитами: 6а — контроль и преграды (9),
+   6б — призывы со статблоками (3) — файлы: `data/spells/` (12 новых), `data/monsters/` (3–5 новых),
+   `content/models/spells.py`, `combat/actions/cast_effects.py`, `combat/actions/cast_zones.py`,
+   `combat/controllers.py` (не проверено: чем движок ходит за подчинённого), `test_k3_spells.py` — проверка: `uv run
+   pytest -q tests/unit/combat/test_k9_6_spells.py tests/unit/content tests/unit/devtools && uv run ruff check src tests &&
+   make smells` → passed — после: 5.
+7. **К9.7 Прогрессия 6–10: данные и рост**: всегда подготовленные заклинания 7 и 9 уровня — `life_domain_spells_7`/`_9`,
+   `draconic_spells_7`/`_9`, `fiend_spells_7`/`_9` по образцу `life_domain_spells_5.yaml`; у `land_arid`, `land_polar`,
+   `land_temperate`, `land_tropical` — строки `spell_access` с `level: 7` и `level: 9` (образец — `land_arid.yaml`,
+   `fireball` с `level: 5`; читает `rules/derived.py:798`); списки — по сверке (по памяти раскладчика: Жизнь —
+   `aura_of_life`, `death_ward` / `greater_restoration`, `mass_cure_wounds`; земля — `blight`, `ice_storm`,
+   `freedom_of_movement`, `polymorph` / `wall_of_stone`, `cone_of_cold`, `tree_stride`, `insect_plague`; дракон —
+   `arcane_eye`, `charm_monster` / `legend_lore`, `summon_dragon`; Исчадие — `fire_shield`, `wall_of_fire` / `geas`,
+   `insect_plague`). Сверка воззваний с open5e: в `eldritch_invocations.yaml` нет воззваний с предусловием 7 и 9 уровня
+   (по памяти — Whispers of the Grave 7, Gift of the Protectors 9, Visions of Distant Realms 9, Ascendant Step 5) —
+   недостающие дописать по образцу `one_with_shadows.yaml` (`min_level`). Тестами закрепить то, что уже в данных: ячейки
+   4–5 круга (`tables/spell_slots_full.yaml`, `pact_slots.yaml`), подготовка заклинаний 4–5 круга в меню уровня
+   (`rules/progression.py:492`), заговор на 10-м, книга волшебника +2 за уровень, воззвания 6 на 7-м и 7 на 9-м,
+   Метамагия 4 на 10-м (`picks_by_level`), канал жреца и Дикий облик ×3 с 6-го, кость Вдохновения к10 с 10-го, Помощь
+   земли 3к6 с 10-го (не проверено: есть ли в коде), заклинание 3-го круга ячейкой 5-го (`upcast`); `build_hero` шести
+   классов на 10-м готовит заклинания 4–5 круга — файлы: `data/features/` (6 новых + 4 `land_*` + воззвания),
+   `data/subclasses/cleric/life_domain.yaml`, `sorcerer/draconic_sorcery.yaml`, `warlock/fiend_patron.yaml`,
+   `data/features/eldritch_invocations.yaml`, `devtools/grid_heroes.py` — проверка: `uv run pytest -q
+   tests/unit/rules/test_k9_7_progression.py tests/unit/content tests/unit/devtools && uv run ruff check src tests && make
+   smells` → passed; `/sheet` жреца Жизни 9: четыре заклинания домена 7 и 9 вне лимита — после: 1–5 (и 6 при Р1 = а).
+8. **К9.8 Бард 6–10**: Magical Discoveries (Знания 6: два заклинания из списков жреца, друида и волшебника, всегда
+   подготовлены; выбор в меню уровня — образец `savant_spell`, `rules/spellbook.py:4` `PICK_KEYS`, `:34` `picks_due`),
+   Countercharm (7: реакцией — переброс с преимуществом проваленного спасброска от очарования или испуга, себе или
+   союзнику в 30 фт.; срабатывает сам — образец `rules/indomitable.py:8`), Magical Secrets (10: при подготовке — списки
+   барда, жреца, друида и волшебника; правка `rules/progression.py:492` `spell_candidates`) — файлы:
+   `data/classes/bard.yaml`, `data/subclasses/bard/college_of_lore.yaml`, `data/features/` (3 новых),
+   `rules/spellbook.py`, `rules/progression.py`, `rules/countercharm.py` (новый), `combat/engine.py` — проверка: `uv run
+   pytest -q tests/unit/rules/test_k9_8_bard_rules.py tests/unit/combat/test_k9_8_bard.py tests/unit/content
+   tests/unit/devtools && uv run ruff check src tests && make smells` → passed — после: 7.
+9. **К9.9 Жрец 6–10**: Blessed Healer (Жизнь 6: лечишь заклинанием другого — сам +2 + круг ячейки; рядом с Учеником
+   жизни, `disciple_of_life`), Blessed Strikes (7: выбор в меню уровня — Divine Strike, раз в ход +1d8 некротического или
+   излучения к попаданию оружием, либо Potent Spellcasting, + мод. Мдр к урону заговора; образец выбора —
+   `divine_order.yaml`, `options`), Divine Intervention (10: действием Магия — заклинание жреца до 5-го круга без ячейки
+   и компонентов, раз до длинного отдыха; форма — Р2) — файлы: `data/classes/cleric.yaml`,
+   `data/subclasses/cleric/life_domain.yaml`, `data/features/` (5 новых), `combat/actions/cleric.py`,
+   `combat/actions/cast_support.py`, `combat/actions/attack.py`, `combat/available.py`, `protocol/requests.py`,
+   `protocol/handlers/resources.py` — проверка: `uv run pytest -q tests/unit/combat/test_k9_9_cleric.py
+   tests/unit/protocol/test_k9_9_intervention.py tests/unit/master/test_static_budget.py tests/unit/content
+   tests/unit/devtools && uv run ruff check src tests && make smells` → passed; `STATIC_MAX` — по замеру `make
+   prompt-budget`, если тронут `narrator_rules.md` — после: 7 (Р2 — до старта).
+10. **К9.10 Друид 6–10**: Natural Recovery (Земля 6: раз до длинного отдыха — заклинание местности без ячейки; на коротком
+    отдыхе — вернуть ячейки суммой кругов до половины уровня друида, раз до длинного — образец
+    `rules/arcane_recovery.py`, вызов `protocol/handlers/resources.py:1192`), Elemental Fury (7: выбор в меню уровня —
+    Potent Spellcasting, + мод. Мдр к урону заговора, либо Primal Strike, раз в ход +1d8 холода, огня, молнии или грома к
+    попаданию оружием или в облике зверя; общий код с Blessed Strikes шага 9), Nature's Ward (Земля 10: иммунитет к
+    отравлению, сопротивление по местности — огонь, холод, молния, яд) — файлы: `data/classes/druid.yaml`,
+    `data/subclasses/druid/circle_of_the_land.yaml`, `data/features/` (5 новых), `rules/natural_recovery.py` (новый),
+    `protocol/handlers/resources.py`, `combat/actions/druid.py`, `combat/actions/cast_support.py`, `rules/derived.py` —
+    проверка: `uv run pytest -q tests/unit/rules/test_k9_10_druid_rules.py tests/unit/combat/test_k9_10_druid.py
+    tests/unit/content tests/unit/devtools && uv run ruff check src tests && make smells` → passed — после: 7, 9.
+11. **К9.11 Чародей 6–10**: Elemental Affinity (Дракон 6: выбор типа — кислота, холод, огонь, молния, яд; сопротивление
+    ему и + мод. Хар к одному броску урона заклинания этого типа; выбор — умение с `options`), Sorcery Incarnate (7: при
+    пустом пуле Врождённого чародейства — включить за 2 очка чародейства; под ним — два варианта Метамагии на заклинание;
+    `combat/actions/sorcerer.py:32` `innate`, `combat/actions/metamagic.py`), Метамагия 10 — уже в данных, здесь только
+    тест меню уровня — файлы: `data/classes/sorcerer.yaml`, `data/subclasses/sorcerer/draconic_sorcery.yaml`,
+    `data/features/` (2 новых + варианты типа), `combat/actions/sorcerer.py`, `combat/actions/metamagic.py`,
+    `combat/actions/cast_support.py`, `rules/derived.py` — проверка: `uv run pytest -q
+    tests/unit/combat/test_k9_11_sorcerer.py tests/unit/rules/test_k9_11_sorcerer_rules.py tests/unit/content
+    tests/unit/devtools && uv run ruff check src tests && make smells` → passed — после: 7.
+12. **К9.12 Колдун 6–10**: Dark One's Own Luck (Исчадие 6: +1d10 к проверке или спасброску, пул — мод. Хар, не меньше 1,
+    длинный отдых; срабатывает сам на провал, который бросок может спасти, — образец `rules/tactical_mind.py:9`), Contact
+    Patron (9: `contact_other_plane` всегда подготовлено; раз до длинного отдыха — без ячейки и с автоуспехом спасброска),
+    Fiendish Resilience (10: сопротивление одному типу урона, кроме силового; выбор в меню уровня, смена на отдыхе —
+    новое поле запроса `rest` в таблице смен, `protocol/handlers/resources.py:87` `swaps`, образец `tactics_swap`),
+    воззвания 7 и 9 уровня из шага 7 — механика тех, что боевые, остальные — текст — файлы:
+    `data/subclasses/warlock/fiend_patron.yaml`, `data/classes/warlock.yaml`, `data/features/` (3 новых + варианты типа),
+    `rules/dark_luck.py` (новый), `rules/checks.py`, `combat/engine.py`, `combat/actions/warlock.py`,
+    `protocol/requests.py`, `protocol/handlers/resources.py`, `master/prompts/narrator_rules.md` — проверка: `uv run pytest
+    -q tests/unit/rules/test_k9_12_warlock_rules.py tests/unit/combat/test_k9_12_warlock.py
+    tests/unit/master/test_static_budget.py tests/unit/content tests/unit/devtools && uv run ruff check src tests && make
+    smells` → passed; `STATIC_MAX` — по замеру — после: 3, 7.
+13. **К9.13 Волшебник 6–10**: Sculpt Spells (Воплотитель 6: в области своего заклинания воплощения — до 1 + круг существ
+    автоматически успешны в спасброске и не получают урона; движок берёт союзников в области), Empowered Evocation (10:
+    + мод. Инт к одному броску урона заклинания воплощения волшебника) — рядом с Мощным заговором,
+    `combat/actions/cast_support.py:99` — файлы: `data/subclasses/wizard/evoker.yaml`, `data/features/` (2 новых),
+    `combat/actions/cast_support.py`, `combat/actions/cast.py` — проверка: `uv run pytest -q
+    tests/unit/combat/test_k9_13_wizard.py tests/unit/content tests/unit/devtools && uv run ruff check src tests && make
+    smells` → passed; Огненный шар Воплотителя 6 по зоне с союзником: союзник без урона — после: 7.
+14. **К9.14 Догон пропущенных выборов при загрузке** (по Р3): герой, переросший уровень выбора, получает меню при запуске
+    и `/load` — два заклинания Знаний 6, Blessed Strikes жреца 7, Elemental Fury друида 7, тип Дракона 6, тип Исчадия 10;
+    воззвания 7 и 9 и Метамагия 10 — если счёт выбранного меньше положенного. Обобщение догона К8.11:
+    `rules/progression.py:288` `styles_owed`, `:297` `tactics_owed`, `:301` `catchup_options`; `game/app.py:65`
+    `CATCHUP_LINES`, `:221` `next_catchup`, `:501` `choose_catchup` — файлы: `rules/progression.py`, `game/app.py` —
+    проверка: `uv run pytest -q tests/unit/game/test_k9_14_catchup.py tests/unit/game/test_k8_11_catchup.py
+    tests/unit/game/test_k8s_expertise_catchup.py && uv run ruff check src tests && make smells` → passed — после: 8–12.
+15. **К9.15 Закрытие**: скрипт сверки с open5e — 72 заклинания (круг, школа, классы, концентрация, ритуал, урон) и
+    умения 6–10 шести классов и подклассов (scratchpad, в репо не идёт; образец — «Итог» К8); `docs/rules-adaptation.md` —
+    раздел «Заклинатели 6–10 (К9)»: упрощения заклинаний и умений; `docs/glossary.md` — названия заклинаний и умений;
+    `docs/TZ.md`, `docs/ARCHITECTURE.md` — новые виды эффектов и поля запросов; ворота целиком (`make cov`, `make smells`,
+    `make dead`, mutmut только по новым модулям и функциям К9 с TESTS по каталогу модуля — как решение 21 К8, сначала
+    посчитать мутантов; гонит оркестратор, handoff); «Итог»; ✅ в ROADMAP; handoff — проверка: `make cov` → ≥ 94 %,
+    0 failed; `make smells` ≤ 200; `make dead` чисто — после: 1–14.
+
+Порядок. Заклинания — первыми: умения классов на них опираются (всегда подготовленные 7 и 9, Contact Patron, Divine
+Intervention, Sculpt Spells). Внутри заклинаний — от данных без кода к новому коду: шаги 1–3 — только YAML, их можно
+делать подряд без остановок; 4 — параметры к готовым видам; 5 и 6 — новые виды. Прогрессия (7) — после заклинаний, до
+классов: она даёт герою 10-го уровня заклинания 4–5 круга, на которых стоят тесты классов. Классы 8–13 друг от друга
+не зависят, кроме друида после жреца (общий код «+1d8 к удару раз в ход» и «+ мод. к урону заговора»); при заминке на
+одном сессия берёт следующий. Догон — после классов, закрытие — последним.
+
+### Развилки Владу (вопросы)
+
+- **Р1. Двенадцать заклинаний без готового вида — механикой или текстом** (блокирует состав шагов 3 и 6). Подчинение
+  зверя и личности, Смятение, Принуждение, Упругая сфера, Телекинез, Преграда жизни, Силовая стена, Каменная стена,
+  Гигантское насекомое, Оживление предметов, Призыв дракона: движку нужны управление чужим существом, преграды между
+  зонами и новые статблоки. (а) механикой в К9 — шаг 6 двумя коммитами; (б) в К9 — текстом (`utility`: ячейка тратится,
+  исход описывает рассказчик), механика — пунктом беклога. Рекомендую (б): так в К3 легли 49 заклинаний 1–3 круга
+  (решение 1 — «как у 1–3»); четыре самых ходовых боевых — Изгнание, Превращение, Защита от смерти, Стена огня — идут
+  механикой в любом случае (шаг 5).
+- **Р2. Как жрец 10 выбирает заклинание Божественного вмешательства** (блокирует шаг 9). (а) в бою — подменю
+  «Божественное вмешательство ▸» со всеми заклинаниями жреца 1–5 круга (≈ 60 строк), вне боя — текстом хода, рассказчик
+  шлёт `cast_spell` с пометкой; (б) в бою — подменю только из подготовленных и всегда подготовленных, вне боя — любое
+  заклинание жреца текстом; (в) только текстом, в бою пункта нет. Рекомендую (б): меню остаётся коротким, а главное
+  применение вне боя (Воскрешение, Высшее восстановление без подготовки) сохраняется.
+- **Р3. Догон выборов у живых героев-заклинателей** (блокирует шаг 14). (а) меню при загрузке на каждый пропущенный
+  выбор, как К8.11 (решения 7 и 20 К8): строки «<Умение>: выберите …», порядок — по уровню умения, пропуска нет;
+  (б) без догона — выборы получат только новые герои и те, кто дорастёт. Рекомендую (а): правило принято в К8с и К8.
+  Есть ли живые заклинатели выше 5-го уровня — не проверено: сейвы не разбирал.
+
+### Решено раскладчиком
+
+- Коды — К9.1…К9.15, как К8.1…К8.12.
+- Раскладка заклинаний по шагам — по виду механики, не по алфавиту и не по кругу: у шага один образец в репо. Вид
+  заклинания, указанный здесь, — предварительный; в шаге его уточняет сверка с open5e и `spell_kind`. Заклинание, не
+  влезшее в готовый вид без нового кода, из шагов 1–2 переходит в шаг 4, а не правит движок на месте.
+- Упрощения «как у 1–3»: область на концентрации с уроном за ход (Облако смерти, Нашествие насекомых, Страж веры,
+  Верный пёс, Длань) — видом `summon`, как Лунный луч и Пылающий шар; каждое упрощение — строкой в rules-adaptation (шаг 15).
+- `classes:` у заклинаний — полный список open5e, включая паладина и следопыта; их ячейки 4–5 круга — К11, там данные
+  уже будут. Заклинаний 4–5 круга только для паладина или следопыта в `srd-2024` нет.
+- Умения с реакцией или «можно применить» срабатывают сами, когда помогают, — как Несгибаемость и Тактический ум
+  (решения 9 и 11 К8): Countercharm, Dark One's Own Luck, Sculpt Spells (движок берёт союзников в области), Empowered
+  Evocation, Elemental Affinity, Blessed Healer.
+- Blessed Strikes, Elemental Fury, тип Дракона и тип Исчадия — умения с `options`: выбор в общем меню вариантов при
+  росте уровня, отдельного кода меню нет.
+- Смена типа Fiendish Resilience на отдыхе — полем запроса `rest` в таблице `swaps`, как `tactics_swap` (решение 19 К8).
+- Contact Patron — раз до длинного отдыха бесплатное сотворение `contact_other_plane` вне боя; само заклинание — текст.
+- BACKLOG 244 (потеря и переписывание книги волшебника) в К9 не берётся: К9 код книги не трогает, только тест роста;
+  пункт остаётся без строки. BACKLOG 248 (монстры-заклинатели) — К10, как в ROADMAP.
+- Сетка боя 6–10 и авто-герой с заклинаниями 4–5 круга — К10; в К9 `build_hero` только собирает героя 10-го уровня.
+- Русские названия заклинаний и умений — рабочие в шаге, окончательные — по `docs/glossary.md` в шаге 15.
+- ROADMAP: К9 ▶, подшаги строками; шаг 6 — с пометкой «при Р1 = а».
+
+## Правки по ходу
+
+- К9.1 (сверка open5e, 2026-12-16): в готовый вид легли 4 из 11 — `blight` (save), `charm_monster` (condition),
+  `conjure_woodland_beings` (aura; Отход бонусным — не механикой), `dimension_door` (teleport 500; спутник и 4d6 при
+  занятом месте — текстом). Семь — в К9.4 по правилу раскладки: `ice_storm` (два типа урона, `cast_area` берёт один),
+  `vitriolic_sphere` (отложенные 5d4), `phantasmal_killer` (урон + помеха + повтор с уроном), `black_tentacles`
+  (`cast_area` не накладывает состояние), `conjure_minor_elementals` (доп. урон по всем в эманации, не метка одной
+  цели), `faithful_hound` и `guardian_of_faith` (`summon` держит концентрацию и бьёт бонусным — у них концентрации
+  нет, бьют сами; лимит 60 урона у Стража).
+
+## Коммит
+
+- К9.1: 4 YAML 4-го круга, `test_k9_1_cast.py`, `test_k9_1_spells.py`, счётчики `test_k3_spells.py` (187) — ворота
+  шага: 2429 passed, ruff чист, smells 199.

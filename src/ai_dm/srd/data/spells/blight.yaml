@@ -1,0 +1,24 @@
+id: blight
+name: Увядание
+description: "Существо в пределах 30 фт. совершает спасбросок Телосложения и получает 8d8 некротического урона, при успехе — половину. Растения проваливают спасбросок автоматически; немагическое растение, не являющееся существом, просто засыхает. На каждый уровень ячейки выше 4-го — +1d8."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: necromancy
+range_kind: ranged
+range_ft: 30
+classes:
+- druid
+- sorcerer
+- warlock
+- wizard
+effects:
+- type: save_effect
+  ability: con
+  mode: half
+- type: damage
+  dice: 8d8
+  damage_type: necrotic
+upcast:
+  per_slot_level:
+    dice: 1d8

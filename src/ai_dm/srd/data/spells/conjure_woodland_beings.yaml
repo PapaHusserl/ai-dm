@@ -1,0 +1,21 @@
+id: conjure_woodland_beings
+name: Призыв лесных существ
+description: "До 10 минут (концентрация) вокруг вас в радиусе 10 фт. кружатся духи природы. Когда видимое существо входит в эту область, оказывается в ней или заканчивает в ней ход, вы можете заставить его совершить спасбросок Мудрости: 5d8 урона силовым полем при провале, половину при успехе, не чаще раза в ход. Пока длится заклинание, Отход можно совершать бонусным действием. На каждый уровень ячейки выше 4-го — +1d8."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: conjuration
+range_kind: self
+duration: 10m
+concentration: true
+classes:
+- druid
+- ranger
+effects:
+- type: aura
+  dice: 5d8
+  ability: wis
+  damage_type: force
+upcast:
+  per_slot_level:
+    dice: 1d8
