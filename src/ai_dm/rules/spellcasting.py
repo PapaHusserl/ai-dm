@@ -83,7 +83,8 @@ def defense_effect(effect, spell) -> tuple[str, dict] | None:
 
 # первый подходящий эффект даёт вид (после rider, mark и area)
 KIND_BY_EFFECT = (
-    ("conjure", "conjure"), ("revive", "revive"),
+    ("conjure", "conjure"), ("revive", "revive"), ("sentry", "sentry"), ("contagion", "contagion"),
+    ("elemental_strike", "elemental_strike"),
     ("breath", "breath"), ("true_strike", "true_strike"), ("dispel", "dispel"), ("calm", "calm"),
     ("zone", "zone"), ("sanctuary", "sanctuary"), ("bond", "bond"),
     ("see_invisible", "see_invisible"), ("tempo", "tempo"), ("mirror_image", "mirror_image"),
@@ -107,6 +108,13 @@ def beam_count(spell, effect, hero_level) -> int:
     return count
 
 
+def save_first(spell) -> bool:
+    # спасбросок до первого урона: урон нескольких типов в области (Град, Удар пламени), а не
+    # атака с взрывом (Ледяной кинжал)
+    types = [e.type for e in spell.effects]
+    return "save_effect" in types and types.index("save_effect") < types.index("damage")
+
+
 def spell_kind(spell) -> str | None:
     # вид заклинания по его данным; неизвестный вид в бою не используется
     # кара после попадания и скакун -- не из меню заклинаний (К6 П3)
@@ -118,7 +126,8 @@ def spell_kind(spell) -> str | None:
         return "mark"
     damages = [e for e in spell.effects if e.type == "damage"]
     damage = effect_of(spell, "damage")
-    if has_effect(spell, "area") and len(damages) <= 1 and (damages or has_effect(spell, "push")):
+    if has_effect(spell, "area") and (damages or has_effect(spell, "push")) \
+            and (len(damages) <= 1 or save_first(spell)):
         return "area"
     for effect_type, kind in KIND_BY_EFFECT:
         if has_effect(spell, effect_type):

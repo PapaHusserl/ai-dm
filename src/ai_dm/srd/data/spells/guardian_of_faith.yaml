@@ -1,0 +1,20 @@
+id: guardian_of_faith
+name: Страж веры
+description: "Большой призрачный страж в облике, подобающем вашему божеству, висит 8 часов в свободном месте в пределах 30 фт.; он неуязвим. Враг, впервые за ход подошедший к стражу на 10 фт. или начавший ход рядом с ним, совершает спасбросок Ловкости и получает 20 урона излучением, при успехе — половину. Страж исчезает, нанеся всего 60 урона."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: conjuration
+range_kind: ranged
+range_ft: 30
+duration: 8h
+classes:
+- cleric
+effects:
+- type: sentry
+  dice: 20d1
+  ability: dex
+  mode: half
+  damage_type: radiant
+  max: 60
+  when: start_of_turn

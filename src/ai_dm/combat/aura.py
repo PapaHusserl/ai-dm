@@ -43,7 +43,9 @@ def dice_count(effect) -> int:
 def on_enter(engine, ref) -> list[DomainEvent]:
     # ref вошёл в зону: если он враг заклинателя в ней — тик; если он сам заклинатель с аурой —
     # все враги в этой зоне
-    events = tick(engine, ref)
+    from ai_dm.combat import sentries
+
+    events = tick(engine, ref) + sentries.on_enter(engine, ref)
     if not auras_of(engine, ref):
         return events
     # вошедший уже стоит в зоне: tick каждого врага сам находит все ауры зоны и берёт сильнейшую

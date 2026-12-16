@@ -1,11 +1,12 @@
 from itertools import combinations
 
-from ai_dm.combat import downed, life_aura, sanctuary, summons, tempo, zone_effects
+from ai_dm.combat import downed, life_aura, sanctuary, sentries, summons, tempo, zone_effects
 from ai_dm.combat.actions import (
     breath,
     cast_conditions,
     cast_effects,
     cast_guards,
+    cast_lasting,
     cast_motion,
     cast_zones,
     dispel,
@@ -29,6 +30,7 @@ from ai_dm.combat.actions.cast_support import (
 )
 from ai_dm.combat.area import affected_zones
 from ai_dm.combat.zones import cover_dc_bonus, distance, range_band_ft
+from ai_dm.core.dice import parse_dice
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.death_saves import is_dying
 from ai_dm.rules.derived import (
@@ -56,7 +58,7 @@ from ai_dm.state.creature import ActiveEffect, Expiry
 
 # виды с враждебной одиночной целью: лежащего врага по ним в меню героя нет (решение 55)
 HOSTILE_KINDS = (
-    "attack", "darts", "mark", "save", "rays", "condition", "summon", "true_strike",
+    "attack", "darts", "mark", "save", "rays", "condition", "summon", "true_strike", "contagion",
 )
 # Доспехи мага: только на существо без доспеха
 UNARMORED_ONLY = ("mage_armor",)
@@ -299,6 +301,9 @@ TARGETERS = {
     "summon": lambda e, r, s, c: summons.summon_targets(e, r, s),
     "aura": lambda e, r, s, c: [""],
     "life_aura": lambda e, r, s, c: [""],
+    "elemental_strike": lambda e, r, s, c: [""],
+    "sentry": lambda e, r, s, c: summons.summon_zones(e, r),
+    "contagion": lambda e, r, s, c: enemy_refs(e, r, s),
 }
 
 
@@ -432,24 +437,46 @@ def cast_darts(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     return events + downed.after_damage(engine, target_ref, dealt, ref)
 
 
+def typed(spell, damage_type):
+    # заклинание, у первого урона которого -- damage_type (для damage_on_save)
+    if effect_of(spell, "damage").damage_type == damage_type:
+        return spell
+    effects = [
+        e.model_copy(update={"damage_type": damage_type}) if e.type == "damage" else e
+        for e in spell.effects
+    ]
+    return spell.model_copy(update={"effects": effects})
+
+
+def area_roll(engine, ref, spell, effect, circle) -> int:
+    # бросок одного урона области; усиление -- только урону с той же костью (Град: +1d10 дробящему)
+    hero = engine.heroes[ref]
+    expr = effect.dice
+    step = spell.upcast.per_slot_level.dice if spell.upcast else None
+    if step is None or parse_dice(step).sides == parse_dice(expr).sides:
+        expr = scaled_dice(spell, hero, effect, circle)
+    dice, bonus = split_dice(expr)
+    return roll_damage(
+        engine, ref, dice, bonus, False, label=f"Урон ({spell.name})",
+        parts=[(spell.name, bonus)], damage_type=effect.damage_type,
+        empowered=metamagic.active(engine, ref) == "empowered_spell",
+    ).total
+
+
 def cast_area(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
     hero = engine.heroes[ref]
     area = effect_of(spell, "area")
     save = effect_of(spell, "save_effect")
-    effect = effect_of(spell, "damage")
     if spell.concentration:
         hold_concentration(engine, ref, spell, circle)
     covered = affected_zones(
         engine.state.zones, engine.part(ref).zone_id, area.shape, area.size_ft, zone_id
     )
-    rolled_total = 0
-    if effect is not None:
-        dice, bonus = split_dice(scaled_dice(spell, hero, effect, circle))
-        rolled_total = roll_damage(
-            engine, ref, dice, bonus, False, label=f"Урон ({spell.name})",
-            parts=[(spell.name, bonus)], damage_type=effect.damage_type,
-            empowered=metamagic.active(engine, ref) == "empowered_spell",
-        ).total
+    # урон нескольких типов (Град, Огненный столп): у каждого броска -- копия заклинания с его типом
+    rolled = [
+        (area_roll(engine, ref, spell, one, circle), typed(spell, one.damage_type))
+        for one in spell.effects if one.type == "damage"
+    ]
     dc = spell_save_dc(hero, engine.registry, spell.id)
     events = []
     caught = [
@@ -466,8 +493,10 @@ def cast_area(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
             zone = [z for z in engine.state.zones if z.id == q.zone_id][0]
             cover = cover_dc_bonus(zone)
         failed = engine.save(q.ref, save.ability, dc, cover).outcome != "success"
-        if effect is not None:
-            events += damage_on_save(engine, (ref, q.ref), spell, rolled_total, not failed)
+        for total, one_type in rolled:
+            events += damage_on_save(engine, (ref, q.ref), one_type, total, not failed)
+        if failed:
+            cast_lasting.delay_damage(engine, ref, spell, q.ref)
         if failed and has_effect(spell, "push"):
             events += push_zone(engine, ref, q.ref)
     return events
@@ -536,7 +565,9 @@ CASTERS = {
     "size": cast_motion.cast_size, "calm": cast_conditions.cast_calm,
     "breath": breath.cast_breath, "true_strike": true_strike.cast_true_strike,
     "dispel": dispel.cast_dispel, "revive": revive.cast_revive,
-    "life_aura": life_aura.cast_life_aura,
+    "life_aura": life_aura.cast_life_aura, "sentry": sentries.cast_sentry,
+    "contagion": cast_lasting.cast_contagion,
+    "elemental_strike": cast_lasting.cast_elemental_strike,
 }
 
 

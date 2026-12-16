@@ -1,5 +1,5 @@
 from ai_dm.combat import aura, downed, falling
-from ai_dm.combat.actions import metamagic, move
+from ai_dm.combat.actions import cast_lasting, metamagic, move
 from ai_dm.combat.actions.attack import arrow_conditions, attack_event, roll_damage, split_dice
 from ai_dm.combat.actions.cast_conditions import condition_names, impose_effects
 from ai_dm.combat.actions.cast_support import (
@@ -41,8 +41,12 @@ def cast_save(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
         parts=[(spell.name, bonus)], damage_type=effect.damage_type,
         empowered=metamagic.active(engine, ref) == "empowered_spell",
     )
+    if save.repeat:
+        # Смертельный ужас: штрафы и повтор с уроном на время концентрации
+        saved = not cast_lasting.cast_lingering(engine, ref, spell, target_ref, circle)
+        return damage_on_save(engine, (ref, target_ref), spell, rolled.total, saved)
     dc = spell_save_dc(hero, engine.registry, spell.id)
-    saved =engine.save(target_ref, save.ability, dc).outcome == "success"
+    saved = engine.save(target_ref, save.ability, dc).outcome == "success"
     if not saved:
         save_riders(engine, ref, spell, target_ref)
     return damage_on_save(engine, (ref, target_ref), spell, rolled.total, saved)

@@ -449,7 +449,8 @@ def escape_options(engine, ref) -> list[ActionOption]:
             )
         )
     for effect in engine.creature(ref).active_effects:
-        if effect.kind != "ensnared":
+        # ensnared -- лозы (конец заклинания), grip -- щупальца (свобода только себе)
+        if effect.kind not in ("ensnared", "grip"):
             continue
         spell = engine.registry.get("spell", effect.id)
         result.append(

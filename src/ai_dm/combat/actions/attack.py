@@ -470,6 +470,35 @@ def mark_damage(engine, ref, target_ref, crit, dealt):
         )
         extra = engine.damage(target_ref, rolled.total, effect.params["damage_type"])
         dealt = merge_damage(dealt, extra)
+    return elemental_damage(engine, (ref, target_ref), crit, dealt)
+
+
+# Малые элементали: тип доп. урона -- первый, к которому у цели нет сопротивления и иммунитета
+ELEMENTAL_TYPES = ("acid", "cold", "fire", "lightning")
+
+
+def elemental_type(engine, target_ref) -> str:
+    if not engine.monster_of(target_ref):
+        return ELEMENTAL_TYPES[0]
+    monster = engine.monster(target_ref)
+    guarded = set(monster.damage_resistances) | set(monster.damage_immunities)
+    return next((t for t in ELEMENTAL_TYPES if t not in guarded), ELEMENTAL_TYPES[0])
+
+
+def elemental_damage(engine, pair, crit, dealt):
+    # Малые элементали: попадание по существу в зоне заклинателя (эманация 15 фт.)
+    ref, target_ref = pair
+    if engine.part(ref).zone_id != engine.part(target_ref).zone_id:
+        return dealt
+    for effect in engine.creature(ref).active_effects:
+        if effect.kind != "elemental_strike":
+            continue
+        damage_type = elemental_type(engine, target_ref)
+        name = engine.registry.get("spell", effect.id).name
+        rolled = roll_damage(
+            engine, ref, effect.params["dice"], 0, crit, label=name, damage_type=damage_type,
+        )
+        dealt = merge_damage(dealt, engine.damage(target_ref, rolled.total, damage_type))
     return dealt
 
 

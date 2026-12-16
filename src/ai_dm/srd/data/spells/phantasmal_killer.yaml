@@ -1,0 +1,31 @@
+id: phantasmal_killer
+name: Воображаемый убийца
+description: "Существо, которое вы видите в пределах 120 фт., видит иллюзию своих худших страхов и совершает спасбросок Мудрости: при провале — 4d10 психического урона и помеха на проверки характеристик и броски атаки, пока держится концентрация (до 1 минуты); при успехе — половина урона, и заклинание кончается. В конце каждого своего хода цель повторяет спасбросок: при провале снова получает урон, при успехе заклинание кончается. На каждый уровень ячейки выше 4-го — +1d10."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: illusion
+range_kind: ranged
+range_ft: 120
+duration: 1m
+concentration: true
+classes:
+- bard
+- wizard
+effects:
+- type: save_effect
+  ability: wis
+  mode: half
+  repeat: true
+- type: damage
+  dice: 4d10
+  damage_type: psychic
+- type: modifier
+  target: attack_roll
+  mode: disadvantage
+- type: modifier
+  target: ability_check
+  mode: disadvantage
+upcast:
+  per_slot_level:
+    dice: 1d10

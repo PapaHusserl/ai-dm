@@ -117,7 +117,10 @@ def escape(engine, ref, option) -> list[DomainEvent]:
     engine.part(ref).turn.action = False
     if "trap" in option.params:
         return escape_trap(engine, ref)
-    effect = [e for e in engine.creature(ref).active_effects if e.kind == "ensnared"][0]
+    effect = [
+        e for e in engine.creature(ref).active_effects
+        if e.kind in ("ensnared", "grip") and e.id == option.params["spell"]
+    ][0]
     dc = effect.params["dc"]
     if engine.is_hero(ref):
         result = skill_check(
@@ -132,7 +135,11 @@ def escape(engine, ref, option) -> list[DomainEvent]:
         )
         result = roll(request, engine.rng, engine.registry, modifiers=engine.modifiers)
     engine.log(f"{engine.name(ref)}: вырывается из лоз: {result.log.text}")
-    if result.outcome == "success":
+    if result.outcome == "success" and effect.kind == "grip":
+        from ai_dm.combat.sentries import free
+
+        free(engine, effect, ref)
+    elif result.outcome == "success":
         caster_ref = effect.source
         end_concentration(engine.creature(caster_ref))
         engine.drop_concentration_effects(caster_ref)

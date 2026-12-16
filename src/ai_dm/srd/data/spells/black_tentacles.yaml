@@ -1,0 +1,20 @@
+id: black_tentacles
+name: Чёрные щупальца
+description: "Чёрные щупальца заполняют квадрат 20 фт. на земле в пределах 90 фт., пока держится концентрация (до 1 минуты); земля там — труднопроходимая местность. Существо в области совершает спасбросок Силы: при провале — 3d6 дробящего урона и состояние «опутан» до конца заклинания. Спасбросок повторяется, когда существо входит в область или кончает в ней ход, не чаще раза в ход. Опутанный действием проверяет Силу (Атлетику) против СЛ ваших заклинаний и при успехе освобождается."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: conjuration
+range_kind: ranged
+range_ft: 90
+duration: 1m
+concentration: true
+classes:
+- wizard
+effects:
+- type: sentry
+  dice: 3d6
+  ability: str
+  damage_type: bludgeoning
+  condition: restrained
+  when: end_of_turn

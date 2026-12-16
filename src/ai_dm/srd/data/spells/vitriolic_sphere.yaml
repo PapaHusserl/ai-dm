@@ -1,0 +1,28 @@
+id: vitriolic_sphere
+name: Едкая сфера
+description: "Шар кислоты летит в точку в пределах 150 фт. и взрывается сферой радиусом 20 фт.: существа в ней совершают спасбросок Ловкости. При провале — 10d4 урона кислотой и ещё 5d4 в конце следующего хода существа; при успехе — половина первого урона. На каждый уровень ячейки выше 4-го — +2d4 к первому урону."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: evocation
+range_kind: ranged
+range_ft: 150
+classes:
+- sorcerer
+- wizard
+effects:
+- type: area
+  shape: sphere
+  size_ft: 20
+- type: save_effect
+  ability: dex
+  mode: half
+- type: damage
+  dice: 10d4
+  damage_type: acid
+- type: delayed
+  dice: 5d4
+  damage_type: acid
+upcast:
+  per_slot_level:
+    dice: 2d4

@@ -1,0 +1,19 @@
+id: conjure_minor_elementals
+name: Призыв малых элементалей
+description: "Духи стихий кружат вокруг вас в эманации 15 фт., пока держится концентрация (до 10 минут). Каждая ваша попавшая атака по существу в эманации наносит ещё 2d8 урона кислотой, холодом, огнём или молнией — на ваш выбор. Земля в эманации — труднопроходимая местность для ваших врагов. На каждый уровень ячейки выше 4-го — +1d8."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: conjuration
+range_kind: self
+duration: 10m
+concentration: true
+classes:
+- druid
+- wizard
+effects:
+- type: elemental_strike
+  dice: 2d8
+upcast:
+  per_slot_level:
+    dice: 1d8

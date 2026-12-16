@@ -1,0 +1,28 @@
+id: conjure_elemental
+name: Призыв элементаля
+description: "Большой бесплотный дух стихии появляется в свободном месте в пределах 60 фт., пока держится концентрация (до 10 минут); стихия задаёт урон: воздух — молния, земля — гром, огонь — огонь, вода — холод. Когда видимое вами существо входит в место духа или начинает ход в 5 фт. от него, а дух никого не держит, существо совершает спасбросок Ловкости: при провале — 8d8 урона и состояние «опутан» до конца заклинания. Опутанный в начале каждого своего хода повторяет спасбросок: при провале — 4d8 урона, при успехе — свободен. На каждый уровень ячейки выше 5-го — +1d8."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: conjuration
+range_kind: ranged
+range_ft: 60
+duration: 10m
+concentration: true
+classes:
+- druid
+- wizard
+effects:
+- type: sentry
+  dice: 8d8
+  ability: dex
+  condition: restrained
+  when: start_of_turn
+  variants:
+  - lightning
+  - thunder
+  - fire
+  - cold
+upcast:
+  per_slot_level:
+    dice: 1d8

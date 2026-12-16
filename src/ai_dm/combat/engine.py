@@ -8,6 +8,7 @@ from ai_dm.combat import (
     life_aura,
     offhand,
     roles,
+    sentries,
     shove,
     sneak,
     stealth,
@@ -23,6 +24,7 @@ from ai_dm.combat.actions import (
     brutal,
     cast,
     cast_conditions,
+    cast_lasting,
     cleric,
     dispel_evil,
     druid,
@@ -499,6 +501,7 @@ class CombatEngine:
         blink.start_turn(self, ref)
         self.expire("start_of_turn", ref)
         life_aura.start_turn(self, ref)
+        events += sentries.start_turn(self, ref)
         asleep = "incapacitated" in {c.id for c in with_implied(self.creature(ref))}
         if p.status == "active" and p.side == "enemies" and self.monster_of(ref) and not asleep:
             stealth.search(self, ref)
@@ -669,6 +672,8 @@ class CombatEngine:
         monk_auto.self_restore(self, ref)
         rogue.end_turn(self, ref)
         druid.check(self, ref)
+        # отложенный урон и повторы (Едкая сфера, Смертельный ужас, Заражение), щупальца
+        events += self.finish(cast_lasting.end_turn(self, ref) + sentries.end_turn(self, ref))
         self.expire("end_of_turn", ref)
         # конец хода во вражеской ауре (Духовные стражи)
         events += self.finish(aura.tick(self, ref))

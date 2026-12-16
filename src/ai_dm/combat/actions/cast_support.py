@@ -158,10 +158,10 @@ def damage_on_save(engine, pair, spell, total, saved) -> list[DomainEvent]:
     # урон заклинания со спасброском: успех -- половина (mode half, Мощный заговор) или ничего
     ref, target_ref = pair
     save = effect_of(spell, "save_effect")
-    effect = effect_of(spell, "damage")
+    damage_type = effect_of(spell, "damage").damage_type
     half = save.mode == "half" or is_potent(engine, engine.heroes[ref], spell)
     amount = evasion.in_combat(engine, target_ref, save.ability, total, saved, half)
-    dealt = engine.damage(target_ref, amount, effect.damage_type)
+    dealt = engine.damage(target_ref, amount, damage_type)
     engine.log_notes(dealt)
     engine.log(f"  {engine.name(target_ref)}: {engine.hp_text(target_ref)}")
     events = [attack_event(ref, target_ref, spell.id, "spell", "auto", dealt.final)]

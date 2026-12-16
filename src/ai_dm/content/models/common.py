@@ -135,6 +135,12 @@ EffectType = Literal[
     "free_movement",
     "life_aura",
     "dismiss",
+    # К9.4б: отложенный урон (Едкая сфера), доп. урон по эманации (Малые элементали), страж в зоне
+    # (Верный пёс, Страж веры, Призыв элементаля, Чёрные щупальца), Заражение
+    "delayed",
+    "elemental_strike",
+    "sentry",
+    "contagion",
 ]
 
 # Закрытые значения полей эффектов: то, что читает движок. Новое значение = правка Literal.
@@ -167,6 +173,8 @@ EffectWhen = Literal[
     "on_weapon_hit", "two_handed", "off_hand",
     # без доспеха (щит можно) и без доспеха и щита (Защита без доспехов варвара и монаха)
     "no_armor", "unarmored",
+    # страж в зоне (sentry, К9.4б): начало хода заклинателя, начало и конец хода существа в зоне
+    "caster_turn", "start_of_turn", "end_of_turn",
 ]
 EffectMode = Literal[
     "advantage", "resistance", "half", "floor", "expertise", "attack_roll", "penalty",
@@ -276,7 +284,7 @@ class EffectSpec(ContentModel):
 
     @model_validator(mode="after")
     def check_variants(self):
-        kinds = ("damage", "resist", "modifier", "size", "breath", "conjure", "retaliate")
+        kinds = ("damage", "resist", "modifier", "size", "breath", "conjure", "retaliate", "sentry")
         if self.variants and self.type not in kinds:
             raise ValueError("variants: только для " + ", ".join(kinds))
         return self

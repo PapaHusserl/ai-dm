@@ -1,0 +1,31 @@
+id: contagion
+name: Заражение
+description: "Ваше касание заражает: цель совершает спасбросок Телосложения, при провале получает 11d8 некротического урона и состояние «отравлен». Выберите характеристику: пока цель отравлена, у неё помеха на спасброски этой характеристикой. В конце каждого своего хода цель повторяет спасбросок, пока не наберёт три успеха (заклинание кончается) или три провала (болезнь держится 7 дней). Пока цель отравлена, любой эффект, снимающий отравление, срабатывает, только если она преуспеет в спасброске Телосложения."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: necromancy
+range_kind: touch
+duration: 7d
+classes:
+- cleric
+- druid
+effects:
+- type: contagion
+- type: save_effect
+  ability: con
+- type: damage
+  dice: 11d8
+  damage_type: necrotic
+- type: apply_condition
+  condition: poisoned
+- type: modifier
+  target: saving_throw
+  mode: disadvantage
+  variants:
+  - str
+  - dex
+  - con
+  - int
+  - wis
+  - cha

@@ -1,0 +1,29 @@
+id: ice_storm
+name: Град
+description: "Град бьёт в цилиндре радиусом 20 фт. и высотой 40 фт. с центром в точке в пределах 300 фт.: существа в нём совершают спасбросок Ловкости и получают 2d10 дробящего урона и 4d6 урона холодом, при успехе — половину. Земля в цилиндре до конца вашего следующего хода — труднопроходимая местность. На каждый уровень ячейки выше 4-го — +1d10 дробящего."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: evocation
+range_kind: ranged
+range_ft: 300
+classes:
+- druid
+- sorcerer
+- wizard
+effects:
+- type: area
+  shape: sphere
+  size_ft: 20
+- type: save_effect
+  ability: dex
+  mode: half
+- type: damage
+  dice: 2d10
+  damage_type: bludgeoning
+- type: damage
+  dice: 4d6
+  damage_type: cold
+upcast:
+  per_slot_level:
+    dice: 1d10

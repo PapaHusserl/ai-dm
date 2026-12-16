@@ -132,7 +132,11 @@ def repeat_saves(engine, ref) -> None:
     # провал у двухстадийного (Усыпление) -- «без сознания»
     if not engine.is_capable(ref):
         return
-    for effect in [e for e in engine.creature(ref).active_effects if e.kind == "held"]:
+    held = [
+        e for e in engine.creature(ref).active_effects
+        if e.kind == "held" and not e.params.get("lasting")
+    ]
+    for effect in held:
         spell = engine.registry.get("spell", effect.id)
         if engine.save(ref, effect.params["ability"], effect.params["dc"]).outcome == "success":
             release_held(engine, ref, effect)
@@ -176,10 +180,15 @@ def cast_calm(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
 
 
 def cast_cure(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
-    # снимает первое по порядку данных состояние; Защита от яда ещё даёт сопротивление
+    # снимает первое по порядку данных состояние; Защита от яда ещё даёт сопротивление;
+    # отравление Заражения держится при провале спасброска Тел
+    from ai_dm.combat.actions.cast_lasting import cure_blocked
+
     creature = engine.creature(target_ref)
     name = engine.name(target_ref)
-    removed = cure_one(creature, effect_of(spell, "remove_condition").conditions)
+    wanted = effect_of(spell, "remove_condition").conditions
+    blocked = cure_blocked(engine, target_ref, wanted)
+    removed = cure_one(creature, [c for c in wanted if c not in blocked])
     if removed is not None:
         word = EXHAUSTION_WORD if removed == "exhaustion" else condition_names(engine, [removed])
         engine.log(f"{engine.name(ref)}: {spell.name} снимает с {name}: {word}")

@@ -1,0 +1,27 @@
+id: flame_strike
+name: Огненный столп
+description: "Столп огня обрушивается сверху на цилиндр радиусом 10 фт. и высотой 40 фт. с центром в точке в пределах 60 фт.: существа в нём совершают спасбросок Ловкости и получают 5d6 урона огнём и 5d6 урона излучением, при успехе — половину. На каждый уровень ячейки выше 5-го — +1d6 огнём и +1d6 излучением."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: evocation
+range_kind: ranged
+range_ft: 60
+classes:
+- cleric
+effects:
+- type: area
+  shape: sphere
+  size_ft: 10
+- type: save_effect
+  ability: dex
+  mode: half
+- type: damage
+  dice: 5d6
+  damage_type: fire
+- type: damage
+  dice: 5d6
+  damage_type: radiant
+upcast:
+  per_slot_level:
+    dice: 1d6
