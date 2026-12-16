@@ -1,0 +1,15 @@
+id: passwall
+name: Создание прохода
+description: "В деревянной, каменной или кирпичной стене на час открывается проход шириной 5, высотой 8 и глубиной до 20 фт. Когда чары кончаются, оказавшиеся внутри безопасно выталкиваются наружу."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: transmutation
+range_kind: ranged
+range_ft: 30
+duration: 1h
+classes:
+- wizard
+effect_text: "В стене на час открывается проход."
+effects:
+- type: utility

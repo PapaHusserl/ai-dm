@@ -1,0 +1,17 @@
+id: creation
+name: Сотворение
+description: "Вы творите из тени неживой предмет до куба 5 фт.: из растительной материи — на сутки, из камня или кристалла — на 12 часов, из металла — на час, из драгоценностей — на 10 минут, из адаманта или мифрила — на минуту. Ячейка 6 круга и выше увеличивает куб на 5 фт."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: illusion
+range_kind: ranged
+range_ft: 30
+casting_time: 1m
+duration: 24h
+classes:
+- sorcerer
+- wizard
+effect_text: "Из ничего появляется предмет, который через время растает."
+effects:
+- type: utility

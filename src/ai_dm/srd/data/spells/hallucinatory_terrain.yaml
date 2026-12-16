@@ -1,0 +1,19 @@
+id: hallucinatory_terrain
+name: Мираж
+description: "Местность в кубе 150 фт. на сутки выглядит, звучит и пахнет как другая местность: поле — болотом, дорога — пропастью. Строения и существа не скрываются. Проверка Интеллекта (Расследование) против Сл заклинаний выдаёт иллюзию, а касание её не меняет."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: illusion
+range_kind: ranged
+range_ft: 300
+casting_time: 1m
+duration: 24h
+classes:
+- bard
+- druid
+- warlock
+- wizard
+effect_text: "Большой участок местности на сутки выглядит как совсем другой пейзаж."
+effects:
+- type: utility

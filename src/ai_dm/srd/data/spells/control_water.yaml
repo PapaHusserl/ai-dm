@@ -1,0 +1,18 @@
+id: control_water
+name: Управление водами
+description: "Пока держится концентрация (до 10 минут), вы повелеваете стоячей или текучей водой в кубе до 100 фт.: поднимаете или опускаете уровень, раздвигаете воду проходом, поворачиваете течение или закручиваете водоворот, затягивающий лодки и существ."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: transmutation
+range_kind: ranged
+range_ft: 300
+duration: 10m
+concentration: true
+classes:
+- cleric
+- druid
+- wizard
+effect_text: "Вода в большом кубе слушается мага: расступается, поднимается, меняет течение или крутит водоворот."
+effects:
+- type: utility

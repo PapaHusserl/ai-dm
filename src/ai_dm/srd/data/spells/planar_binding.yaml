@@ -1,0 +1,20 @@
+id: planar_binding
+name: Узы
+description: "Небожитель, элементаль, фея или исчадие, весь час удерживаемое рядом, делает спасбросок Харизмы; на провале оно сутки служит вам. Ячейка 6 круга продлевает службу до 10 дней, 7 — до 30, 8 — до 180, 9 — до года."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: abjuration
+range_kind: ranged
+range_ft: 60
+casting_time: 1h
+duration: 24h
+classes:
+- bard
+- cleric
+- druid
+- warlock
+- wizard
+effect_text: "Призванная сила обязана служить магу."
+effects:
+- type: utility

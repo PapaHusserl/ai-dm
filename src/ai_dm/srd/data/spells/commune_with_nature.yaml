@@ -1,0 +1,17 @@
+id: commune_with_nature
+name: Единение с природой
+description: "Духи природы рассказывают вам о местности в 3 милях (под землёй — 300 фт.): выберите три факта — рельеф и воды, растения и звери, существа определённого вида, влияние иных планов, постройки. В городах и замках не действует. Ритуал."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: divination
+range_kind: self
+casting_time: 1m
+duration: instant
+ritual: true
+classes:
+- druid
+- ranger
+effect_text: "Маг узнаёт три факта об окрестностях на мили вокруг от духов природы."
+effects:
+- type: utility

@@ -1,0 +1,15 @@
+id: reincarnate
+name: Реинкарнация
+description: "Вы касаетесь останков гуманоида, умершего не больше 10 дней назад: душа возвращается в новое взрослое тело случайного вида. Память и умения сохраняются, тело и облик — новые."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: necromancy
+range_kind: touch
+casting_time: 1h
+duration: instant
+classes:
+- druid
+effect_text: "Погибший возвращается к жизни в новом, случайном теле."
+effects:
+- type: utility

@@ -269,6 +269,12 @@ Intervention, Sculpt Spells). Внутри заклинаний — от дан�
   захват, укрытие — текстом). Три — в К9.4 по правилу раскладки: `flame_strike` (огонь + излучение, `cast_area` берёт
   один тип — как `ice_storm`), `conjure_elemental` (выбор стихии и опутывание — `summon` их не умеет), `contagion`
   (спасбросок + урон + отравлен — `spell_kind` такого вида не даёт; три успеха/провала).
+- К9.3 (сверка open5e, 2026-12-16): 28 заклинаний `utility` + `effect_text`; время сотворения, концентрация,
+  ритуал и классы — по open5e srd-2024 (ритуалы: `divination`, `commune`, `commune_with_nature`,
+  `contact_other_plane`, `telepathic_bond`). Решено без вопроса: «до рассеивания» (`hallow`, `secret_chest`) и
+  «1 раунд» (`teleportation_circle`) — `instant`, срок в описании; `creation` — 24h (самый долгий материал),
+  сроки по материалам — в описании; дальность Special (`dream`) — `self`; апкаст (`geas`, `modify_memory`,
+  `planar_binding`, `private_sanctum`, `creation`) — текстом в описании, вид utility его не считает.
 
 ## Коммит
 
@@ -276,3 +282,5 @@ Intervention, Sculpt Spells). Внутри заклинаний — от дан�
   шага: 2429 passed, ruff чист, smells 199.
 - К9.2: 6 YAML 5-го круга, `test_k9_2_cast.py`, `test_k9_2_spells.py`, счётчики `test_k3_spells.py` (193) — ворота
   шага: 2438 passed, ruff чист, smells 199; три заклинания — в К9.4 («Правки по ходу»).
+- К9.3: 28 YAML 4–5 круга (utility), `test_k9_3_spells.py`, `protocol/test_k9_3_utility.py`, счётчики и ритуалы
+  `test_k3_spells.py` (221) — ворота шага: 2467 passed, ruff чист, smells 199.

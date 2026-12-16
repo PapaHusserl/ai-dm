@@ -11,6 +11,8 @@ RITUALS = {
     "silence", "tiny_hut", "unseen_servant", "water_breathing", "water_walk",
     # К5 П2
     "animal_messenger", "locate_animals_or_plants",
+    # К9.3
+    "divination", "commune", "commune_with_nature", "contact_other_plane", "telepathic_bond",
 }
 SHARED = {
     "light", "mending", "detect_magic", "protection_from_evil_and_good", "augury",
@@ -18,6 +20,9 @@ SHARED = {
     "locate_object", "animate_dead", "bestow_curse", "clairvoyance", "dispel_magic",
     "glyph_of_warding", "magic_circle", "protection_from_energy", "remove_curse", "sending",
     "speak_with_dead", "tongues",
+    # К9.3
+    "control_water", "divination", "locate_creature", "stone_shape", "geas", "legend_lore",
+    "planar_binding", "scrying",
 }
 
 
@@ -29,15 +34,16 @@ def by_class(registry, class_id):
     return [s for s in spells(registry) if class_id in s.classes]
 
 
-def test_there_are_193_spells(registry):
+def test_there_are_221_spells(registry):
     # К8с П2: + 4 заклинания 3 круга следопыта; К5 П2: + 17 барда, друида, чародея;
-    # К6 П2: + 8 паладина и колдуна; К9.1: + 4 четвёртого круга; К9.2: + 6 пятого
-    assert len(spells(registry)) == 193
+    # К6 П2: + 8 паладина и колдуна; К9.1: + 4 четвёртого круга; К9.2: + 6 пятого;
+    # К9.3: + 28 четвёртого и пятого без механики
+    assert len(spells(registry)) == 221
 
 
 @pytest.mark.parametrize("class_id, expected", [
-    ("cleric", {0: 7, 1: 15, 2: 17, 3: 19, 5: 2}),
-    ("wizard", {0: 15, 1: 30, 2: 36, 3: 29, 4: 3, 5: 4}),
+    ("cleric", {0: 7, 1: 15, 2: 17, 3: 19, 4: 4, 5: 8}),
+    ("wizard", {0: 15, 1: 30, 2: 36, 3: 29, 4: 12, 5: 17}),
 ])
 def test_spell_counts_by_circle(registry, class_id, expected):
     assert dict(Counter(s.level for s in by_class(registry, class_id))) == expected
@@ -63,8 +69,9 @@ def test_rituals(registry):
 def test_utility_spells_have_a_short_effect_text(registry):
     utility = [s for s in spells(registry) if any(e.type == "utility" for e in s.effects)]
     # К3б П1: + Свет, Пляшущие огоньки, Вечный огонь (решение 10); К8с П2: + два «растительных»;
-    # К5 П2: + Искусство друидов, Дубинка, Посыльный зверёк, Очарование речью, Поиск животных
-    assert len(utility) == 59
+    # К5 П2: + Искусство друидов, Дубинка, Посыльный зверёк, Очарование речью, Поиск животных;
+    # К9.3: + 28 четвёртого и пятого круга
+    assert len(utility) == 87
     for spell in utility:
         assert 0 < len(spell.effect_text) <= 120, spell.id
 

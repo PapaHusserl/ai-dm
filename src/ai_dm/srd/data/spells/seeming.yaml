@@ -1,0 +1,17 @@
+id: seeming
+name: Притворство
+description: "На 8 часов вы меняете облик любых существ в пределах видимости: одежду, рост, черты. Несогласная цель делает спасбросок Харизмы. Проверка Интеллекта (Расследование) раскрывает обман."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: illusion
+range_kind: ranged
+range_ft: 30
+duration: 8h
+classes:
+- bard
+- sorcerer
+- wizard
+effect_text: "Спутники мага выглядят другими людьми."
+effects:
+- type: utility

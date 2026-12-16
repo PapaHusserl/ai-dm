@@ -1,0 +1,17 @@
+id: mislead
+name: Фальшивый двойник
+description: "Пока держится концентрация (до 1 часа), вы становитесь невидимым, а на вашем месте появляется иллюзорный двойник. Вы можете управлять им и видеть и слышать его глазами и ушами. Атака или заклинание снимают невидимость."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: illusion
+range_kind: self
+duration: 1h
+concentration: true
+classes:
+- bard
+- warlock
+- wizard
+effect_text: "Маг невидим, а его двойник ходит и говорит вместо него."
+effects:
+- type: utility

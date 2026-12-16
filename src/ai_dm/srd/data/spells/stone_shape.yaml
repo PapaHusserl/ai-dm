@@ -1,0 +1,16 @@
+id: stone_shape
+name: Изменение формы камня
+description: "Вы касаетесь камня размером до 5 фт. и лепите из него что угодно: оружие, статую, сундук, проход в стене, запертую дверь. Две створки и простой засов — можно, тонкий механизм — нет."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: transmutation
+range_kind: touch
+duration: instant
+classes:
+- cleric
+- druid
+- wizard
+effect_text: "Камень под рукой мага мнётся как глина: проход, дверь, оружие или статуя."
+effects:
+- type: utility

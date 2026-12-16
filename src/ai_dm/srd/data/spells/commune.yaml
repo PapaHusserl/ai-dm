@@ -1,0 +1,16 @@
+id: commune
+name: Общение с божеством
+description: "Вы обращаетесь к божеству и до конца минуты задаёте до трёх вопросов с ответом «да» или «нет», получая правдивые ответы (или «неясно»). Повторные обращения до долгого отдыха могут остаться без ответа. Ритуал."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: divination
+range_kind: self
+casting_time: 1m
+duration: 1m
+ritual: true
+classes:
+- cleric
+effect_text: "Божество правдиво отвечает «да», «нет» или «неясно» на три вопроса."
+effects:
+- type: utility

@@ -1,0 +1,20 @@
+id: scrying
+name: Наблюдение
+description: "Пока держится концентрация (до 10 минут), вы видите и слышите выбранное существо на том же плане. Оно делает спасбросок Мудрости с поправкой за то, насколько вы его знаете и есть ли у вас его вещь; на успехе оно на сутки закрыто от вашего наблюдения."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: divination
+range_kind: self
+casting_time: 1m
+duration: 10m
+concentration: true
+classes:
+- bard
+- cleric
+- druid
+- warlock
+- wizard
+effect_text: "Маг видит и слышит далёкое существо через невидимый сенсор."
+effects:
+- type: utility

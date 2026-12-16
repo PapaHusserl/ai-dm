@@ -1,0 +1,17 @@
+id: telepathic_bond
+name: Телепатическая связь Рэри
+description: "На час до восьми согласных существ связаны телепатией: общаются мысленно без общего языка на любом расстоянии в пределах плана. Ритуал."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: divination
+range_kind: ranged
+range_ft: 30
+duration: 1h
+ritual: true
+classes:
+- bard
+- wizard
+effect_text: "Отряд на час говорит мысленно на любом расстоянии."
+effects:
+- type: utility

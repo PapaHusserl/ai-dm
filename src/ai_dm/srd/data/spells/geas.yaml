@@ -1,0 +1,20 @@
+id: geas
+name: Обет
+description: "Существо, которое вас понимает, делает спасбросок Мудрости; на провале оно очаровано и обязано исполнить ваш приказ, а за каждый день неповиновения получает 5d10 психического урона. Ячейки 7–8 круга продлевают обет до года, 9 круга — навсегда."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: enchantment
+range_kind: ranged
+range_ft: 60
+casting_time: 1m
+duration: 30d
+classes:
+- bard
+- cleric
+- druid
+- paladin
+- wizard
+effect_text: "Цель связана приказом мага и мучается, если его нарушает."
+effects:
+- type: utility

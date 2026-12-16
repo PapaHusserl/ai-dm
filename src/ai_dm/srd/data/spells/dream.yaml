@@ -1,0 +1,17 @@
+id: dream
+name: Сновидение
+description: "Вы входите в сны знакомого существа на том же плане и говорите с ним во сне. Можно явиться чудовищем: цель делает спасбросок Мудрости, на провале сон не даёт ей отдыха и она получает 3d6 психического урона при пробуждении."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: illusion
+range_kind: self
+casting_time: 1m
+duration: 8h
+classes:
+- bard
+- warlock
+- wizard
+effect_text: "Маг приходит в чужой сон — с вестью или кошмаром."
+effects:
+- type: utility

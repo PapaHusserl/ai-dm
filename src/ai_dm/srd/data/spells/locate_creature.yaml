@@ -1,0 +1,20 @@
+id: locate_creature
+name: Обнаружение существ
+description: "Пока держится концентрация (до 1 часа), вы чувствуете направление к знакомому вам существу или ближайшему существу названного вида в пределах 1000 фт. Текущая вода шириной от 10 фт. и свинцовый лист мешают поиску."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: divination
+range_kind: self
+duration: 1h
+concentration: true
+classes:
+- bard
+- cleric
+- druid
+- paladin
+- ranger
+- wizard
+effect_text: "Маг чует, в какой стороне искомое существо, если оно ближе 1000 фт."
+effects:
+- type: utility

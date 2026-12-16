@@ -1,0 +1,17 @@
+id: contact_other_plane
+name: Связь с иным планом
+description: "Вы мысленно обращаетесь к существу с иного плана и делаете спасбросок Интеллекта Сл 15: провал — 6d6 психического урона и недееспособность до долгого отдыха; успех — до пяти вопросов, ответы одним словом или короткой фразой. Ритуал."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: divination
+range_kind: self
+casting_time: 1m
+duration: 1m
+ritual: true
+classes:
+- warlock
+- wizard
+effect_text: "Маг спрашивает о сокровенном у потусторонней силы, рискуя рассудком."
+effects:
+- type: utility

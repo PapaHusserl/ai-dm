@@ -1,0 +1,16 @@
+id: fabricate
+name: Изготовление
+description: "Вы превращаете сырьё в готовые изделия того же материала: брёвна — в мост, лён — в одежду, руду — в слитки. Объём — куб 10 фт. (из минералов — 5 фт.); тонкая работа вроде замков и украшений требует владения инструментами."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: transmutation
+range_kind: ranged
+range_ft: 120
+casting_time: 1m
+duration: instant
+classes:
+- wizard
+effect_text: "Груда сырья на глазах становится готовыми вещами: мостом, одеждой, утварью."
+effects:
+- type: utility

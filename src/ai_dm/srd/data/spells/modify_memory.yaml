@@ -1,0 +1,17 @@
+id: modify_memory
+name: Изменение памяти
+description: "Существо делает спасбросок Мудрости (с преимуществом, если вы с ним сражаетесь); на провале оно очаровано, и вы можете стереть или переписать его память о событии за последние 24 часа. Ячейки 6–9 круга дают доступ к памяти за 7 дней, 30 дней, год и любой срок."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: enchantment
+range_kind: ranged
+range_ft: 30
+duration: 1m
+concentration: true
+classes:
+- bard
+- wizard
+effect_text: "Маг переписывает воспоминание цели о недавнем событии."
+effects:
+- type: utility

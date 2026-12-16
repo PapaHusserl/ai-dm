@@ -1,0 +1,17 @@
+id: divination
+name: Предсказание
+description: "Вы задаёте богу или его посланцу один вопрос о цели, событии или деле, которое случится в ближайшие 7 дней, и получаете правдивый ответ — короткую фразу, загадочный стих или знамение. Повторные чтения до долгого отдыха могут дать ложный ответ. Ритуал."
+source: srd-5.2
+license: CC-BY-4.0
+level: 4
+school: divination
+range_kind: self
+duration: instant
+ritual: true
+classes:
+- cleric
+- druid
+- wizard
+effect_text: "Маг получает правдивый, но туманный ответ на один вопрос о ближайшей неделе."
+effects:
+- type: utility

@@ -1,0 +1,19 @@
+id: teleportation_circle
+name: Круг телепортации
+description: "Вы чертите круг, связанный с известным вам постоянным кругом телепортации; до конца следующего хода любое существо, вошедшее в круг, переносится к тому кругу. Каждый день год подряд творя заклинание на месте, можно создать свой постоянный круг."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: conjuration
+range_kind: ranged
+range_ft: 10
+casting_time: 1m
+duration: instant
+classes:
+- bard
+- sorcerer
+- warlock
+- wizard
+effect_text: "Мерцающий портал переносит в знакомый постоянный круг."
+effects:
+- type: utility

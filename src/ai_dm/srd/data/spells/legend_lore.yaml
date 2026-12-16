@@ -1,0 +1,17 @@
+id: legend_lore
+name: Знание легенд
+description: "Вы называете важного человека, место или предмет и узнаёте о нём значимые предания. Чем ближе цель и больше о ней известно, тем точнее сведения; о безвестном — ничего."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: divination
+range_kind: self
+casting_time: 1m
+duration: instant
+classes:
+- bard
+- cleric
+- wizard
+effect_text: "Маг вспоминает легенды о названном человеке, месте или вещи."
+effects:
+- type: utility

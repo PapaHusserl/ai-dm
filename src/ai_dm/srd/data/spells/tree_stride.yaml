@@ -1,0 +1,16 @@
+id: tree_stride
+name: Древесный путь
+description: "Пока держится концентрация (до 1 минуты), вы входите в живое дерево и выходите из другого дерева того же вида в пределах 500 фт. Каждый переход стоит 5 фт. движения."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: conjuration
+range_kind: self
+duration: 1m
+concentration: true
+classes:
+- druid
+- ranger
+effect_text: "Маг шагает в одно дерево и выходит из другого."
+effects:
+- type: utility
