@@ -1,0 +1,10 @@
+id: fiend_spells_7
+name: Заклинания Исчадия (7 уровень)
+description: Огненный щит и Стена огня у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: fire_shield
+- type: spell_access
+  spell: wall_of_fire

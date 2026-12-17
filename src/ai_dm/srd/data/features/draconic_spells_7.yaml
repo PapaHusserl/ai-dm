@@ -1,0 +1,10 @@
+id: draconic_spells_7
+name: Драконьи заклинания (7 уровень)
+description: Магический глаз и Очарование чудовища у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: arcane_eye
+- type: spell_access
+  spell: charm_monster

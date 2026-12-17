@@ -1,0 +1,9 @@
+id: ascendant_step
+name: Восходящий шаг
+description: "Воззвание (колдун 5+): вы накладываете на себя Левитацию без траты ячейки."
+source: srd-5.2
+license: CC-BY-4.0
+min_level: 5
+effects:
+- type: spell_access
+  spell: levitate

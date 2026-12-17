@@ -1,6 +1,6 @@
 id: land_polar
 name: Полярная земля
-description: "Всегда подготовлены: Туманное облако, Удержание личности, Луч холода; с 5 уровня — Град со снегом."
+description: "Всегда подготовлены: Туманное облако, Удержание личности, Луч холода; с 5 уровня — Град со снегом; с 7 — Град; с 9 — Конус холода."
 source: srd-5.2
 license: CC-BY-4.0
 effects:
@@ -13,3 +13,9 @@ effects:
 - type: spell_access
   spell: sleet_storm
   level: 5
+- type: spell_access
+  spell: ice_storm
+  level: 7
+- type: spell_access
+  spell: cone_of_cold
+  level: 9

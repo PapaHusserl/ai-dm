@@ -147,6 +147,9 @@ def hero_damaged(engine, ref, dealt, attacker_ref, crit) -> list[DomainEvent]:
     cause = death_cause(attacker_ref)
     now_s = engine.world.clock.now_s
     events = []
+    if protected(engine, ref, dealt):
+        # остался с 1 HP: дальше как обычный урон (проверка концентрации)
+        dealt = dealt.model_copy(update={"dropped": False})
     if dealt.dropped:
         if drops_to_death_saves(engine, ref, attacker_ref):
             outcome = death_saves.after_damage(
@@ -206,6 +209,13 @@ def settle(engine, ref, outcome) -> list[DomainEvent]:
     if outcome == "failure":
         engine.log(f"  {engine.name(ref)}: провал спасброска от смерти")
     return []
+
+
+def protected(engine, ref, dealt) -> bool:
+    # Дар защитников колдуна (К9.7); локальный импорт: actions импортируют этот модуль
+    from ai_dm.combat.actions import pact_gifts
+
+    return pact_gifts.protect(engine, ref, dealt)
 
 
 def drops_to_death_saves(engine, ref, attacker_ref) -> bool:

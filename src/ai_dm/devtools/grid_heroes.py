@@ -185,12 +185,32 @@ def pick(choices, key, options) -> None:
         choices.feature_choices[key] = [first]
 
 
-def fitting(hero, key, options) -> list[str]:
+def fitting(hero, key, options, registry=None) -> list[str]:
     # ASI +2 только в характеристику, которая не превысит 20; черты и пары -- как есть
+    if key in ("spells", "spellbook") and registry is not None:
+        return new_circle_first(hero, options, registry)
     if key != "asi_or_feat":
         return options
     abilities = hero.sheet.abilities
     return [o for o in options if "+" not in o or fits(abilities, o)]
+
+
+# с этого круга сетка берёт первым заклинание нового круга (К9.7); младшие круги -- как раньше
+NEW_CIRCLE_FROM = 4
+
+
+def new_circle_first(hero, options, registry) -> list[str]:
+    # заклинание старшего доступного круга 4+, которого у героя ещё нет, -- в начало списка
+    def circle(spell_id):
+        return registry.get("spell", spell_id).level
+
+    known = {circle(s) for spells in hero.sheet.spells_prepared.values() for s in spells}
+    fresh = [o for o in options if circle(o) >= NEW_CIRCLE_FROM and circle(o) not in known]
+    if not fresh:
+        return options
+    top = max(circle(o) for o in fresh)
+    first = next(o for o in fresh if circle(o) == top)
+    return [first] + [o for o in options if o != first]
 
 
 def fits(abilities, option) -> bool:
@@ -208,7 +228,8 @@ def auto_level(hero, registry, level) -> None:
         choices = LevelChoices(level=hero.sheet.level)
         key = next_choice(hero, registry, choices)
         while key is not None:
-            pick(choices, key, fitting(hero, key, choice_options(hero, registry, key, choices)))
+            options = choice_options(hero, registry, key, choices)
+            pick(choices, key, fitting(hero, key, options, registry))
             key = next_choice(hero, registry, choices)
         errors = apply_level_choices(hero, registry, choices)
         if errors is not None:

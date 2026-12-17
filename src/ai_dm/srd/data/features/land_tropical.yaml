@@ -1,6 +1,6 @@
 id: land_tropical
 name: Тропики
-description: "Всегда подготовлены: Брызги кислоты, Луч болезни, Паутина; с 5 уровня — Зловонное облако."
+description: "Всегда подготовлены: Брызги кислоты, Луч болезни, Паутина; с 5 уровня — Зловонное облако; с 7 — Превращение; с 9 — Нашествие насекомых."
 source: srd-5.2
 license: CC-BY-4.0
 effects:
@@ -13,3 +13,9 @@ effects:
 - type: spell_access
   spell: stinking_cloud
   level: 5
+- type: spell_access
+  spell: polymorph
+  level: 7
+- type: spell_access
+  spell: insect_plague
+  level: 9

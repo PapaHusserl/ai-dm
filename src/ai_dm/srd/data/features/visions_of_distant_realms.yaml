@@ -1,0 +1,9 @@
+id: visions_of_distant_realms
+name: Видения далёких миров
+description: "Воззвание (колдун 9+): вы накладываете Магический глаз без траты ячейки."
+source: srd-5.2
+license: CC-BY-4.0
+min_level: 9
+effects:
+- type: spell_access
+  spell: arcane_eye

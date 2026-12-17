@@ -1,6 +1,6 @@
 id: land_arid
 name: Пустыня
-description: "Всегда подготовлены: Размытый образ, Огненные ладони, Огненный снаряд; с 5 уровня — Огненный шар."
+description: "Всегда подготовлены: Размытый образ, Огненные ладони, Огненный снаряд; с 5 уровня — Огненный шар; с 7 — Увядание; с 9 — Каменная стена."
 source: srd-5.2
 license: CC-BY-4.0
 effects:
@@ -13,3 +13,9 @@ effects:
 - type: spell_access
   spell: fireball
   level: 5
+- type: spell_access
+  spell: blight
+  level: 7
+- type: spell_access
+  spell: wall_of_stone
+  level: 9

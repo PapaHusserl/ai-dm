@@ -1,0 +1,10 @@
+id: draconic_spells_9
+name: Драконьи заклинания (9 уровень)
+description: Знание легенд и Призыв дракона у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: legend_lore
+- type: spell_access
+  spell: summon_dragon

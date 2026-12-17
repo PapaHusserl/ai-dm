@@ -11,3 +11,7 @@ features:
   feature: fiend_spells
 - level: 5
   feature: fiend_spells_5
+- level: 7
+  feature: fiend_spells_7
+- level: 9
+  feature: fiend_spells_9

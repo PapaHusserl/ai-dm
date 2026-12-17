@@ -11,3 +11,7 @@ features:
   feature: draconic_spells
 - level: 5
   feature: draconic_spells_5
+- level: 7
+  feature: draconic_spells_7
+- level: 9
+  feature: draconic_spells_9

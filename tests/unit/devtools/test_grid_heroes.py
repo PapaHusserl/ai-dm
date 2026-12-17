@@ -316,3 +316,44 @@ def test_rogue_level_1_has_two_expertise_skills(registry):
 
 def test_rogue_level_5_keeps_two_expertise_skills(registry):
     assert len(build_hero("rogue", 5, registry).sheet.skill_expertise) == 2
+
+
+# К9.7: заклинание нового круга 4+ идёт первым
+
+class FakeSpells:
+    def __init__(self, levels):
+        self.levels = levels
+
+    def get(self, kind, spell_id):
+        assert kind == "spell"
+        return type("Spell", (), {"level": self.levels[spell_id]})()
+
+
+def spell_hero(prepared):
+    sheet = type("Sheet", (), {"spells_prepared": prepared})()
+    return type("Hero", (), {"sheet": sheet})()
+
+
+LEVELS = {"low": 1, "mid": 3, "four": 4, "five": 5, "five_b": 5, "six": 6}
+
+
+@pytest.mark.parametrize("key", ["spells", "spellbook"])
+def test_fitting_puts_a_new_circle_spell_first(key):
+    hero = spell_hero({})
+    got = grid_heroes.fitting(hero, key, ["low", "four", "five"], FakeSpells(LEVELS))
+    assert got == ["five", "low", "four"]
+
+
+def test_new_circle_first_without_a_new_circle_keeps_order():
+    hero = spell_hero({})
+    options = ["low", "mid"]
+    assert grid_heroes.new_circle_first(hero, options, FakeSpells(LEVELS)) == options
+    options = ["low", "mid", "five"]
+    hero = spell_hero({"x": ["five_b"]})
+    assert grid_heroes.new_circle_first(hero, options, FakeSpells(LEVELS)) == options
+
+
+def test_new_circle_first_skips_known_circles_and_takes_the_top_one():
+    hero = spell_hero({"x": ["five_b"]})
+    got = grid_heroes.new_circle_first(hero, ["low", "five", "four", "six"], FakeSpells(LEVELS))
+    assert got == ["six", "low", "five", "four"]

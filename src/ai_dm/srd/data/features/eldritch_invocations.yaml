@@ -17,6 +17,7 @@ picks_by_level:
 options:
 - agonizing_blast
 - armor_of_shadows
+- ascendant_step
 - devils_sight
 - eldritch_mind
 - eldritch_smite
@@ -24,8 +25,10 @@ options:
 - fiendish_vigor
 - gaze_of_two_minds
 - gift_of_the_depths
+- gift_of_the_protectors
 - investment_of_the_chain_master
 - lessons_of_the_first_ones
+- lifedrinker
 - mask_of_many_faces
 - master_of_myriad_forms
 - misty_visions
@@ -36,3 +39,5 @@ options:
 - pact_of_the_tome
 - repelling_blast
 - thirsting_blade
+- visions_of_distant_realms
+- whispers_of_the_grave

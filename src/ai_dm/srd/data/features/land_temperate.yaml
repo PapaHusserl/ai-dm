@@ -1,6 +1,6 @@
 id: land_temperate
 name: Умеренная земля
-description: "Всегда подготовлены: Туманный шаг, Электрошок, Усыпление; с 5 уровня — Молния."
+description: "Всегда подготовлены: Туманный шаг, Электрошок, Усыпление; с 5 уровня — Молния; с 7 — Свобода перемещения; с 9 — Древесный путь."
 source: srd-5.2
 license: CC-BY-4.0
 effects:
@@ -13,3 +13,9 @@ effects:
 - type: spell_access
   spell: lightning_bolt
   level: 5
+- type: spell_access
+  spell: freedom_of_movement
+  level: 7
+- type: spell_access
+  spell: tree_stride
+  level: 9

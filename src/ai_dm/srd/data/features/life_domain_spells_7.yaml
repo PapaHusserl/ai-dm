@@ -1,0 +1,10 @@
+id: life_domain_spells_7
+name: Заклинания Домена жизни (7 уровень)
+description: Аура жизни и Защита от смерти у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: aura_of_life
+- type: spell_access
+  spell: death_ward

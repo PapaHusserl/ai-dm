@@ -1,0 +1,9 @@
+id: whispers_of_the_grave
+name: Шёпот могилы
+description: "Воззвание (колдун 7+): вы накладываете Разговор с мёртвыми без траты ячейки."
+source: srd-5.2
+license: CC-BY-4.0
+min_level: 7
+effects:
+- type: spell_access
+  spell: speak_with_dead

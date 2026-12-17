@@ -1,0 +1,10 @@
+id: life_domain_spells_9
+name: Заклинания Домена жизни (9 уровень)
+description: Высшее восстановление и Множественное лечение ран у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: greater_restoration
+- type: spell_access
+  spell: mass_cure_wounds

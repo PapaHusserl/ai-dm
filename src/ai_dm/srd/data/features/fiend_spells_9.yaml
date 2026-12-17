@@ -1,0 +1,10 @@
+id: fiend_spells_9
+name: Заклинания Исчадия (9 уровень)
+description: Обет и Нашествие насекомых у вас всегда подготовлены и не считаются в лимите.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: geas
+- type: spell_access
+  spell: insect_plague
