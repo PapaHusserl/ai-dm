@@ -28,6 +28,7 @@ from ai_dm.combat.actions import (
     cast_conditions,
     cast_lasting,
     cleric,
+    conjured,
     control,
     dispel_evil,
     druid,
@@ -41,6 +42,7 @@ from ai_dm.combat.actions import (
     monk_focus,
     move,
     multiattack,
+    orders,
     paladin,
     paladin_channel,
     parley,
@@ -89,7 +91,7 @@ PERFORM = {
     "multiattack": multiattack.perform,
     "cast": cast.perform,
     "compel": control.perform_compel,
-    "order": control.perform_order,
+    "order": orders.perform_order,
     "kinesis": telekinesis.perform_kinesis,
     "break_wall": barriers.perform_break,
     "move": move.perform,
@@ -406,6 +408,7 @@ class CombatEngine:
         # концентрация владельца кончилась: снимаем его эффекты со всех участников
         banish.recall(self, owner_ref)
         control.release(self, owner_ref)
+        conjured.release(self, owner_ref)
         polymorph.release(self, owner_ref)
         for _, creature in self.all_creatures():
             creature.active_effects = [

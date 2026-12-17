@@ -17,7 +17,7 @@ from combat_kit import (
 )
 
 from ai_dm.combat import barriers
-from ai_dm.combat.actions import control
+from ai_dm.combat.actions import control, orders
 from ai_dm.core.rng import Rng
 from ai_dm.state.creature import ResourcePool
 
@@ -170,7 +170,7 @@ def test_dominate_flips_side_and_order_drives_attack(registry, cfg):
     # приказ без траты действия
     assert part(engine, "wiz").turn == before
     options = engine.available_actions("goblin_1")
-    chosen = control.pick_order(engine, options, "goblin_1")
+    chosen = orders.pick_order(engine, options, "goblin_1")
     assert chosen is not None and chosen.endswith("goblin_2")
 
 

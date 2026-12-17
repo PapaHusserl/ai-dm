@@ -36,17 +36,18 @@ def by_class(registry, class_id):
     return [s for s in spells(registry) if class_id in s.classes]
 
 
-def test_there_are_252_spells(registry):
+def test_there_are_255_spells(registry):
     # К8с П2: + 4 заклинания 3 круга следопыта; К5 П2: + 17 барда, друида, чародея;
     # К6 П2: + 8 паладина и колдуна; К9.1: + 4 четвёртого круга; К9.2: + 6 пятого;
     # К9.3: + 28 четвёртого и пятого без механики; К9.4а: + 8 доработки готовых видов;
-    # К9.4б: + 10 перенесённых из К9.1–К9.2; К9.5: + 4 новых вида; К9.6а: + 9 контроля и преград
-    assert len(spells(registry)) == 252
+    # К9.4б: + 10 перенесённых из К9.1–К9.2; К9.5: + 4 новых вида; К9.6а: + 9 контроля и преград;
+    # К9.6б: + 3 призыва со статблоком
+    assert len(spells(registry)) == 255
 
 
 @pytest.mark.parametrize("class_id, expected", [
     ("cleric", {0: 7, 1: 15, 2: 17, 3: 19, 4: 9, 5: 13}),
-    ("wizard", {0: 15, 1: 30, 2: 36, 3: 29, 4: 26, 5: 22}),
+    ("wizard", {0: 15, 1: 30, 2: 36, 3: 29, 4: 26, 5: 24}),
 ])
 def test_spell_counts_by_circle(registry, class_id, expected):
     assert dict(Counter(s.level for s in by_class(registry, class_id))) == expected

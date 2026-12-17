@@ -63,6 +63,27 @@ class DeathBurst(ContentModel):
     damage_type: str
 
 
+class Breath(ContentModel):
+    # дыхание (Драконий дух): после атак мультиатаки -- враги в зоне, спасбросок, успех -- половина;
+    # dc -- заклинателя (подставляет масштаб призыва)
+    save: Ability = "dex"
+    dc: int
+    dice: str
+    damage_type: str
+
+
+class SummonScale(ContentModel):
+    # статблок призыва растёт от круга ячейки (К9.6б, решение 14): блок записан для base_circle,
+    # за каждый круг выше -- прибавки; бонус атаки и СЛ -- заклинателя
+    base_circle: int
+    ac_per_circle: int = 0
+    hp_per_circle: int = 0
+    damage_per_circle: int = 0
+    dice_per_circle: int = 0
+    # число атак каждого шага мультиатаки -- половина круга
+    attacks_half_circle: bool = False
+
+
 class MultiattackStep(ContentModel):
     action: str
     count: int
@@ -92,6 +113,8 @@ class Monster(ContentObject):
     armor: str | None = None
     shield: str | None = None
     death_burst: DeathBurst | None = None
+    breath: Breath | None = None
+    summon: SummonScale | None = None
     # готовый бонус навыка из блока монстра (Open5e srd-2024); нет ключа -- нет бонуса
     skills: dict[Skill, int] = {}
 

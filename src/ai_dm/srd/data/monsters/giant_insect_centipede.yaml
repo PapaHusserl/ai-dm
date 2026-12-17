@@ -1,0 +1,40 @@
+id: giant_insect_centipede
+name: Гигантская сороконожка
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: beast
+speed_ft: 40
+# Гигантское насекомое (К9.6б): блок для ячейки 4 круга; КД 11 + круг, HP 30 + 10 за круг выше 4-го,
+# атак -- половина круга, бонус атаки -- заклинателя (summon_scale)
+ac: 15
+hp: 30
+cr: '0'
+abilities:
+  str: 17
+  dex: 13
+  con: 15
+  int: 4
+  wis: 14
+  cha: 3
+traits:
+- spider_climb
+actions:
+- name: Ядовитый укол
+  kind: melee
+  attack_bonus: 0
+  reach_ft: 10
+  damage_dice: 1d6+7
+  damage_type: piercing
+  extra_damage_dice: 1d4
+  extra_damage_type: poison
+multiattack:
+- action: Ядовитый укол
+  count: 2
+summon:
+  base_circle: 4
+  ac_per_circle: 1
+  hp_per_circle: 10
+  damage_per_circle: 1
+  attacks_half_circle: true
+# без движка, текстом: ядовитый плевок сороконожки (бонусным, спасбросок Тел -- отравлен)

@@ -1,0 +1,22 @@
+id: summon_dragon
+name: Призыв дракона
+description: "Вы призываете дух дракона — хроматического, металлического или самоцветного — в пределах 60 фт. (концентрация, до 1 часа). Это ваш союзник: ходит сразу после вас и подчиняется вашим приказам, без приказа сражается сам. КД 14 + круг заклинания, хиты 50 + 10 за каждый круг выше 5-го, когти — половина круга атак, бонус атаки — ваш бонус атаки заклинаниями; дыхание конусом 30 фт. — 2d6 урона, спасбросок Ловкости против вашей СЛ. Сопротивление пяти типам урона своего семейства. Исчезает при 0 хитов или с концом заклинания."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: conjuration
+range_kind: ranged
+range_ft: 60
+duration: 1h
+concentration: true
+classes:
+- wizard
+effects:
+- type: conjure
+  variants:
+  - draconic_spirit_chromatic
+  - draconic_spirit_metallic
+  - draconic_spirit_gem
+# рост блока от круга -- summon_scale монстра (К9.6б)
+upcast:
+  per_slot_level: {}

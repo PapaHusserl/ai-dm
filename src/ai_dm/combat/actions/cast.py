@@ -19,6 +19,7 @@ from ai_dm.combat.actions import (
     cast_lasting,
     cast_motion,
     cast_zones,
+    conjured,
     control,
     dispel,
     metamagic,
@@ -343,6 +344,7 @@ TARGETERS = {
     "telekinesis": lambda e, r, s, c: telekinesis.kinesis_menu(e, r, s),
     "sphere": lambda e, r, s, c: barriers.sphere_targets(e, r, s),
     "barrier": barrier_targets,
+    "conjure": lambda e, r, s, c: conjured.targets(e, r, s),
 }
 
 
@@ -611,6 +613,7 @@ CASTERS = {
     "compel": control.cast_compel, "confuse": control.cast_confuse,
     "dominate": control.cast_dominate, "telekinesis": telekinesis.cast_kinesis,
     "sphere": barriers.cast_sphere, "barrier": barriers.cast_barrier,
+    "conjure": conjured.cast,
 }
 
 

@@ -245,64 +245,10 @@ def on_damage(engine, ref) -> None:
             free(engine, ref, effect)
 
 
-def order_options(engine, ref) -> list:
-    from ai_dm.combat.available import ActionOption
-
-    result = []
-    for one, effect in effects_of(engine, DOMINATED, ref):
-        side = engine.part(one).side
-        result += [
-            ActionOption(
-                id=f"order:{one}:{q.ref}", kind="order",
-                label=f"Приказ {engine.name(one)}: атаковать → {engine.name(q.ref)}",
-                params={"servant": one, "target": q.ref}, cost="free",
-            )
-            for q in engine.state.participants
-            if q.side != side and engine.is_capable(q.ref) and q.ref != effect.params.get("order")
-        ]
-    return result
-
-
-def perform_order(engine, ref, option) -> list[DomainEvent]:
-    servant = option.params["servant"]
-    for one, effect in effects_of(engine, DOMINATED, ref):
-        if one == servant:
-            effect.params["order"] = option.params["target"]
-    engine.log(f"{engine.name(ref)} приказывает {engine.name(servant)}: "
-               f"атаковать {engine.name(option.params['target'])}")
-    return []
-
-
-def ordered(engine, ref) -> str | None:
-    # цель приказа подчинённого, пока она в строю
-    for effect in engine.creature(ref).active_effects:
-        target = effect.params.get("order") if effect.kind == DOMINATED else None
-        if target is not None and engine.is_capable(target):
-            return target
-    return None
-
-
-def pick_order(engine, options, ref) -> str | None:
-    # тактика подчинённого: атака по цели приказа, иначе шаг к ней
-    target = ordered(engine, ref)
-    if target is None:
-        return None
-    for option in options:
-        if option.kind in ("attack", "multiattack") and option.params.get("target") == target:
-            return option.id
-    near = engine.part(target).zone_id == engine.part(ref).zone_id
-    if near and "multiattack" in [o.id for o in options]:
-        return "multiattack"
-    step = next_step(engine, ref, engine.part(target).zone_id)
-    if step is not None and f"move:{step}" in [o.id for o in options]:
-        return f"move:{step}"
-    return None
-
-
 def options(engine, ref) -> list:
-    from ai_dm.combat.actions import telekinesis
+    from ai_dm.combat.actions import orders, telekinesis
 
-    result = compel_options(engine, ref) + order_options(engine, ref)
+    result = compel_options(engine, ref) + orders.order_options(engine, ref)
     return result + telekinesis.options(engine, ref)
 
 

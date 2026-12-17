@@ -22,7 +22,7 @@ def beasts(registry, cap) -> list:
     # звери с ПО не выше cap: от слабого к сильному
     found = [
         m for m in (registry.get("monster", i) for i in registry.ids("monster"))
-        if m.creature_type == "beast" and Fraction(m.cr) <= cap
+        if m.creature_type == "beast" and m.summon is None and Fraction(m.cr) <= cap
     ]
     return sorted(found, key=lambda m: (Fraction(m.cr), m.hp, m.id))
 

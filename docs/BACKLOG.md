@@ -2659,3 +2659,13 @@ updated: 2026-12-15
 мутантов); 89 изменённых функций старых модулей (`combat/actions/attack.py`, `monk.py`, `rogue.py`, `engine`,
 `protocol/handlers/resources.py`, `roll_pipeline`, `derived`, `mastery` и др.; ≈ 5000 мутантов, ≈ 85 ч в щадящем
 режиме) не прогонялись. Список — `git diff 2d23512^ 62b921f` по `src/`. Разобрать при касании модуля.
+
+## 441. Хвосты К9.6б: старые выжившие мутанты и два дубля
+status: idea
+priority: low
+updated: 2026-12-17
+
+Выжившие на старых строках (docs/plan-k9.md, «Коммит» К9.6б): `minions.participants` 63, `minions.add` 1–3, 42,
+`ContentRegistry.has` 14, 16. Ревью К9.6б: `multiattack.breathe` повторяет `death_burst.explode` (урон по зоне
+со спасброском) — общий помощник; `conjured.cast` повторяет вход скакуна в бой (`paladin_channel.find_steed`) —
+общий помощник. Разобрать при касании.

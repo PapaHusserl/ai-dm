@@ -91,7 +91,7 @@ def test_system_1_has_monster_and_item_ids_from_registry(registry, cfg):
 
 def test_system_1_has_all_registry_monster_ids(registry, cfg):
     text = build(make_ctx(registry, cfg)).system[1].text
-    assert [m for m in registry.ids("monster") if m not in text] == []
+    assert [m for m in enemy_ids(registry) if m not in text] == []
 
 
 def test_system_1_has_world_id_and_tone(registry, cfg):
@@ -873,7 +873,7 @@ def test_system_1_monster_ids_are_scope_only(registry, cfg):
 
 
 def test_system_1_without_scope_has_all_monster_ids(registry, cfg):
-    assert world_data(registry, cfg, registry)["monster_ids"] == registry.ids("monster")
+    assert world_data(registry, cfg, registry)["monster_ids"] == enemy_ids(registry)
 
 
 def test_system_1_scope_keeps_item_ids(registry, cfg):
@@ -1131,3 +1131,8 @@ def test_state_journey_in_the_road_edge_uses_the_hero_transport(registry, cfg):
     ctx.hero.transport = Transport(kind="water", name="ялик")
     in_the_road(ctx)
     assert [e["id"] for e in data_of(build(ctx))["journey"]["edge"]] == ["vale", "tower"]
+
+
+def enemy_ids(registry):
+    # монстры без блоков призывов (К9.6б): их рассказчик не видит
+    return [i for i in registry.ids("monster") if registry.get("monster", i).summon is None]

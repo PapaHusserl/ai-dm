@@ -107,7 +107,7 @@ class EngineTactics:
 
     def pick_order(self, options, ref):
         # подчинённый (Подчинение, К9.6а) выполняет приказ героя
-        from ai_dm.combat.actions.control import pick_order
+        from ai_dm.combat.actions.orders import pick_order
 
         return pick_order(self.engine, options, ref)
 

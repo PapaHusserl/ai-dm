@@ -1,0 +1,24 @@
+id: animate_objects
+name: Оживление предметов
+description: "Предметы в пределах 120 фт. оживают и становятся вашими союзниками (концентрация, до 1 минуты). Число предметов — модификатор вашей заклинательной характеристики; большой считается за два, огромный — за три. Они ходят сразу после вас; бонусным действием вы отдаёте им приказ, без приказа они сражаются сами. КД 15, хиты 10 (средний и меньше), 20 (большой), 40 (огромный); удар — ваш бонус атаки заклинаниями, 1d4 + 3, 2d6 + 3 или 2d12 + 3 урона силовым полем. На каждый уровень ячейки выше 5-го удар сильнее на 1d4, 1d6 или 1d12."
+source: srd-5.2
+license: CC-BY-4.0
+level: 5
+school: transmutation
+range_kind: ranged
+range_ft: 120
+duration: 1m
+concentration: true
+classes:
+- bard
+- sorcerer
+- wizard
+effects:
+- type: conjure
+  variants:
+  - animated_object_medium
+  - animated_object_large
+  - animated_object_huge
+# рост блока от круга -- summon_scale монстра (К9.6б)
+upcast:
+  per_slot_level: {}

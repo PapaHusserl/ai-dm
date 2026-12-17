@@ -797,7 +797,7 @@ def extra_monster(registry, monster_id):
 
 
 def test_narrator_monster_ids_without_scope_are_all_monsters(registry):
-    assert registry.narrator_monster_ids() == registry.ids("monster")
+    assert registry.narrator_monster_ids() == enemy_ids(registry)
 
 
 def test_narrator_monster_ids_with_scope_are_sorted_scope(registry):
@@ -811,7 +811,7 @@ def test_narrator_monster_ids_drop_scope_ids_missing_in_registry(registry):
 
 
 def test_narrator_monster_ids_empty_scope_means_all_monsters(registry):
-    assert scoped(registry, []).narrator_monster_ids() == registry.ids("monster")
+    assert scoped(registry, []).narrator_monster_ids() == enemy_ids(registry)
 
 
 def test_ids_monster_stays_full_with_scope(registry):
@@ -846,5 +846,10 @@ def test_with_items_adds_new_monster_to_full_ids_but_not_to_scope(registry):
 
 def test_with_items_without_scope_stays_without_scope(registry):
     reg = registry.with_items({"monster": [extra_monster(registry, "x1")]})
-    assert reg.narrator_monster_ids() == reg.ids("monster")
+    assert reg.narrator_monster_ids() == enemy_ids(reg)
     assert "x1" in reg.narrator_monster_ids()
+
+
+def enemy_ids(registry):
+    # монстры без блоков призывов (К9.6б): их рассказчик не видит
+    return [i for i in registry.ids("monster") if registry.get("monster", i).summon is None]

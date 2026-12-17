@@ -19,6 +19,7 @@ from ai_dm.combat.actions import (
     brutal,
     cast,
     cleric,
+    conjured,
     control,
     dispel_evil,
     druid,
@@ -278,6 +279,9 @@ def target_variants(engine, spell, target) -> list[str]:
     # Превращение героя -- меню зверей по его уровню (решение 7 К9); врагу зверь выбирается сам
     if cast.spell_kind(spell) == "polymorph":
         return polymorph.beast_choices(engine, target)
+    if cast.spell_kind(spell) == "conjure":
+        # цель призыва -- сам заклинатель: формы и размеры по нему (К9.6б)
+        return conjured.variants(engine, target, spell)
     return variants_of(spell)
 
 
@@ -297,6 +301,8 @@ def circle_options(engine, spell, circle_target, slots, cost) -> list[ActionOpti
     where = ""
     if cast.spell_kind(spell) == "rider":
         where = "(заряд)"
+    elif cast.spell_kind(spell) == "conjure":
+        where = ""
     elif target != "":
         where = f"→ {target_text(engine, target)}"
     name = spell.name

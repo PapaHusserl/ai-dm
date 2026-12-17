@@ -199,18 +199,23 @@ def test_campaign_registry_of_pack_without_list_shows_all_monsters():
     from ai_dm.ui.cli import campaign_registry
 
     _, registry = campaign_registry("vale", CAMPAIGNS)
-    assert registry.narrator_monster_ids() == registry.ids("monster")
+    assert registry.narrator_monster_ids() == enemy_ids(registry)
 
 
 def test_campaign_registry_without_campaign_shows_all_monsters():
     from ai_dm.ui.cli import campaign_registry
 
     _, registry = campaign_registry(None, CAMPAIGNS)
-    assert registry.narrator_monster_ids() == registry.ids("monster")
+    assert registry.narrator_monster_ids() == enemy_ids(registry)
 
 
 def test_campaign_registry_of_missing_pack_shows_all_monsters(tmp_path):
     from ai_dm.ui.cli import campaign_registry
 
     _, registry = campaign_registry("ghost", tmp_path)
-    assert registry.narrator_monster_ids() == registry.ids("monster")
+    assert registry.narrator_monster_ids() == enemy_ids(registry)
+
+
+def enemy_ids(registry):
+    # монстры без блоков призывов (К9.6б): их рассказчик не видит
+    return [i for i in registry.ids("monster") if registry.get("monster", i).summon is None]

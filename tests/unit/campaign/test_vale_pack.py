@@ -284,11 +284,16 @@ def test_vale_narrator_sees_all_monsters():
     from ai_dm.ui.cli import campaign_registry
 
     _, reg = campaign_registry("vale", VALE_DIR.parent)
-    assert reg.narrator_monster_ids() == reg.ids("monster")
+    assert reg.narrator_monster_ids() == enemy_ids(reg)
 
 
 def test_test_pack_narrator_sees_all_monsters():
     from ai_dm.ui.cli import campaign_registry
 
     _, reg = campaign_registry("test", ROOT / "campaigns")
-    assert reg.narrator_monster_ids() == reg.ids("monster")
+    assert reg.narrator_monster_ids() == enemy_ids(reg)
+
+
+def enemy_ids(registry):
+    # монстры без блоков призывов (К9.6б): их рассказчик не видит
+    return [i for i in registry.ids("monster") if registry.get("monster", i).summon is None]

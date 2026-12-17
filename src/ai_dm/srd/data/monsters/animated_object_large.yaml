@@ -1,0 +1,37 @@
+id: animated_object_large
+name: Большой оживлённый предмет
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: construct
+speed_ft: 30
+# Оживление предметов (К9.6б): блок для ячейки 5 круга; удар +1d6 за круг выше 5-го (summon_scale)
+ac: 15
+hp: 20
+cr: '0'
+abilities:
+  str: 16
+  dex: 10
+  con: 10
+  int: 3
+  wis: 10
+  cha: 1
+damage_immunities:
+- poison
+- psychic
+condition_immunities:
+- charmed
+- exhaustion
+- frightened
+- paralyzed
+- poisoned
+actions:
+- name: Удар
+  kind: melee
+  attack_bonus: 0
+  reach_ft: 5
+  damage_dice: 2d6+3
+  damage_type: force
+summon:
+  base_circle: 5
+  dice_per_circle: 1

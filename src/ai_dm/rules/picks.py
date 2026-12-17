@@ -109,9 +109,15 @@ def wild_shape_beasts(hero, registry) -> list[str]:
     limit = Fraction(by_level({int(k): v for k, v in rows.items()}, level), 4)
     return sorted(
         m.id for m in registry.all("monster")
-        if m.creature_type == "beast" and "swarm" not in m.traits and Fraction(m.cr) <= limit
+        if is_shape_beast(m) and Fraction(m.cr) <= limit
         and (m.fly_ft == 0 or level >= WILD_SHAPE_FLY_LEVEL)
     )
+
+
+def is_shape_beast(monster) -> bool:
+    # зверь для облика: не рой и не блок призыва (К9.6б)
+    return monster.creature_type == "beast" and monster.summon is None \
+        and "swarm" not in monster.traits
 
 
 def list_candidates(hero, registry, key, owned) -> list[str]:

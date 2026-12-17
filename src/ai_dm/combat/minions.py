@@ -1,7 +1,8 @@
+from ai_dm.content.summon_scale import is_scaled
 from ai_dm.rules.derived import until_text
 from ai_dm.rules.spellcasting import effect_of
 from ai_dm.state.combat import Participant
-from ai_dm.state.creature import ActiveEffect, CreatureState
+from ai_dm.state.creature import ActiveEffect, CreatureState, Expiry
 from ai_dm.state.hero import Minion
 
 PREFIX = "minion:"
@@ -29,6 +30,12 @@ def participants(hero, registry, zone_id, now_s=None) -> list[Participant]:
             creature.active_effects.append(
                 ActiveEffect(id=FAMILIAR, source=hero.id, kind="familiar")
             )
+        if is_scaled(minion.monster_id):
+            # призыв со статблоком (К9.6б): приказ героя и конец его концентрации
+            creature.active_effects.append(ActiveEffect(
+                id=minion.spell_id, source=hero.id, kind="conjured",
+                expires=Expiry(kind="concentration", owner=hero.id),
+            ))
         result.append(
             Participant(
                 ref=minion_ref(index, minion.monster_id), side="heroes", group_id="party",
@@ -67,17 +74,33 @@ def texts(hero, registry, now_s) -> list[str]:
     return result
 
 
-def add(hero, spell, registry, now_s) -> None:
+def enough(hero, spell, registry) -> bool:
+    # вариант призыва даёт хотя бы одно существо (Оживление предметов: мест на размер)
+    from ai_dm.combat.actions import conjured
+
+    return conjured.count_of(hero, registry, spell, effect_of(spell, "conjure").resource) > 0
+
+
+def add(hero, spell, registry, now_s, circle=None) -> int:
     # монстр — resource эффекта conjure (вариант уже подставлен); срок — длительность заклинания
-    # (Оживление — сутки), фамильяр бессрочно и один: повтор заменяет
+    # (Оживление — сутки), фамильяр бессрочно и один: повтор заменяет; блок с ростом (К9.6б) —
+    # под круг и заклинателя, предметов — по числу мест; возвращает, сколько призвано
+    from ai_dm.combat.actions import conjured
+
     if spell.id == FAMILIAR:
         hero.minions = [m for m in hero.minions if m.spell_id != FAMILIAR]
     monster_id = effect_of(spell, "conjure").resource
+    count = 1
+    if registry.get("monster", monster_id).summon is not None:
+        count = conjured.count_of(hero, registry, spell, monster_id)
+        monster_id = conjured.monster_for(hero, registry, spell, circle or spell.level, monster_id)
     until_s = None if spell.duration_s is None else now_s + spell.duration_s
     hit_points = registry.get("monster", monster_id).hp
-    hero.minions.append(
-        Minion(monster_id=monster_id, spell_id=spell.id, hp_current=hit_points, until_s=until_s)
-    )
+    for _ in range(count):
+        hero.minions.append(
+            Minion(monster_id=monster_id, spell_id=spell.id, hp_current=hit_points, until_s=until_s)
+        )
+    return count
 
 
 def after_combat(engine) -> None:

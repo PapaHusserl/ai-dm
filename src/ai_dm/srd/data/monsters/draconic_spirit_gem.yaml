@@ -1,0 +1,50 @@
+id: draconic_spirit_gem
+name: Драконий дух (самоцветный)
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: dragon
+speed_ft: 30
+fly_ft: 60
+# Призыв дракона (К9.6б): блок для ячейки 5 круга; рост -- summon_scale
+ac: 19
+hp: 50
+cr: '0'
+abilities:
+  str: 19
+  dex: 14
+  con: 17
+  int: 10
+  wis: 14
+  cha: 14
+damage_resistances:
+- force
+- necrotic
+- psychic
+- radiant
+- thunder
+condition_immunities:
+- charmed
+- frightened
+- poisoned
+actions:
+- name: Когти
+  kind: melee
+  attack_bonus: 0
+  reach_ft: 10
+  damage_dice: 1d6+9
+  damage_type: piercing
+multiattack:
+- action: Когти
+  count: 2
+breath:
+  save: dex
+  dc: 0
+  dice: 2d6
+  damage_type: force
+summon:
+  base_circle: 5
+  ac_per_circle: 1
+  hp_per_circle: 10
+  damage_per_circle: 1
+  attacks_half_circle: true

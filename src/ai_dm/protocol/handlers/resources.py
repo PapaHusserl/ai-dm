@@ -676,6 +676,10 @@ def cast_spell(ctx, request):
                 message=f"{spell.name}: нужен variant" + allowed(variants),
             )
         spell = with_variant(spell, request.variant)
+        if kind == "conjure" and not minions.enough(hero, spell, ctx.registry):
+            return Invalid(
+                code="bad_variant", message=f"{spell.name}: на такой размер не хватает мест"
+            )
     beast = None
     if kind == "polymorph":
         beast, invalid = polymorph_beast(ctx, spell, request)
@@ -773,10 +777,17 @@ def cast_spell(ctx, request):
         result["concentration"] = spell.id
         result["target"] = hero.name
     elif kind == "conjure":
-        minions.add(hero, spell, ctx.registry, now_s)
-        monster = ctx.registry.get("monster", hero.minions[-1].monster_id)
         verb = "" if spell.id == minions.FAMILIAR else " поднимается"
-        log.append(f"  {spell.name}: {monster.name}{verb}")
+        if spell.concentration:
+            # призыв со статблоком (К9.6б): держится концентрацией; сначала снять старую --
+            # она уносит прежних призванных, не новых
+            start_concentration(hero, world, spell, request.circle, now_s)
+            result["concentration"] = spell.id
+            verb = " рядом"
+        count = minions.add(hero, spell, ctx.registry, now_s, request.circle)
+        monster = ctx.registry.get("monster", hero.minions[-1].monster_id)
+        times = f" ×{count}" if count > 1 else ""
+        log.append(f"  {spell.name}: {monster.name}{times}{verb}")
     elif kind in DEFENSE_KINDS:
         if spell.concentration:
             start_concentration(hero, world, spell, request.circle, now_s)

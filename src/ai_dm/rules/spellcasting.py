@@ -1,4 +1,5 @@
 from ai_dm.content.models.spells import UpcastStep
+from ai_dm.content.summon_scale import is_scaled
 from ai_dm.core.dice import format_expr, parse_dice, roll_dice
 from ai_dm.core.duration import Duration
 from ai_dm.rules.creatures import end_concentration
@@ -347,6 +348,9 @@ def drop_concentration(hero, world) -> None:
     # заряд weapon_rider на самом герое снимает end_concentration (expires -- concentration)
     old = hero.creature.concentration.spell_id
     end_concentration(hero.creature)
+    # призванные со статблоком (К9.6б) держатся концентрацией -- уходят с ней; блок с ростом
+    # узнаётся по id «база@круг…»
+    hero.minions = [m for m in hero.minions if not (m.spell_id == old and is_scaled(m.monster_id))]
     hero.creature.active_effects = [
         e for e in hero.creature.active_effects if not (e.kind == "spell" and e.id == old)
     ]
