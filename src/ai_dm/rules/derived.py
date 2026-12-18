@@ -87,6 +87,8 @@ def granting_class(hero, registry, spell_id: str) -> str | None:
             for s in hero.sheet.feature_choices.get(key, [])]
     if spell_id in tome and hero.sheet.has_class("warlock"):
         return "warlock"
+    if spell_id in hero.sheet.feature_choices.get(DISCOVERIES, []):
+        return "bard"
     return None
 
 
@@ -807,9 +809,25 @@ def always_prepared(hero, registry) -> list[str]:
     # заклинания, подготовленные всегда (Метка охотника у следопыта); в лимит не входят
     result = [e.spell for e in spell_access_effects(hero, registry) if e.spell is not None]
     # Книга теней (Договор тома, К6 П4): 3 заговора и 2 ритуала выбора колдуна
-    for key in ("tome_cantrips", "tome_rituals"):
+    # Магические открытия барда Знаний (К9.8) -- тоже выбор, всегда подготовлены
+    for key in ("tome_cantrips", "tome_rituals", DISCOVERIES):
         result += hero.sheet.feature_choices.get(key, [])
     return result + [g.spell_id for g in hero.sheet.spells_always_prepared]
+
+
+# Магические открытия (бард Знаний 6) и Магические тайны (бард 10): чужие списки (К9.8)
+DISCOVERIES = "magical_discoveries"
+SECRETS = "magical_secrets"
+SECRET_LISTS = ("cleric", "druid", "wizard")
+
+
+def on_class_list(hero, registry, class_id: str, spell) -> bool:
+    # заклинание из списка класса; барду с Магическими тайнами -- и из списков жреца, друида,
+    # волшебника
+    if class_id in spell.classes:
+        return True
+    secrets = class_id == "bard" and SECRETS in hero_feature_ids(hero, registry)
+    return secrets and any(c in spell.classes for c in SECRET_LISTS)
 
 
 def free_cast_pool(hero, registry, spell_id: str) -> str | None:

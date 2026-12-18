@@ -30,7 +30,7 @@ from ai_dm.llm.keys import redact
 from ai_dm.persistence.migrations import MigrationContext, SaveTooNew
 from ai_dm.persistence.store import load_slot, save_auto, save_slot
 from ai_dm.reports.writer import trim_issues, write_report
-from ai_dm.rules import growth, invocations, multiclass
+from ai_dm.rules import discoveries, growth, invocations, multiclass
 from ai_dm.rules.derived import companion_due
 from ai_dm.rules.knowledge import ensure_journal
 from ai_dm.rules.level_up import (
@@ -87,7 +87,10 @@ CHOICE_TITLES = {
     **invocations.TITLES,
 }
 # подписи пунктов меню уровня не из контента: навыки и «нет» замены воззвания (решение 7 К6)
-WORD_LABELS = {**SKILL_NAMES, invocations.KEEP: "Нет — оставить воззвания"}
+WORD_LABELS = {
+    **SKILL_NAMES, invocations.KEEP: "Нет — оставить воззвания",
+    discoveries.KEEP: "Нет — оставить Открытия",
+}
 
 
 def merge_pack(bundle, registry, campaigns_dir) -> list[str]:

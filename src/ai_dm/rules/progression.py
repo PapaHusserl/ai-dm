@@ -12,6 +12,7 @@ from ai_dm.rules.derived import (
     hero_training,
     hp_per_level,
     mastery_limit,
+    on_class_list,
     prepared_limit,
     proficiency_extras,
     resource_maxes,
@@ -508,7 +509,7 @@ def spell_candidates(hero, registry, choices) -> list[str]:
         ]
     return [
         spell.id for spell in registry.all("spell")
-        if class_id in spell.classes and 1 <= spell.level <= max_circle
+        if on_class_list(hero, registry, class_id, spell) and 1 <= spell.level <= max_circle
         and spell.id not in taken
     ]
 
@@ -743,7 +744,7 @@ def spell_errors(hero, registry, choices) -> list[tuple[str, str]]:
         book = sheet.known_of(class_id) + picked(choices, "spellbook", "savant_spell")
         if spellcasting.spellbook and spell_id not in book:
             errors.append(("spells_invalid", f"заклинания нет в книге: {spell_id}"))
-        elif class_id not in spell.classes:
+        elif not on_class_list(hero, registry, class_id, spell):
             errors.append(("spells_invalid", f"заклинание не из списка класса: {spell_id}"))
         elif spell.level < 1:
             errors.append(("spells_invalid", f"заговоры здесь не выбираются: {spell_id}"))

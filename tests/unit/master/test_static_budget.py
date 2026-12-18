@@ -107,7 +107,9 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # (замер 30883; 30340 -> 30920).
 # 150.6: вызов hero_appearance (решение 6) (замер 31042; 30920 -> 31080).
 # К8.1: вызов use_feature и строка правила (решение 4 plan-k8.md) (замер 31310; 31080 -> 31350).
-STATIC_MAX = 31680
+# К9.8: поле against спасброска — Контрочарование вне боя (решение 19 plan-k9.md)
+# (замер 31695; 31680 -> 31730).
+STATIC_MAX = 31730
 
 MODES = sorted(MODE_TOOLS)
 

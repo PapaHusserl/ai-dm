@@ -393,13 +393,14 @@ CLASS_CHOICES = (
     ("eldritch_spear_cantrip", "Таинственное копьё"),
     ("repelling_blast_cantrip", "Отталкивающий взрыв"), ("first_ones_feat", "Уроки Первых"),
     ("tome_cantrips", "Книга теней: заговоры"), ("tome_rituals", "Книга теней: ритуалы"),
+    ("magical_discoveries", "Магические открытия"),
 )
 # вид контента выбора, если не умение
 CHOICE_KINDS = {
     "wild_shape_forms": "monster", "first_ones_feat": "feat",
     **dict.fromkeys((
         "agonizing_blast_cantrip", "eldritch_spear_cantrip", "repelling_blast_cantrip",
-        "tome_cantrips", "tome_rituals",
+        "tome_cantrips", "tome_rituals", "magical_discoveries",
     ), "spell"),
 }
 

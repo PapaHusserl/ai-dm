@@ -4,7 +4,8 @@
 from fractions import Fraction
 
 from ai_dm.content.models.common import SKILLS
-from ai_dm.rules.derived import by_level, hero_feature_ids
+from ai_dm.rules import discoveries
+from ai_dm.rules.derived import DISCOVERIES, by_level, hero_feature_ids
 
 # ключ выбора уровня -> id умения с picks_by_level
 LIST_PICKS = {
@@ -12,12 +13,14 @@ LIST_PICKS = {
     "wild_shape_forms": "wild_shape",
     "lore_skills": "bonus_proficiencies",
     "eldritch_invocations": "eldritch_invocations",
+    DISCOVERIES: DISCOVERIES,
 }
 LIST_WORDS = {
     "metamagic": "вариант Метамагии",
     "wild_shape_forms": "форма Дикого облика",
     "lore_skills": "навык Коллегии знаний",
     "eldritch_invocations": "таинственное воззвание",
+    DISCOVERIES: "Магическое открытие",
 }
 # заголовки шагов меню повышения уровня («выберите …»)
 LIST_TITLES = {
@@ -25,9 +28,10 @@ LIST_TITLES = {
     "wild_shape_forms": "форму Дикого облика",
     "lore_skills": "навык Коллегии знаний",
     "eldritch_invocations": "таинственное воззвание",
+    DISCOVERIES: "Магическое открытие (заклинание жреца, друида или волшебника)",
 }
 # ключи, которые копятся в feature_choices (навыки уходят во владения)
-STORED = ("metamagic", "wild_shape_forms", "eldritch_invocations")
+STORED = ("metamagic", "wild_shape_forms", "eldritch_invocations", DISCOVERIES)
 
 
 def damage_cantrips(hero, registry) -> list[str]:
@@ -126,6 +130,8 @@ def list_candidates(hero, registry, key, owned) -> list[str]:
         return [s for s in SKILLS if s not in hero.sheet.skill_proficiencies]
     if key == "wild_shape_forms":
         return wild_shape_beasts(hero, registry)
+    if key == DISCOVERIES:
+        return discoveries.candidates(hero, registry)
     return [
         o for o in registry.get("feature", LIST_PICKS[key]).options
         if prerequisites_met(hero, registry, o, owned)

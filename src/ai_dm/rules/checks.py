@@ -1,4 +1,4 @@
-from ai_dm.rules import indomitable, paladin_aura, tactical_mind
+from ai_dm.rules import countercharm, indomitable, paladin_aura, tactical_mind
 from ai_dm.rules.derived import (
     saving_throw_bonus,
     saving_throw_parts,
@@ -50,9 +50,10 @@ def skill_check(
 
 def saving_throw(
     hero, registry, rng, ability, category=None, *, dc=None, tags=None,
-    modifiers=None, rerollers=None, now_s=None, party=None,
+    modifiers=None, rerollers=None, now_s=None, party=None, against=(),
 ):
-    # party -- остальные герои партии: Аура защиты паладина вне боя (решение 16 К8)
+    # party -- остальные герои партии: Аура защиты паладина вне боя (решение 16 К8);
+    # against -- состояния, которые накладывает провал (Контрочарование барда, К9.8)
     dc = pick_dc(category, dc, registry)
     aura = None if party is None else paladin_aura.party_bonus(hero, party, registry)
     request = RollRequest(
@@ -67,4 +68,9 @@ def saving_throw(
         now_s=now_s,
     )
     result = roll(request, rng, registry, modifiers=modifiers, rerollers=rerollers)
+    bard = countercharm.outside_bard(hero, party, registry, result, against)
+    if bard is not None:
+        again = request.model_copy(update=countercharm.ADVANTAGE)
+        second = roll(again, rng, registry, modifiers=modifiers, rerollers=rerollers)
+        result = countercharm.joined(result, second, bard.name)
     return indomitable.apply(hero, registry, rng, result)

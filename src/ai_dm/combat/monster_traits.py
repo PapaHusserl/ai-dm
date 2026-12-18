@@ -1,3 +1,4 @@
+from ai_dm.rules import countercharm
 from ai_dm.rules.modifiers.base import Modifier
 from ai_dm.rules.modifiers.conditions import with_implied
 from ai_dm.state.creature import AppliedCondition, Expiry
@@ -102,7 +103,9 @@ def rider_blocked(engine, target_ref, rider) -> bool:
 def rider_saved(engine, target_ref, rider) -> bool:
     if rider.save is None:
         return False
-    return engine.save(target_ref, rider.save, rider.dc).outcome == "success"
+    against = (rider.condition,)
+    saved = countercharm.combat_save(engine, target_ref, rider.save, rider.dc, against)
+    return saved.outcome == "success"
 
 
 def on_hit(engine, pair, info, dealt, provoked=False):

@@ -1,7 +1,8 @@
 # Подвыборы воззваний колдуна (К6 П4, решение 8): заговор Мучительного взрыва / Таинственного
 # копья / Отталкивающего взрыва, черта Уроков Первых, заговоры и ритуалы Книги теней. Хранятся в
 # feature_choices листа под своим ключом. Замена воззвания -- invocation_swap, выборы создания --
-# invocation_create.
+# invocation_create. Здесь же -- замена Магического открытия барда (К9.8): тот же поздний шаг меню.
+from ai_dm.rules import discoveries
 from ai_dm.rules import invocation_swap as swap
 from ai_dm.rules.invocation_create import PATRON, tome_candidates
 from ai_dm.rules.picks import damage_cantrips
@@ -27,10 +28,10 @@ SUB_TITLES = {
     "tome_rituals": "ритуал Книги теней",
 }
 DROP, NEW, KEEP = swap.DROP, swap.NEW, swap.KEEP
-TITLES = {**SUB_TITLES, **swap.TITLES}
+TITLES = {**SUB_TITLES, **swap.TITLES, **discoveries.TITLES}
 # ключи, которые меню копит списком (несколько выборов подряд)
 MULTI_KEYS = tuple(SUB_PICKS)
-ALL_KEYS = (*SUB_PICKS, DROP, NEW)
+ALL_KEYS = (*SUB_PICKS, DROP, NEW, *discoveries.KEYS)
 __all__ = ["PATRON", "tome_candidates"]
 
 
@@ -89,10 +90,15 @@ def sub_next(hero, registry, choices) -> str | None:
 
 def next_key(hero, registry, choices) -> str | None:
     # подвыборы новых воззваний, затем необязательная замена (в самом конце меню)
-    return sub_next(hero, registry, choices) or swap.swap_next(hero, registry, choices)
+    return (
+        sub_next(hero, registry, choices) or swap.swap_next(hero, registry, choices)
+        or discoveries.swap_next(hero, registry, choices)
+    )
 
 
 def options(hero, registry, key, choices) -> list[str]:
+    if key in discoveries.KEYS:
+        return discoveries.options(hero, registry, key, choices)
     if key in (DROP, NEW):
         return swap.options(hero, registry, key, choices)
     picked = choices.feature_choices.get(key, [])
@@ -104,7 +110,7 @@ def missing(hero, registry, choices) -> list[str]:
         f"не выбрано: {SUB_TITLES[key]}" for key, count in sub_due(hero, registry, choices)
         if len(choices.feature_choices.get(key, [])) < count
     ]
-    return result + swap.missing(choices)
+    return result + swap.missing(choices) + discoveries.missing(choices)
 
 
 def sub_bad(hero, registry, key, chosen, due) -> bool:
@@ -120,12 +126,14 @@ def errors(hero, registry, choices) -> list[tuple[str, str]]:
         if choices.feature_choices.get(key)
         and sub_bad(hero, registry, key, choices.feature_choices[key], due)
     ]
-    return result + swap.errors(hero, registry, choices)
+    result += swap.errors(hero, registry, choices)
+    return result + discoveries.errors(hero, registry, choices)
 
 
 def apply(hero, choices) -> None:
     # после apply_list_picks: замена воззвания, затем подвыборы -- в лист
     swap.apply(hero, choices, SUB_PICKS)
+    discoveries.apply(hero, choices)
     sheet = hero.sheet
     for key in SUB_PICKS:
         picks = choices.feature_choices.get(key)

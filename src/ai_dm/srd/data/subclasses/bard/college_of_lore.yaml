@@ -9,3 +9,5 @@ features:
   feature: bonus_proficiencies
 - level: 3
   feature: cutting_words
+- level: 6
+  feature: magical_discoveries

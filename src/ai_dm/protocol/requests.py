@@ -188,6 +188,9 @@ class SavingThrow(SavingThrowBase):
     position: Literal["controlled", "risky", "desperate"] = Field(
         "controlled", description=POSITION_DESCRIPTION
     )
+    against: Literal["none", "charmed", "frightened"] = Field(
+        "none", description="Провал очарует или испугает."
+    )
 
 
 class StartCombat(Request):
