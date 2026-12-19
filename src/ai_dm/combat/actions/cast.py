@@ -46,6 +46,7 @@ from ai_dm.combat.area import affected_zones
 from ai_dm.combat.zones import cover_dc_bonus, distance, range_band_ft
 from ai_dm.core.dice import parse_dice
 from ai_dm.core.events import DomainEvent
+from ai_dm.rules import intervention
 from ai_dm.rules.death_saves import is_dying
 from ai_dm.rules.derived import (
     always_prepared,
@@ -57,6 +58,7 @@ from ai_dm.rules.healing import heal
 from ai_dm.rules.slots import spend_slot
 from ai_dm.rules.spellcasting import (
     MaxRng,
+    blessed_healer,
     effect_of,
     has_effect,
     modifier_params,
@@ -556,6 +558,10 @@ def cast_heal(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
             p.status = "active"
         engine.log(f"{engine.name(ref)} лечит {engine.name(one_ref)} на {healed}: "
                    f"{engine.hp_text(one_ref)}")
+    others = any(one_ref != ref for one_ref in target_ref.split(","))
+    line = blessed_healer(hero, engine.registry, spell, circle, others)
+    if line is not None:
+        engine.log(line)
     return []
 
 
@@ -637,7 +643,11 @@ def perform(engine, ref, option) -> list[DomainEvent]:
         engine.part(ref).turn.action = False
     free = spell.level > 0 and option.params.get("free", False)
     circle = option.params["circle"]
-    if free:
+    if option.params.get("divine"):
+        # Божественное вмешательство (К9.9): без ячейки, раз до длинного отдыха
+        intervention.spend(hero)
+        engine.log(f"{engine.name(ref)}: Божественное вмешательство")
+    elif free:
         # бесплатное использование тратится первым, ячейка остаётся; без пула -- сколько угодно
         pool_id = free_cast_pool(hero, engine.registry, spell.id)
         if pool_id is not None:

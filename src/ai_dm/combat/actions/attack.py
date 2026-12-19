@@ -700,7 +700,7 @@ def attack(
 ) -> list[DomainEvent]:
     # локальный импорт: paladin и retaliate импортируют этот модуль
     from ai_dm.combat import retaliate
-    from ai_dm.combat.actions import pact_gifts, paladin, paladin_channel, warlock
+    from ai_dm.combat.actions import blessed, pact_gifts, paladin, paladin_channel, warlock
 
     paladin_channel.sacred_info(engine, ref, info)
     base_adv = base_advantage(engine, ref, target_ref, info)
@@ -788,6 +788,7 @@ def attack(
             events += barbarian.retaliate(engine, ref, target_ref)
         paladin.open_window(engine, ref, target_ref, info, crit)
         events += pact_gifts.lifedrinker(engine, ref, target_ref, info, crit)
+        events += blessed.divine_strike(engine, ref, target_ref, info, crit)
         warlock.open_window(engine, ref, target_ref, info, crit)
         return events
     graze, graze_events = mastery.on_miss(engine, ref, target_ref, info)

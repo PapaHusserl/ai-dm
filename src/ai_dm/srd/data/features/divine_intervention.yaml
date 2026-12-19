@@ -1,0 +1,14 @@
+id: divine_intervention
+name: Божественное вмешательство
+description: Действием Магия вы выбираете любое заклинание жреца 5 круга или ниже, которое тратит действие, и
+  сотворяете его без ячейки и материальных компонентов. Снова — после продолжительного отдыха.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: divine_intervention
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all
+activation: action

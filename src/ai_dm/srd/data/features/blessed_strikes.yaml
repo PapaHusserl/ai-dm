@@ -1,0 +1,8 @@
+id: blessed_strikes
+name: Благословенные удары
+description: На 7 уровне вы выбираете одно — Божественный удар или Мощное заклинательство.
+source: srd-5.2
+license: CC-BY-4.0
+options:
+- divine_strike
+- potent_spellcasting

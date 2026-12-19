@@ -13,6 +13,8 @@ features:
   feature: preserve_life
 - level: 5
   feature: life_domain_spells_5
+- level: 6
+  feature: blessed_healer
 - level: 7
   feature: life_domain_spells_7
 - level: 9

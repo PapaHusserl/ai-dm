@@ -68,8 +68,12 @@ features:
   feature: ability_score_improvement
 - level: 5
   feature: sear_undead
+- level: 7
+  feature: blessed_strikes
 - level: 8
   feature: ability_score_improvement
+- level: 10
+  feature: divine_intervention
 - level: 12
   feature: ability_score_improvement
 - level: 16

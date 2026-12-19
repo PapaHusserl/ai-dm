@@ -15,6 +15,7 @@ from ai_dm.rules.derived import (
     prepared_limit,
     spellcasting_ability,
 )
+from ai_dm.rules.healing import heal
 from ai_dm.rules.names import ABILITY_SHORT
 from ai_dm.rules.roll_pipeline import RollRequest, roll
 from ai_dm.rules.slots import has_slot, spend_slot
@@ -341,6 +342,21 @@ def roll_heal(spell, hero, registry, rng, circle=None) -> tuple[int, str]:
         total += disciple
         text += f" + {disciple} Ученик жизни"
     return total, f"{text} = {total}"
+
+
+def blessed_healer(hero, registry, spell, circle, others) -> str | None:
+    # Благословенный целитель (Жизнь 6, К9.9): лечение заклинанием 1+ круга кого-то, кроме
+    # себя (others), -- жрец сам восстанавливает 2 + круг ячейки; строка лога или None
+    if spell.level < 1 or not others or hero.status == "dead":
+        return None
+    if "blessed_healer" not in hero_feature_ids(hero, registry):
+        return None
+    amount = heal(hero, 2 + (circle or spell.level))
+    creature = hero.creature
+    return (
+        f"  {hero.name}: Благословенный целитель +{amount} HP "
+        f"({creature.hp_current}/{creature.hp_max})"
+    )
 
 
 def drop_concentration(hero, world) -> None:

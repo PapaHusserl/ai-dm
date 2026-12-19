@@ -28,6 +28,7 @@ from ai_dm.protocol.hints import allowed, hero_reachable, item_ids
 from ai_dm.rules import (
     arcane_recovery,
     custom_items,
+    intervention,
     loot,
     money,
     reprisal,
@@ -69,6 +70,7 @@ from ai_dm.rules.progression import feature_swap_problem, swap_feature_choice
 from ai_dm.rules.slots import slot_pool
 from ai_dm.rules.spellcasting import (
     add_spell_duration,
+    blessed_healer,
     cast_problem,
     effect_of,
     expire_concentration,
@@ -653,6 +655,8 @@ def cast_spell(ctx, request):
     problem = cast_problem(
         hero, spell, request.circle, request.free, ctx.registry, default_cast_check_registry(),
         ritual=request.ritual,
+    ) if not request.divine_intervention else intervention.problem(
+        hero, spell, request.circle, ctx.registry
     )
     if problem is not None:
         return Invalid(code=problem[0], message=problem[1])
@@ -695,9 +699,13 @@ def cast_spell(ctx, request):
     if request.ritual:
         world.clock.advance(RITUAL_SECONDS)
     now_s = world.clock.now_s
-    if not request.ritual:
+    if request.divine_intervention:
+        intervention.spend(hero)
+    elif not request.ritual:
         spend_cast(hero, ctx.registry, spell, request.free, request.circle)
-    if request.ritual:
+    if request.divine_intervention:
+        head = f"{hero.name}: Божественное вмешательство — {spell.name} ({spell.level} круг)"
+    elif request.ritual:
         head = f"{hero.name} читает {spell.name} (ритуал, 10 минут, ячейка не тратится)"
     elif spell.level == 0:
         head = f"{hero.name} читает {spell.name} (заговор)"
@@ -735,6 +743,9 @@ def cast_spell(ctx, request):
         result["healed"] = healed
         result["target"] = who.name
         result["hp"] = creature.hp_current
+        line = blessed_healer(hero, ctx.registry, spell, request.circle, who is not hero)
+        if line is not None:
+            log.append(line)
     elif kind == "mark":
         effect = effect_of(spell, "extra_damage")
         start_concentration(hero, world, spell, request.circle, now_s)

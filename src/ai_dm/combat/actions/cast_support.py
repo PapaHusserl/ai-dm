@@ -137,11 +137,12 @@ def hit_damage(engine, pair, spell, damage, crit):
     # урон атаки заклинанием; pair = (заклинатель, цель); damage = (кости, тип урона, половина:
     # Мощный заговор при промахе)
     # локальный импорт: warlock -> cast_effects -> этот модуль
-    from ai_dm.combat.actions import warlock
+    from ai_dm.combat.actions import blessed, warlock
 
     ref, target_ref = pair
     dice, bonus = split_dice(damage[0])
     parts = [(spell.name, bonus)] + warlock.cantrip_bonus(engine, ref, spell)
+    parts += blessed.potent_bonus(engine, ref, spell)
     bonus = sum(value for _, value in parts)
     rolled = roll_damage(
         engine, ref, dice, bonus, crit, label=f"Урон ({spell.name})",

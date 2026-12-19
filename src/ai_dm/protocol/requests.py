@@ -450,6 +450,10 @@ class CastSpell(Request):
     variant: str = Field(
         "", description="Выбор у заклинания с вариантами (тип урона, характеристика); иначе пусто."
     )
+    divine_intervention: bool = Field(
+        False,
+        description="true: Божественное вмешательство (жрец 10), без ячейки.",
+    )
     NEUTRAL: ClassVar[dict] = {"target": "", "variant": ""}
 
 

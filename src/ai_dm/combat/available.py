@@ -45,6 +45,7 @@ from ai_dm.combat.actions.attack import (
 from ai_dm.combat.stealth import HIDE_DC, can_hide
 from ai_dm.combat.zone_effects import barred, silenced
 from ai_dm.content.models.common import SKILLS
+from ai_dm.rules import intervention
 from ai_dm.rules.death_saves import is_dying
 from ai_dm.rules.derived import clock_text, free_cast_pool
 from ai_dm.rules.hidden import trap_condition
@@ -215,6 +216,38 @@ def cast_options(engine, ref) -> list[ActionOption]:
         if cost is not None:
             entries = spell_entries(engine, ref, spell, "bonus" if cost == "quick" else cost)
             result += metamagic.mark(entries, "quickened", cost == "quick")
+    return result + intervention_options(engine, ref)
+
+
+# Божественное вмешательство (К9.9): подменю из подготовленных жреца 1–5 круга, своим кругом
+INTERVENTION = "divine_intervention"
+
+
+def intervention_options(engine, ref) -> list[ActionOption]:
+    hero = engine.heroes[ref]
+    if not engine.part(ref).turn.action or not intervention.has(hero, engine.registry):
+        return []
+    if not intervention.left(hero):
+        return []
+    result = []
+    for spell_id in intervention.prepared(hero, engine.registry):
+        spell = engine.registry.get("spell", spell_id)
+        if not intervention.fits(spell):
+            continue
+        hits = cast.spell_kind(spell) in cast.HOSTILE_KINDS
+        for target in cast.cast_targets(engine, ref, spell, spell.level):
+            if hits and lying(engine, target):
+                continue
+            entries = circle_options(
+                engine, spell, (spell.level, target), ([spell.level], None), "action"
+            )
+            result += [
+                o.model_copy(update={
+                    "id": INTERVENTION + o.id.removeprefix("cast"), "kind": INTERVENTION,
+                    "params": {**o.params, "divine": True},
+                })
+                for o in entries
+            ]
     return result
 
 

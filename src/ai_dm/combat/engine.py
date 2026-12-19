@@ -90,6 +90,7 @@ PERFORM = {
     "attack": attack.perform,
     "multiattack": multiattack.perform,
     "cast": cast.perform,
+    "divine_intervention": cast.perform,
     "compel": control.perform_compel,
     "order": orders.perform_order,
     "kinesis": telekinesis.perform_kinesis,

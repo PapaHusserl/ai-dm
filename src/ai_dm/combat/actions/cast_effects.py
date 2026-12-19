@@ -1,5 +1,5 @@
 from ai_dm.combat import aura, downed, falling
-from ai_dm.combat.actions import cast_lasting, metamagic, move
+from ai_dm.combat.actions import blessed, cast_lasting, metamagic, move
 from ai_dm.combat.actions.attack import arrow_conditions, attack_event, roll_damage, split_dice
 from ai_dm.combat.actions.cast_conditions import condition_names, impose_effects
 from ai_dm.combat.actions.cast_support import (
@@ -36,9 +36,10 @@ def cast_save(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     save = effect_of(spell, "save_effect")
     effect = effect_of(spell, "damage")
     dice, bonus = split_dice(scaled_dice(spell, hero, effect, circle))
+    parts = [(spell.name, bonus)] + blessed.potent_bonus(engine, ref, spell)
     rolled = roll_damage(
-        engine, ref, dice, bonus, False, label=f"Урон ({spell.name})",
-        parts=[(spell.name, bonus)], damage_type=effect.damage_type,
+        engine, ref, dice, sum(v for _, v in parts), False, label=f"Урон ({spell.name})",
+        parts=parts, damage_type=effect.damage_type,
         empowered=metamagic.active(engine, ref) == "empowered_spell",
     )
     if save.repeat:
