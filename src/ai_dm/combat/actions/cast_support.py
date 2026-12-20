@@ -8,7 +8,7 @@ from ai_dm.combat.actions.attack import (
     split_dice,
 )
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules import evasion
+from ai_dm.rules import elemental_affinity, evasion
 from ai_dm.rules.creatures import end_concentration
 from ai_dm.rules.derived import (
     hero_feature_ids,
@@ -98,6 +98,13 @@ def condition_expiry(engine, ref, spell) -> Expiry:
     return Expiry(kind="rounds", value=spell.duration_s // engine.cfg.time.round_s)
 
 
+def affinity_parts(engine, ref, damage_type) -> list[tuple[str, int]]:
+    # Родство со стихией (К9.11): + мод. Хар к броску урона заклинания выбранного типа
+    if not engine.is_hero(ref):
+        return []
+    return elemental_affinity.bonus(engine.heroes[ref], engine.registry, damage_type)
+
+
 def is_potent(engine, hero, spell) -> bool:
     # Мощный заговор Воплотителя: половина урона заговора при успешном спасброске или промахе
     return spell.level == 0 and "potent_cantrip" in hero_feature_ids(hero, engine.registry)
@@ -122,7 +129,7 @@ def roll_spell_attack(engine, ref, spell, target_ref):
         spell.name, spell_attack_parts(hero, engine.registry, spell.id), base_note=base_note,
         ability=spellcasting_ability(hero, engine.registry, spell.id),
     )
-    if result.outcome == "miss" and metamagic.active(engine, ref) == "seeking_spell":
+    if result.outcome == "miss" and metamagic.uses(engine, ref, "seeking_spell"):
         # Ищущее заклинание: промах -- бросок атаки заново, берётся новый
         engine.log("  Ищущее заклинание: бросок заново")
         result = roll_attack(
@@ -142,12 +149,12 @@ def hit_damage(engine, pair, spell, damage, crit):
     ref, target_ref = pair
     dice, bonus = split_dice(damage[0])
     parts = [(spell.name, bonus)] + warlock.cantrip_bonus(engine, ref, spell)
-    parts += blessed.potent_bonus(engine, ref, spell)
+    parts += blessed.potent_bonus(engine, ref, spell) + affinity_parts(engine, ref, damage[1])
     bonus = sum(value for _, value in parts)
     rolled = roll_damage(
         engine, ref, dice, bonus, crit, label=f"Урон ({spell.name})",
         parts=parts, damage_type=damage[1],
-        empowered=metamagic.active(engine, ref) == "empowered_spell",
+        empowered=metamagic.uses(engine, ref, "empowered_spell"),
     )
     total = rolled.total
     if damage[2]:

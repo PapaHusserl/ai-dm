@@ -4,6 +4,7 @@ from ai_dm.combat.actions.attack import arrow_conditions, attack_event, roll_dam
 from ai_dm.combat.actions.cast_conditions import condition_names, impose_effects
 from ai_dm.combat.actions.cast_support import (
     TARGETABLE,
+    affinity_parts,
     damage_on_save,
     hit_damage,
     hold_concentration,
@@ -37,10 +38,11 @@ def cast_save(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     effect = effect_of(spell, "damage")
     dice, bonus = split_dice(scaled_dice(spell, hero, effect, circle))
     parts = [(spell.name, bonus)] + blessed.potent_bonus(engine, ref, spell)
+    parts += affinity_parts(engine, ref, effect.damage_type)
     rolled = roll_damage(
         engine, ref, dice, sum(v for _, v in parts), False, label=f"Урон ({spell.name})",
         parts=parts, damage_type=effect.damage_type,
-        empowered=metamagic.active(engine, ref) == "empowered_spell",
+        empowered=metamagic.uses(engine, ref, "empowered_spell"),
     )
     if save.repeat:
         # Смертельный ужас: штрафы и повтор с уроном на время концентрации

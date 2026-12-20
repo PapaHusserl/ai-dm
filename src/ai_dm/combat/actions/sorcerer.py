@@ -9,6 +9,9 @@ INNATE = "innate_sorcery"
 POINTS = "sorcery_points"
 # Врождённое чародейство -- 1 минута
 INNATE_ROUNDS = 10
+# Воплощённое чародейство (К9.11): Врождённое при пустом пуле -- за 2 очка
+INCARNATE = "sorcery_incarnate"
+INCARNATE_COST = 2
 # круги ячеек, которые создаёт Источник магии
 CREATED_CIRCLES = (1, 2, 3, 4, 5)
 
@@ -29,11 +32,30 @@ def can_innate(engine, ref) -> bool:
     return found is not None and found.current > 0
 
 
+def can_incarnate(engine, ref) -> bool:
+    # Воплощённое чародейство (7): пул Врождённого пуст -- включить за 2 очка чародейства
+    if not rogue.has(engine, ref, INCARNATE) or innate_active(engine.creature(ref)):
+        return False
+    found = engine.creature(ref).resources.get(INNATE)
+    if found is None or found.current > 0:
+        return False
+    return points(engine, ref) >= INCARNATE_COST
+
+
+def incarnate_on(engine, ref) -> bool:
+    # Воплощённое чародейство под активным Врождённым: две Метамагии на заклинание
+    return rogue.has(engine, ref, INCARNATE) and innate_active(engine.creature(ref))
+
+
 def innate(engine, ref, option) -> list[DomainEvent]:
     # бонусным действием на минуту: Сл заклинаний +1, атаки заклинаниями с преимуществом
     creature = engine.creature(ref)
     engine.part(ref).turn.bonus = False
-    creature.resources[INNATE].current -= 1
+    if option.params.get("paid"):
+        creature.resources[POINTS].current -= INCARNATE_COST
+        engine.log(f"{engine.name(ref)}: Воплощённое чародейство (−{INCARNATE_COST} очк.)")
+    else:
+        creature.resources[INNATE].current -= 1
     creature.active_effects.append(
         ActiveEffect(
             id=INNATE, source=ref, kind="flag",
@@ -91,4 +113,4 @@ def after_combat(engine) -> None:
     # Врождённое чародейство и метамагия хода не переживают бой
     for hero in engine.heroes.values():
         effects = hero.creature.active_effects
-        effects[:] = [e for e in effects if e.id not in (INNATE, "metamagic")]
+        effects[:] = [e for e in effects if e.id not in (INNATE, "metamagic", "metamagic_second")]

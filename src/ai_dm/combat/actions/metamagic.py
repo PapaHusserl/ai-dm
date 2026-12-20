@@ -1,4 +1,4 @@
-from ai_dm.combat.actions import rogue
+from ai_dm.combat.actions import rogue, sorcerer
 from ai_dm.core.events import DomainEvent
 from ai_dm.rules.derived import ability_mod, table_value
 from ai_dm.rules.spellcasting import has_effect, spell_kind
@@ -7,8 +7,10 @@ from ai_dm.state.creature import ActiveEffect, Expiry
 # Метамагия (К5 Ч5, решение 3): пункт меню на ход -- выбор варианта для следующего заклинания;
 # очки тратятся при сотворении подходящего заклинания (неподходящее вариант не тратит).
 # Флаг хода id FLAG: params option (вариант), variant (тип урона Преобразованного), applied --
-# вариант применяется к сотворяемому сейчас заклинанию.
+# вариант применяется к сотворяемому сейчас заклинанию. Воплощённое чародейство (К9.11, решение 27):
+# под Врождённым чародейством -- второй вариант на то же заклинание, флаг SECOND.
 FLAG = "metamagic"
+SECOND = "metamagic_second"
 POINTS = "sorcery_points"
 # Преобразованное заклинание: типы урона на выбор
 TRANSMUTE = ("acid", "cold", "fire", "lightning", "poison", "thunder")
@@ -28,33 +30,45 @@ def cost(engine, option_id) -> int:
     return table_value(engine.registry, "metamagic_cost", option_id)
 
 
+def flags(engine, ref) -> list:
+    # флаги вариантов хода: первый, затем второй (Воплощённое чародейство)
+    effects = engine.creature(ref).active_effects
+    return [e for one in (FLAG, SECOND) for e in effects if e.id == one]
+
+
 def flag(engine, ref):
-    found = [e for e in engine.creature(ref).active_effects if e.id == FLAG]
+    found = flags(engine, ref)
     return found[0] if found else None
 
 
-def pending(engine, ref) -> str | None:
-    found = flag(engine, ref)
-    return None if found is None else found.params["option"]
+def chosen(engine, ref, option_id) -> bool:
+    # вариант выбран на ход (первым или вторым)
+    return any(e.params["option"] == option_id for e in flags(engine, ref))
 
 
-def active(engine, ref) -> str | None:
-    # вариант, применяемый к заклинанию, которое творится прямо сейчас
-    found = flag(engine, ref) if engine.is_hero(ref) else None
-    if found is None or not found.params.get("applied"):
-        return None
-    return found.params["option"]
+def uses(engine, ref, option_id) -> bool:
+    # вариант применяется к сотворяемому сейчас заклинанию (первым или вторым); у монстров
+    # флагов Метамагии нет
+    return any(
+        e.params["option"] == option_id and e.params.get("applied") for e in flags(engine, ref)
+    )
+
+
+def second_open(engine, ref) -> bool:
+    # второй вариант: Воплощённое чародейство под Врождённым, первый выбран, второго нет
+    return sorcerer.incarnate_on(engine, ref) and [e.id for e in flags(engine, ref)] == [FLAG]
 
 
 def choices(engine, ref) -> list[tuple[str, str | None]]:
-    # (вариант, тип урона) на выбор: известные, хватает очков, флага на ход ещё нет
-    if flag(engine, ref) is not None:
+    # (вариант, тип урона) на выбор: известные, хватает очков, флага на ход ещё нет; второй --
+    # без первого и по оставшимся очкам
+    if flags(engine, ref) and not second_open(engine, ref):
         return []
-    left = engine.creature(ref).resources.get(POINTS)
+    budget = points_left(engine, ref)
     turn = engine.part(ref).turn
     result = []
     for option_id in known(engine, ref):
-        if left is None or cost(engine, option_id) > left.current:
+        if cost(engine, option_id) > budget or chosen(engine, ref, option_id):
             continue
         if option_id == "quickened_spell" and (not turn.bonus or cast_leveled(engine, ref)):
             continue
@@ -65,14 +79,27 @@ def choices(engine, ref) -> list[tuple[str, str | None]]:
     return result
 
 
+def points_left(engine, ref) -> int:
+    # очки на ещё один вариант: пул минус цена уже выбранных; пула нет -- -1
+    found = engine.creature(ref).resources.get(POINTS)
+    if found is None:
+        return -1
+    return found.current - sum(cost(engine, e.params["option"]) for e in flags(engine, ref))
+
+
+# флаг и метка лога: первый вариант, второй (Воплощённое чародейство)
+CHOSEN = {False: (FLAG, ""), True: (SECOND, " (вторая)")}
+
+
 def choose(engine, ref, option) -> list[DomainEvent]:
     # выбор варианта на ход (бесплатно); очки -- при сотворении
     params = {"option": option.params["option"]}
     if option.params.get("variant"):
         params["variant"] = option.params["variant"]
-    rogue.turn_flag(engine, ref, FLAG, params)
+    flag_id, word = CHOSEN[bool(option.params.get("second"))]
+    rogue.turn_flag(engine, ref, flag_id, params)
     name = engine.registry.get("feature", params["option"]).name
-    engine.log(f"{engine.name(ref)}: Метамагия — {name}")
+    engine.log(f"{engine.name(ref)}: Метамагия{word} — {name}")
     return []
 
 
@@ -105,10 +132,14 @@ def twinned_fits(spell) -> bool:
 
 
 def shape(engine, ref, spell):
-    # заклинание с учётом выбранного варианта: дальность, срок, тип урона
-    found = flag(engine, ref) if engine.is_hero(ref) else None
-    if found is None or not fits(engine, ref, spell, found.params["option"]):
-        return spell
+    # заклинание с учётом выбранных вариантов: дальность, срок, тип урона
+    for found in flags(engine, ref):
+        if fits(engine, ref, spell, found.params["option"]):
+            spell = shape_one(spell, found)
+    return spell
+
+
+def shape_one(spell, found):
     option_id = found.params["option"]
     if option_id == "distant_spell":
         far = TOUCH_FAR_FT if spell.range_ft is None else spell.range_ft * 2
@@ -126,7 +157,7 @@ def shape(engine, ref, spell):
 
 
 def quick(engine, ref, spell) -> bool:
-    return pending(engine, ref) == "quickened_spell" and fits(engine, ref, spell, "quickened_spell")
+    return chosen(engine, ref, "quickened_spell") and fits(engine, ref, spell, "quickened_spell")
 
 
 def mark(entries, key, value) -> list:
@@ -138,18 +169,23 @@ def mark(entries, key, value) -> list:
 
 def twin_circle(engine, ref, spell, circle) -> int:
     # Сдвоенное: заклинание действует как на круг выше (ещё одна цель)
-    if pending(engine, ref) == "twinned_spell" and twinned_fits(spell):
+    if chosen(engine, ref, "twinned_spell") and twinned_fits(spell):
         return circle + 1
     return circle
 
 
 def begin(engine, ref, spell, target) -> None:
-    # сотворение: подходящий вариант применяется, очки тратятся
-    found = flag(engine, ref)
+    # сотворение: подходящие варианты применяются, очки тратятся
     if spell.level > 0:
         rogue.turn_flag(engine, ref, "cast_leveled")
-    if found is None or not fits(engine, ref, spell, found.params["option"]):
-        return
+    for found in flags(engine, ref):
+        if fits(engine, ref, spell, found.params["option"]):
+            apply(engine, ref, (spell, target), found)
+
+
+def apply(engine, ref, cast, found) -> None:
+    # cast = (заклинание, цель)
+    spell, target = cast
     option_id = found.params["option"]
     engine.creature(ref).resources[POINTS].current -= cost(engine, option_id)
     found.params["applied"] = True
@@ -169,10 +205,11 @@ def begin(engine, ref, spell, target) -> None:
 
 
 def finish(engine, ref) -> None:
-    # после сотворения применённый вариант снимается
-    found = flag(engine, ref)
-    if found is not None and found.params.get("applied"):
-        engine.creature(ref).active_effects.remove(found)
+    # после сотворения применённые варианты снимаются
+    effects = engine.creature(ref).active_effects
+    for found in flags(engine, ref):
+        if found.params.get("applied"):
+            effects.remove(found)
 
 
 def heighten(engine, ref, target) -> None:
@@ -197,7 +234,7 @@ def heighten(engine, ref, target) -> None:
 
 def spared(engine, ref, covered_refs) -> list[str]:
     # Осторожное: союзники в области (до модификатора Харизмы, минимум 1) не задеты
-    if active(engine, ref) != "careful_spell":
+    if not uses(engine, ref, "careful_spell"):
         return []
     side = engine.part(ref).side
     limit = max(1, ability_mod(engine.heroes[ref], "cha"))
@@ -205,4 +242,4 @@ def spared(engine, ref, covered_refs) -> list[str]:
 
 
 def subtle(engine, ref) -> bool:
-    return pending(engine, ref) == "subtle_spell"
+    return chosen(engine, ref, "subtle_spell")

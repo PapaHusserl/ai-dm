@@ -67,6 +67,8 @@ features:
   feature: ability_score_improvement
 - level: 5
   feature: sorcerous_restoration
+- level: 7
+  feature: sorcery_incarnate
 - level: 8
   feature: ability_score_improvement
 - level: 12

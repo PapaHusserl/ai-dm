@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 from ai_dm.core.dice import roll_damage_dice
-from ai_dm.rules import evasion
+from ai_dm.rules import elemental_affinity, evasion
 from ai_dm.rules.checks import saving_throw
 from ai_dm.rules.creatures import creature_of, end_concentration, live_effects
 from ai_dm.rules.inventory import find_item
@@ -69,6 +69,13 @@ def death_ward(creature, hp_before, now_s, notes, lost_rest) -> tuple[int, int]:
     return hp_lost, hp_lost
 
 
+def affinity_resist(target, registry, resistances, sources) -> None:
+    # Родство со стихией (К9.11): сопротивление выбранному типу, в бою и вне боя
+    for kind in elemental_affinity.resistances(target, registry):
+        resistances.append(kind)
+        sources.setdefault(kind, elemental_affinity.LABEL)
+
+
 def apply_damage(
     target, amount: int, damage_type: str, registry, *,
     resistances=(), vulnerabilities=(), immunities=(), now_s=None,
@@ -82,6 +89,7 @@ def apply_damage(
         if effect.type == "modifier" and effect.target == "damage" and effect.mode == "resistance":
             resistances.append(effect.damage_type)
             sources.setdefault(effect.damage_type, source_name(registry, "feature", trait_id))
+    affinity_resist(target, registry, resistances, sources)
     # сопротивления от эффектов (эликсир «Каменная Кожа»); now_s -- чтобы не считать истёкшие
     for effect in live_effects(creature_of(target), now_s):
         if effect.kind == "resist":

@@ -35,6 +35,13 @@ def bonus_options(engine, ref) -> list:
             option(id="innate_sorcery", kind="innate_sorcery", label="Врождённое чародейство",
                    cost="bonus")
         )
+    if sorcerer.can_incarnate(engine, ref):
+        # Воплощённое чародейство (К9.11): пул пуст -- за 2 очка (решение 27)
+        result.append(
+            option(id="innate_sorcery:paid", kind="innate_sorcery",
+                   label=f"Врождённое чародейство ({sorcerer.INCARNATE_COST} очка)",
+                   params={"paid": True}, cost="bonus")
+        )
     result += wild_shape_options(engine, ref)
     for circle in sorcerer.to_slot_circles(engine, ref):
         price = table_value(engine.registry, "sorcery_slots", circle)
@@ -132,19 +139,22 @@ def metamagic_options(engine, ref) -> list:
     if not (turn.action or turn.bonus):
         return []
     result = []
+    # второй вариант под Воплощённым чародейством (К9.11, решение 27)
+    second = metamagic.flag(engine, ref) is not None
+    head, key = ("Метамагия (вторая): ", ":second") if second else ("", "")
     for option_id, variant in metamagic.choices(engine, ref):
         name = engine.registry.get("feature", option_id).name
         price = metamagic.cost(engine, option_id)
-        params = {"option": option_id}
-        suffix = ""
+        params = {"option": option_id, "second": True} if second else {"option": option_id}
+        suffix = key
         if variant is not None:
             params["variant"] = variant
             name = f"{name} ({DAMAGE_WORDS[variant]})"
-            suffix = f":{variant}"
+            suffix += f":{variant}"
         result.append(
             option(
                 id=f"metamagic:{option_id}{suffix}", kind="metamagic",
-                label=f"{name} ({price} очк.)", params=params, cost="free",
+                label=f"{head}{name} ({price} очк.)", params=params, cost="free",
             )
         )
     return result

@@ -2678,3 +2678,11 @@ updated: 2026-12-18
 Выжившие на старых строках (docs/plan-k9.md, «Коммит» К9.8): `invocations.options` 20, `invocations.missing` 8,
 `invocations.errors` 10, 11, `progression.spell_errors` 101, 104, `checks.saving_throw` 9, 30, 32, 43, 47,
 `derived.granting_class` 1, 15, 23, 24. Разобрать при касании.
+
+## 443. Хвосты К9.11: старые выжившие мутанты
+status: idea
+priority: low
+updated: 2026-12-20
+
+Выжившие на старых строках (docs/plan-k9.md, «Коммит» К9.11): `caster_options.metamagic_options` 53,
+`cast_support.hit_damage` 46, 61, 62, 63, `cast_effects.cast_save` 57, 96, 99. Разобрать при касании.

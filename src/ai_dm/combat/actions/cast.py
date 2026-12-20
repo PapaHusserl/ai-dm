@@ -32,6 +32,7 @@ from ai_dm.combat.actions.attack import attack_event, reveal, roll_damage, split
 from ai_dm.combat.actions.cast_effects import push_zone
 from ai_dm.combat.actions.cast_support import (
     TARGETABLE,
+    affinity_parts,
     damage_on_save,
     fits_type,
     hit_damage,
@@ -499,10 +500,11 @@ def area_roll(engine, ref, spell, effect, circle) -> int:
     if step is None or parse_dice(step).sides == parse_dice(expr).sides:
         expr = scaled_dice(spell, hero, effect, circle)
     dice, bonus = split_dice(expr)
+    parts = [(spell.name, bonus)] + affinity_parts(engine, ref, effect.damage_type)
     return roll_damage(
-        engine, ref, dice, bonus, False, label=f"Урон ({spell.name})",
-        parts=[(spell.name, bonus)], damage_type=effect.damage_type,
-        empowered=metamagic.active(engine, ref) == "empowered_spell",
+        engine, ref, dice, sum(v for _, v in parts), False, label=f"Урон ({spell.name})",
+        parts=parts, damage_type=effect.damage_type,
+        empowered=metamagic.uses(engine, ref, "empowered_spell"),
     ).total
 
 
