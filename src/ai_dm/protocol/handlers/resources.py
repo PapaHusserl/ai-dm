@@ -31,6 +31,7 @@ from ai_dm.rules import (
     intervention,
     loot,
     money,
+    natural_recovery,
     reprisal,
     rests,
     time_ops,
@@ -652,12 +653,15 @@ def cast_spell(ctx, request):
             message=f"нет заклинания {request.spell_id!r}" + allowed(ctx.registry.ids("spell")),
         )
     spell = ctx.registry.get("spell", request.spell_id)
-    problem = cast_problem(
-        hero, spell, request.circle, request.free, ctx.registry, default_cast_check_registry(),
-        ritual=request.ritual,
-    ) if not request.divine_intervention else intervention.problem(
-        hero, spell, request.circle, ctx.registry
-    )
+    if request.divine_intervention:
+        problem = intervention.problem(hero, spell, request.circle, ctx.registry)
+    elif request.natural_recovery:
+        problem = natural_recovery.problem(hero, spell, request.circle, ctx.registry)
+    else:
+        problem = cast_problem(
+            hero, spell, request.circle, request.free, ctx.registry,
+            default_cast_check_registry(), ritual=request.ritual,
+        )
     if problem is not None:
         return Invalid(code=problem[0], message=problem[1])
     kind = spell_kind(spell)
@@ -701,10 +705,14 @@ def cast_spell(ctx, request):
     now_s = world.clock.now_s
     if request.divine_intervention:
         intervention.spend(hero)
+    elif request.natural_recovery:
+        natural_recovery.spend(hero)
     elif not request.ritual:
         spend_cast(hero, ctx.registry, spell, request.free, request.circle)
     if request.divine_intervention:
         head = f"{hero.name}: Божественное вмешательство — {spell.name} ({spell.level} круг)"
+    elif request.natural_recovery:
+        head = f"{hero.name}: Естественное восстановление — {spell.name} ({spell.level} круг)"
     elif request.ritual:
         head = f"{hero.name} читает {spell.name} (ритуал, 10 минут, ячейка не тратится)"
     elif spell.level == 0:
@@ -1263,6 +1271,7 @@ def rest_apply(ctx, request):
             if hero.creature.exhaustion < tired:
                 log.append(f"Неутомимость: истощение снижено до {hero.creature.exhaustion}")
             log += arcane_recovery.recover(hero, ctx.registry)
+            log += natural_recovery.recover(hero, ctx.registry)
         else:
             rests.long_rest(hero, ctx.registry, world.clock, ctx.cfg)
             world.flags.pop(f"{service_rules.LODGING_FLAG}:{hero.id}", None)

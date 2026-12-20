@@ -12,6 +12,12 @@ def recover(hero, registry) -> list[str]:
     if pool is None or pool.current <= 0:
         return []
     budget = (hero.sheet.class_level("wizard") + 1) // 2
+    return restore_slots(hero, pool, budget, "Магическое восстановление")
+
+
+def restore_slots(hero, pool, budget, label) -> list[str]:
+    # ячейки суммарным кругом до budget, не выше 5 круга, старший первым; пул -1 при возврате
+    # (общий код с Естественным восстановлением друида, К9.10)
     restored = []
     for circle in range(MAX_CIRCLE, 0, -1):
         slots = slot_pool(hero.creature.resources, circle)
@@ -28,4 +34,4 @@ def recover(hero, registry) -> list[str]:
     for circle in sorted(set(restored), reverse=True):
         count = restored.count(circle)
         words.append(f"ячейка {circle} круга" if count == 1 else f"ячейки {circle} круга ×{count}")
-    return ["Магическое восстановление: " + ", ".join(words)]
+    return [f"{label}: " + ", ".join(words)]

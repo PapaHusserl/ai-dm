@@ -15,6 +15,7 @@ from ai_dm.combat import (
 )
 from ai_dm.combat.actions import (
     barbarian,
+    blessed,
     breath,
     brutal,
     cast,
@@ -44,8 +45,8 @@ from ai_dm.combat.actions.attack import (
 )
 from ai_dm.combat.stealth import HIDE_DC, can_hide
 from ai_dm.combat.zone_effects import barred, silenced
-from ai_dm.content.models.common import SKILLS
-from ai_dm.rules import intervention
+from ai_dm.content.models.common import DAMAGE_TYPE_WORDS, SKILLS
+from ai_dm.rules import intervention, natural_recovery
 from ai_dm.rules.death_saves import is_dying
 from ai_dm.rules.derived import clock_text, free_cast_pool
 from ai_dm.rules.hidden import trap_condition
@@ -128,6 +129,7 @@ def attack_options(engine, ref) -> list[ActionOption]:
                     params=params,
                 )
             )
+            result += primal_options(engine, ref, info, params, result[-1])
             if info.kind == "melee" and engine.is_hero(ref):
                 params = {**params, "nonlethal": True}
                 result.append(
@@ -139,6 +141,20 @@ def attack_options(engine, ref) -> list[ActionOption]:
                     )
                 )
     return result + ammo_options(engine, ref)
+
+
+def primal_options(engine, ref, info, params, base) -> list[ActionOption]:
+    # Первобытный удар (К9.10, решение 26): пункт атаки на каждый тип урона
+    if not blessed.primal_ready(engine, ref, info):
+        return []
+    return [
+        ActionOption(
+            id=f"{base.id}:primal:{kind}", kind="attack",
+            label=f"{base.label} (Первобытный удар: {DAMAGE_TYPE_WORDS[kind]})",
+            params={**params, "primal": kind},
+        )
+        for kind in blessed.PRIMAL_TYPES
+    ]
 
 
 def special_ammo(engine, ref, weapon_id) -> list:
@@ -221,19 +237,32 @@ def cast_options(engine, ref) -> list[ActionOption]:
 
 # Божественное вмешательство (К9.9): подменю из подготовленных жреца 1–5 круга, своим кругом
 INTERVENTION = "divine_intervention"
+# Естественное восстановление (К9.10): подменю заклинаний местности, своим кругом, без ячейки
+NATURAL = "natural_recovery"
 
 
 def intervention_options(engine, ref) -> list[ActionOption]:
-    hero = engine.heroes[ref]
-    if not engine.part(ref).turn.action or not intervention.has(hero, engine.registry):
-        return []
-    if not intervention.left(hero):
+    hero, registry = engine.heroes[ref], engine.registry
+    if not engine.part(ref).turn.action:
         return []
     result = []
-    for spell_id in intervention.prepared(hero, engine.registry):
+    if intervention.has(hero, registry) and intervention.left(hero):
+        spells = [
+            s for s in intervention.prepared(hero, registry)
+            if intervention.fits(registry.get("spell", s))
+        ]
+        result += free_circle_options(engine, ref, spells, INTERVENTION, "divine")
+    if natural_recovery.has(hero, registry) and natural_recovery.left(hero):
+        spells = natural_recovery.offered(hero, registry)
+        result += free_circle_options(engine, ref, spells, NATURAL, "natural")
+    return result
+
+
+def free_circle_options(engine, ref, spells, kind, flag) -> list[ActionOption]:
+    # пункты каста без ячейки своим кругом: id kind:<spell>:<circle>:<target>, params[flag]
+    result = []
+    for spell_id in spells:
         spell = engine.registry.get("spell", spell_id)
-        if not intervention.fits(spell):
-            continue
         hits = cast.spell_kind(spell) in cast.HOSTILE_KINDS
         for target in cast.cast_targets(engine, ref, spell, spell.level):
             if hits and lying(engine, target):
@@ -243,8 +272,8 @@ def intervention_options(engine, ref) -> list[ActionOption]:
             )
             result += [
                 o.model_copy(update={
-                    "id": INTERVENTION + o.id.removeprefix("cast"), "kind": INTERVENTION,
-                    "params": {**o.params, "divine": True},
+                    "id": kind + o.id.removeprefix("cast"), "kind": kind,
+                    "params": {**o.params, flag: True},
                 })
                 for o in entries
             ]

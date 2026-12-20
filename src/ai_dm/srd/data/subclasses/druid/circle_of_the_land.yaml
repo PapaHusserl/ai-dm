@@ -9,3 +9,7 @@ features:
   feature: circle_of_the_land_spells
 - level: 3
   feature: lands_aid
+- level: 6
+  feature: natural_recovery
+- level: 10
+  feature: natures_ward

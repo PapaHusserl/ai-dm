@@ -454,6 +454,10 @@ class CastSpell(Request):
         False,
         description="true: Божественное вмешательство (жрец 10), без ячейки.",
     )
+    natural_recovery: bool = Field(
+        False,
+        description="true: Естественное восстановление (друид 6), без ячейки.",
+    )
     NEUTRAL: ClassVar[dict] = {"target": "", "variant": ""}
 
 

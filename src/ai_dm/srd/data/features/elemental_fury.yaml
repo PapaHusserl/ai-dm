@@ -1,0 +1,8 @@
+id: elemental_fury
+name: Ярость стихий
+description: На 7 уровне вы выбираете одно — Мощное заклинательство или Первобытный удар.
+source: srd-5.2
+license: CC-BY-4.0
+options:
+- potent_spellcasting
+- primal_strike

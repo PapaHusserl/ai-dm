@@ -46,7 +46,7 @@ from ai_dm.combat.area import affected_zones
 from ai_dm.combat.zones import cover_dc_bonus, distance, range_band_ft
 from ai_dm.core.dice import parse_dice
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules import intervention
+from ai_dm.rules import intervention, natural_recovery
 from ai_dm.rules.death_saves import is_dying
 from ai_dm.rules.derived import (
     always_prepared,
@@ -647,6 +647,10 @@ def perform(engine, ref, option) -> list[DomainEvent]:
         # Божественное вмешательство (К9.9): без ячейки, раз до длинного отдыха
         intervention.spend(hero)
         engine.log(f"{engine.name(ref)}: Божественное вмешательство")
+    elif option.params.get("natural"):
+        # Естественное восстановление (К9.10): заклинание местности без ячейки, раз до длинного
+        natural_recovery.spend(hero)
+        engine.log(f"{engine.name(ref)}: Естественное восстановление")
     elif free:
         # бесплатное использование тратится первым, ячейка остаётся; без пула -- сколько угодно
         pool_id = free_cast_pool(hero, engine.registry, spell.id)

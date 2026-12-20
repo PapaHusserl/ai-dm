@@ -62,7 +62,7 @@ from ai_dm.combat.monster_traits import PackTacticsSource
 from ai_dm.combat.setup import CombatSetupError, validate_start
 from ai_dm.combat.zones import CoverSource, ElevationSource
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules import divine, indomitable, paladin_aura
+from ai_dm.rules import divine, indomitable, natural_recovery, paladin_aura
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.cast_checks import default_cast_check_registry
 from ai_dm.rules.creatures import hp_label, live_effects, magic_blocked
@@ -91,6 +91,7 @@ PERFORM = {
     "multiattack": multiattack.perform,
     "cast": cast.perform,
     "divine_intervention": cast.perform,
+    "natural_recovery": cast.perform,
     "compel": control.perform_compel,
     "order": orders.perform_order,
     "kinesis": telekinesis.perform_kinesis,
@@ -555,6 +556,9 @@ class CombatEngine:
         lists["immunities"] = lists["immunities"] + zone_effects.extra_immunities(self, ref)
         lists["resistances"] = lists["resistances"] + barbarian.resistances(self, ref)
         lists["resistances"] = lists["resistances"] + life_aura.resistances(self, ref)
+        if self.is_hero(ref):
+            ward = natural_recovery.ward_resistances(self.heroes[ref], self.registry)
+            lists["resistances"] = lists["resistances"] + ward
         # сфера и стена (К9.6а): урон не проходит
         if barriers.shielded(self, ref):
             lists["immunities"] = lists["immunities"] + [damage_type]
@@ -585,6 +589,9 @@ class CombatEngine:
             (lambda: self.monster_of(ref)
              and condition.id in self.monster(ref).condition_immunities,
              "иммунитет к состоянию "),
+            (lambda: self.is_hero(ref)
+             and natural_recovery.ward_blocks(self.heroes[ref], self.registry, condition.id),
+             "Защита природы — не "),
             (lambda: condition.id in barbarian.MINDLESS and barbarian.mindless(self, ref),
              "Безумная ярость — не "),
             (lambda: condition.id in paladin_aura.combat_warded(self, ref),

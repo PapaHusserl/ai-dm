@@ -435,6 +435,16 @@ def test_divine_strike_crit_does_not_let_undead_fortitude_save(registry, cfg, mo
     assert hp(engine, "zombie_1") == 0
 
 
+def test_divine_strike_does_not_hit_a_target_that_is_not_standing(registry, cfg):
+    from ai_dm.combat.actions import blessed
+
+    rng = ScriptedRng()
+    engine, info = strike_engine(registry, cfg, rng)
+    engine.part("goblin_warrior_1").status = "down"
+    assert blessed.divine_strike(engine, "cler", "goblin_warrior_1", info, False) == []
+    assert "d8" not in rng.calls
+
+
 def test_strike_type_is_radiant_against_a_hero(registry, cfg):
     from ai_dm.combat.actions import blessed
 

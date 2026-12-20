@@ -80,6 +80,8 @@ class AttackInfo:
         self.grip = grip
         # доп. урон этой атаки от заклинания (Верный удар): [(название, эффект extra_damage)]
         self.extra = []
+        # только у героя: тип урона Первобытного удара, выбранный в пункте атаки (К9.10)
+        self.primal = None
         # только у героя: атака Силой (ярость, Безрассудная атака, Неистовство)
         self.strength = False
         # только у героя: характеристика, выбранная Боевыми искусствами монаха (str | dex)
@@ -789,6 +791,7 @@ def attack(
         paladin.open_window(engine, ref, target_ref, info, crit)
         events += pact_gifts.lifedrinker(engine, ref, target_ref, info, crit)
         events += blessed.divine_strike(engine, ref, target_ref, info, crit)
+        events += blessed.primal_strike(engine, ref, target_ref, info, crit)
         warlock.open_window(engine, ref, target_ref, info, crit)
         return events
     graze, graze_events = mastery.on_miss(engine, ref, target_ref, info)
@@ -831,6 +834,7 @@ def perform(engine, ref, option) -> list[DomainEvent]:
     if holds_other and info.weapon_id is not None:
         # достать оружие -- часть действия Атака
         equip(engine.heroes[ref], info.weapon_id, engine.registry)
+    info.primal = option.params.get("primal")
     events = attack(
         engine, ref, option.params["target"], info, option.params["nonlethal"],
         ammo=option.params.get("ammo"),

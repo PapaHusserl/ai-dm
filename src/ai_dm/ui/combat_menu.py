@@ -27,11 +27,14 @@ WILD_SHAPE_LABEL = "Дикий облик ▸"
 WILD_SHAPE_GROUP = "wild_shape"
 INTERVENTION_LABEL = "Божественное вмешательство ▸"
 INTERVENTION_GROUP = "divine_intervention"
+NATURAL_LABEL = "Естественное восстановление ▸"
+NATURAL_GROUP = "natural_recovery"
 # группы пунктов в «free»: (подпись, вид пунктов = имя группы)
 GROUPS = (
     (STRIKE_LABEL, STRIKE_GROUP), (PALM_LABEL, PALM_GROUP), (CHANNEL_LABEL, CHANNEL_GROUP),
     (METAMAGIC_LABEL, METAMAGIC_GROUP), (WILD_SHAPE_LABEL, WILD_SHAPE_GROUP),
     (INTERVENTION_LABEL, INTERVENTION_GROUP),
+    (NATURAL_LABEL, NATURAL_GROUP),
 )
 SPARE_WEAPONS =("unarmed", "improvised", "improvised_thrown")
 SPARE_RANK = 5

@@ -1,0 +1,21 @@
+id: natural_recovery
+name: Естественное восстановление
+description: Раз за продолжительный отдых вы можете наложить подготовленное заклинание Круга земли 1+ круга
+  без траты ячейки. Кроме того, раз за продолжительный отдых после короткого отдыха вы возвращаете потраченные
+  ячейки суммарным кругом не больше половины уровня друида (округляя вверх); ячейки 6 круга и выше вернуть нельзя.
+source: srd-5.2
+license: CC-BY-4.0
+# каст без ячейки -- пул natural_recovery; ячейки на коротком отдыхе -- natural_recovery_slots (К9.10)
+effects:
+- type: resource
+  pool: natural_recovery
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all
+- type: resource
+  pool: natural_recovery_slots
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all
