@@ -11,7 +11,11 @@ features:
   feature: fiend_spells
 - level: 5
   feature: fiend_spells_5
+- level: 6
+  feature: dark_ones_own_luck
 - level: 7
   feature: fiend_spells_7
 - level: 9
   feature: fiend_spells_9
+- level: 10
+  feature: fiendish_resilience

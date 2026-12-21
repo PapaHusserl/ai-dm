@@ -2686,3 +2686,12 @@ updated: 2026-12-20
 
 Выжившие на старых строках (docs/plan-k9.md, «Коммит» К9.11): `caster_options.metamagic_options` 53,
 `cast_support.hit_damage` 46, 61, 62, 63, `cast_effects.cast_save` 57, 96, 99. Разобрать при касании.
+
+## 444. Хвосты К9.12: старые выжившие мутанты
+status: idea
+priority: low
+updated: 2026-12-21
+
+Выжившие на старых строках (docs/plan-k9.md, «Коммит» К9.12): `resources.cast_spell` — 152 (функция
+длинная, ветки вне боя мало проверены), `CombatEngine.save` 27, 47, 49, `checks.skill_check` 3, 26,
+`checks.saving_throw` 9, 30, 43, 47. Разобрать при касании; `cast_spell` — кандидат на разбиение.

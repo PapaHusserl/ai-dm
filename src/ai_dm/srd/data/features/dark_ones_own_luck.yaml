@@ -1,0 +1,16 @@
+id: dark_ones_own_luck
+name: Удача Тёмного
+description: Когда вы совершаете проверку характеристики или спасбросок, вы можете прибавить к броску 1d10 — уже увидев
+  бросок, но до того, как наступят его последствия. Не больше раза на бросок; использований — модификатор Харизмы
+  (минимум одно), все восстанавливаются после продолжительного отдыха.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: resource
+  pool: dark_ones_own_luck
+  max: 0
+  max_add: spellcasting_modifier
+  class_id: warlock
+  recover:
+  - "on": long_rest
+    amount: all

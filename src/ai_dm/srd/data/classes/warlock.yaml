@@ -68,6 +68,8 @@ features:
   feature: ability_score_improvement
 - level: 8
   feature: ability_score_improvement
+- level: 9
+  feature: contact_patron
 - level: 12
   feature: ability_score_improvement
 - level: 16

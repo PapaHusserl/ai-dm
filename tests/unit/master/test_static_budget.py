@@ -110,7 +110,10 @@ from ai_dm.protocol.schema import MODE_TOOLS, tool_set
 # К9.8: поле against спасброска — Контрочарование вне боя (решение 19 plan-k9.md)
 # (замер 31695; 31680 -> 31730).
 # К9.9: поле divine_intervention у cast_spell (решение 4 plan-k9.md) (замер 31751; 31730 -> 31790).
-STATIC_MAX = 31830
+# К9.10: поле natural_recovery у cast_spell (замер 31805; 31790 -> 31830).
+# К9.12: поля contact_patron у cast_spell и resilience_swap у rest (решение 29 plan-k9.md)
+# (замер 31921; 31830 -> 31950).
+STATIC_MAX = 31950
 
 MODES = sorted(MODE_TOOLS)
 

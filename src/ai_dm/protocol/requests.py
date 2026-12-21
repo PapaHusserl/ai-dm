@@ -458,6 +458,10 @@ class CastSpell(Request):
         False,
         description="true: Естественное восстановление (друид 6), без ячейки.",
     )
+    contact_patron: bool = Field(
+        False,
+        description="true: Связь с покровителем (колдун 9), без ячейки.",
+    )
     NEUTRAL: ClassVar[dict] = {"target": "", "variant": ""}
 
 
@@ -634,7 +638,13 @@ class Rest(Request):
         description="Смена Тактики защиты после отдыха (Охотник 7+): id варианта "
         "escape_the_horde или multiattack_defense; пусто = без смены.",
     )
-    NEUTRAL: ClassVar[dict] = {"hit_dice": 0, "prey_swap": "", "tactics_swap": ""}
+    resilience_swap: str = Field(
+        "",
+        description="Смена Стойкости исчадия: fiendish_<тип>; пусто = без смены.",
+    )
+    NEUTRAL: ClassVar[dict] = {
+        "hit_dice": 0, "prey_swap": "", "tactics_swap": "", "resilience_swap": "",
+    }
 
     @model_validator(mode="after")
     def cut_swap(self):

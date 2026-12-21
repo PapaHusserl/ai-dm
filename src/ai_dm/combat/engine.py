@@ -62,7 +62,7 @@ from ai_dm.combat.monster_traits import PackTacticsSource
 from ai_dm.combat.setup import CombatSetupError, validate_start
 from ai_dm.combat.zones import CoverSource, ElevationSource
 from ai_dm.core.events import DomainEvent
-from ai_dm.rules import divine, indomitable, natural_recovery, paladin_aura
+from ai_dm.rules import dark_luck, divine, indomitable, natural_recovery, paladin_aura
 from ai_dm.rules.auto_flags import apply_events
 from ai_dm.rules.cast_checks import default_cast_check_registry
 from ai_dm.rules.creatures import hp_label, live_effects, magic_blocked
@@ -387,7 +387,9 @@ class CombatEngine:
         )
         result = roll(request, self.rng, self.registry, modifiers=self.modifiers)
         if ref in self.heroes:
-            result = indomitable.apply(self.heroes[ref], self.registry, self.rng, result)
+            hero = self.heroes[ref]
+            result = indomitable.apply(hero, self.registry, self.rng, result)
+            result = dark_luck.apply(hero, self.registry, self.rng, result)
         self.log(f"  {self.name(ref)}: спасбросок {ability}: {result.log.text}")
         return result
 

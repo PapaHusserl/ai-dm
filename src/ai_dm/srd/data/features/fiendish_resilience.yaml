@@ -1,0 +1,19 @@
+id: fiendish_resilience
+name: Стойкость исчадия
+description: Выберите один тип урона, кроме силового поля. Вы получаете сопротивление ему, пока не выберете другой — это
+  можно сделать после каждого короткого или продолжительного отдыха.
+source: srd-5.2
+license: CC-BY-4.0
+options:
+- fiendish_acid
+- fiendish_bludgeoning
+- fiendish_cold
+- fiendish_fire
+- fiendish_lightning
+- fiendish_necrotic
+- fiendish_piercing
+- fiendish_poison
+- fiendish_psychic
+- fiendish_radiant
+- fiendish_slashing
+- fiendish_thunder

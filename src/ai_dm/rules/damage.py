@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 from ai_dm.core.dice import roll_damage_dice
-from ai_dm.rules import elemental_affinity, evasion
+from ai_dm.rules import elemental_affinity, evasion, fiendish_resilience
 from ai_dm.rules.checks import saving_throw
 from ai_dm.rules.creatures import creature_of, end_concentration, live_effects
 from ai_dm.rules.inventory import find_item
@@ -71,9 +71,11 @@ def death_ward(creature, hp_before, now_s, notes, lost_rest) -> tuple[int, int]:
 
 def affinity_resist(target, registry, resistances, sources) -> None:
     # Родство со стихией (К9.11): сопротивление выбранному типу, в бою и вне боя
-    for kind in elemental_affinity.resistances(target, registry):
-        resistances.append(kind)
-        sources.setdefault(kind, elemental_affinity.LABEL)
+    # и Стойкость исчадия (К9.12) -- тем же путём
+    for module in (elemental_affinity, fiendish_resilience):
+        for kind in module.resistances(target, registry):
+            resistances.append(kind)
+            sources.setdefault(kind, module.LABEL)
 
 
 def apply_damage(

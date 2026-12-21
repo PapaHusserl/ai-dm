@@ -1,4 +1,4 @@
-from ai_dm.rules import countercharm, indomitable, paladin_aura, tactical_mind
+from ai_dm.rules import countercharm, dark_luck, indomitable, paladin_aura, tactical_mind
 from ai_dm.rules.derived import (
     saving_throw_bonus,
     saving_throw_parts,
@@ -45,7 +45,8 @@ def skill_check(
         now_s=now_s,
     )
     result = roll(request, rng, registry, modifiers=modifiers, rerollers=rerollers)
-    return tactical_mind.apply(hero, registry, rng, result)
+    result = tactical_mind.apply(hero, registry, rng, result)
+    return dark_luck.apply(hero, registry, rng, result)
 
 
 def saving_throw(
@@ -73,4 +74,5 @@ def saving_throw(
         again = request.model_copy(update=countercharm.ADVANTAGE)
         second = roll(again, rng, registry, modifiers=modifiers, rerollers=rerollers)
         result = countercharm.joined(result, second, bard.name)
-    return indomitable.apply(hero, registry, rng, result)
+    result = indomitable.apply(hero, registry, rng, result)
+    return dark_luck.apply(hero, registry, rng, result)

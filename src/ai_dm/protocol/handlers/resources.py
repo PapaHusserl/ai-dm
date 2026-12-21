@@ -27,6 +27,7 @@ from ai_dm.protocol.handlers.world import rejected
 from ai_dm.protocol.hints import allowed, hero_reachable, item_ids
 from ai_dm.rules import (
     arcane_recovery,
+    contact_patron,
     custom_items,
     intervention,
     loot,
@@ -97,6 +98,7 @@ def swaps(request) -> tuple:
     return (
         (request.prey_swap, PREY_FEATURE, "prey"),
         (request.tactics_swap, "defensive_tactics", "tactics"),
+        (request.resilience_swap, "fiendish_resilience", "resilience"),
     )
 # ритуал занимает на 10 минут больше обычного
 RITUAL_SECONDS = 600
@@ -657,6 +659,8 @@ def cast_spell(ctx, request):
         problem = intervention.problem(hero, spell, request.circle, ctx.registry)
     elif request.natural_recovery:
         problem = natural_recovery.problem(hero, spell, request.circle, ctx.registry)
+    elif request.contact_patron:
+        problem = contact_patron.problem(hero, spell, request.circle, ctx.registry)
     else:
         problem = cast_problem(
             hero, spell, request.circle, request.free, ctx.registry,
@@ -707,12 +711,19 @@ def cast_spell(ctx, request):
         intervention.spend(hero)
     elif request.natural_recovery:
         natural_recovery.spend(hero)
+    elif request.contact_patron:
+        contact_patron.spend(hero)
     elif not request.ritual:
         spend_cast(hero, ctx.registry, spell, request.free, request.circle)
     if request.divine_intervention:
         head = f"{hero.name}: Божественное вмешательство — {spell.name} ({spell.level} круг)"
     elif request.natural_recovery:
         head = f"{hero.name}: Естественное восстановление — {spell.name} ({spell.level} круг)"
+    elif request.contact_patron:
+        head = (
+            f"{hero.name}: Связь с покровителем — {spell.name} без ячейки, "
+            "спасбросок Инт успешен сам"
+        )
     elif request.ritual:
         head = f"{hero.name} читает {spell.name} (ритуал, 10 минут, ячейка не тратится)"
     elif spell.level == 0:

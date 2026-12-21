@@ -1,0 +1,16 @@
+id: contact_patron
+name: Связь с покровителем
+description: Заклинание «Связь с иным планом» у вас всегда подготовлено. Этим умением вы можете сотворить его без ячейки,
+  чтобы связаться с покровителем, и автоматически преуспеваете в спасброске заклинания. Повторно — после
+  продолжительного отдыха.
+source: srd-5.2
+license: CC-BY-4.0
+effects:
+- type: spell_access
+  spell: contact_other_plane
+- type: resource
+  pool: contact_patron
+  max: 1
+  recover:
+  - "on": long_rest
+    amount: all
