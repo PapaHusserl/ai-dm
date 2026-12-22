@@ -34,12 +34,14 @@ from ai_dm.combat.actions.cast_support import (
     TARGETABLE,
     affinity_parts,
     damage_on_save,
+    evocation_parts,
     fits_type,
     hit_damage,
     hold_concentration,
     is_potent,
     roll_spell_attack,
     scaled_dice,
+    sculpted,
     spell_expiry,
     with_variant,
 )
@@ -501,6 +503,9 @@ def area_roll(engine, ref, spell, effect, circle) -> int:
         expr = scaled_dice(spell, hero, effect, circle)
     dice, bonus = split_dice(expr)
     parts = [(spell.name, bonus)] + affinity_parts(engine, ref, effect.damage_type)
+    if effect is effect_of(spell, "damage"):
+        # Усиленное воплощение -- одному броску: первому типу урона
+        parts += evocation_parts(engine, ref, spell)
     return roll_damage(
         engine, ref, dice, sum(v for _, v in parts), False, label=f"Урон ({spell.name})",
         parts=parts, damage_type=effect.damage_type,
@@ -528,10 +533,13 @@ def cast_area(engine, ref, spell, zone_id, circle) -> list[DomainEvent]:
         q for q in engine.state.participants
         if q.ref != ref and q.zone_id in covered and q.status in TARGETABLE
     ]
-    spared = metamagic.spared(engine, ref, [q.ref for q in caught])
+    refs = [q.ref for q in caught]
+    spared = dict.fromkeys(metamagic.spared(engine, ref, refs), "Осторожное заклинание")
+    rest = [one for one in refs if one not in spared]
+    spared |= dict.fromkeys(sculpted(engine, ref, spell, circle, rest), "Лепка заклинаний")
     for q in caught:
         if q.ref in spared:
-            engine.log(f"  {engine.name(q.ref)}: Осторожное заклинание — не задет")
+            engine.log(f"  {engine.name(q.ref)}: {spared[q.ref]} — не задет")
             continue
         cover = 0
         if q.zone_id != engine.part(ref).zone_id:

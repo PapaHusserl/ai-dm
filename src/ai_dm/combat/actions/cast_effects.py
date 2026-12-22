@@ -6,6 +6,7 @@ from ai_dm.combat.actions.cast_support import (
     TARGETABLE,
     affinity_parts,
     damage_on_save,
+    evocation_parts,
     hit_damage,
     hold_concentration,
     roll_spell_attack,
@@ -38,7 +39,7 @@ def cast_save(engine, ref, spell, target_ref, circle) -> list[DomainEvent]:
     effect = effect_of(spell, "damage")
     dice, bonus = split_dice(scaled_dice(spell, hero, effect, circle))
     parts = [(spell.name, bonus)] + blessed.potent_bonus(engine, ref, spell)
-    parts += affinity_parts(engine, ref, effect.damage_type)
+    parts += affinity_parts(engine, ref, effect.damage_type) + evocation_parts(engine, ref, spell)
     rolled = roll_damage(
         engine, ref, dice, sum(v for _, v in parts), False, label=f"Урон ({spell.name})",
         parts=parts, damage_type=effect.damage_type,

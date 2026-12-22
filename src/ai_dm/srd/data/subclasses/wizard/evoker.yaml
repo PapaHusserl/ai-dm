@@ -9,3 +9,7 @@ features:
   feature: evocation_savant
 - level: 3
   feature: potent_cantrip
+- level: 6
+  feature: sculpt_spells
+- level: 10
+  feature: empowered_evocation

@@ -11,6 +11,7 @@ from ai_dm.core.events import DomainEvent
 from ai_dm.rules import elemental_affinity, evasion
 from ai_dm.rules.creatures import end_concentration
 from ai_dm.rules.derived import (
+    ability_mod,
     hero_feature_ids,
     spell_attack_bonus,
     spell_attack_parts,
@@ -105,6 +106,31 @@ def affinity_parts(engine, ref, damage_type) -> list[tuple[str, int]]:
     return elemental_affinity.bonus(engine.heroes[ref], engine.registry, damage_type)
 
 
+def is_evoker(engine, ref, spell, feature) -> bool:
+    # заклинание воплощения у героя с умением Воплотителя (К9.13)
+    return (
+        engine.is_hero(ref) and spell.school == "evocation"
+        and feature in hero_feature_ids(engine.heroes[ref], engine.registry)
+    )
+
+
+def evocation_parts(engine, ref, spell) -> list[tuple[str, int]]:
+    # Усиленное воплощение (Воплотитель 10): + мод. Инт к одному броску урона заклинания
+    # воплощения волшебника
+    if "wizard" not in spell.classes or not is_evoker(engine, ref, spell, "empowered_evocation"):
+        return []
+    bonus = ability_mod(engine.heroes[ref], "int")
+    return [("Усиленное воплощение", bonus)] if bonus > 0 else []
+
+
+def sculpted(engine, ref, spell, circle, covered_refs) -> list[str]:
+    # Лепка заклинаний (Воплотитель 6): союзники в области (до 1 + круг) не задеты
+    if not is_evoker(engine, ref, spell, "sculpt_spells"):
+        return []
+    side = engine.part(ref).side
+    return [one for one in covered_refs if engine.part(one).side == side][:1 + circle]
+
+
 def is_potent(engine, hero, spell) -> bool:
     # Мощный заговор Воплотителя: половина урона заговора при успешном спасброске или промахе
     return spell.level == 0 and "potent_cantrip" in hero_feature_ids(hero, engine.registry)
@@ -150,6 +176,7 @@ def hit_damage(engine, pair, spell, damage, crit):
     dice, bonus = split_dice(damage[0])
     parts = [(spell.name, bonus)] + warlock.cantrip_bonus(engine, ref, spell)
     parts += blessed.potent_bonus(engine, ref, spell) + affinity_parts(engine, ref, damage[1])
+    parts += evocation_parts(engine, ref, spell)
     bonus = sum(value for _, value in parts)
     rolled = roll_damage(
         engine, ref, dice, bonus, crit, label=f"Урон ({spell.name})",
