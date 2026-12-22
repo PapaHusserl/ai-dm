@@ -30,7 +30,7 @@ from ai_dm.llm.keys import redact
 from ai_dm.persistence.migrations import MigrationContext, SaveTooNew
 from ai_dm.persistence.store import load_slot, save_auto, save_slot
 from ai_dm.reports.writer import trim_issues, write_report
-from ai_dm.rules import discoveries, growth, invocations, multiclass
+from ai_dm.rules import caster_catchup, discoveries, growth, invocations, multiclass
 from ai_dm.rules.derived import companion_due
 from ai_dm.rules.knowledge import ensure_journal
 from ai_dm.rules.level_up import (
@@ -181,8 +181,8 @@ class GameApp:
             director=director, director_adapter=director_adapter,
         )
         self.pending = self.start_pending()
-        if self.pending in CATCHUP_LINES:
-            self.startup_lines.append(CATCHUP_LINES[self.pending])
+        if self.catchup_line():
+            self.startup_lines.append(self.catchup_line())
         # роль, чью модель меняет меню 2.2 ("narrator", "summarizer" или "both")
         self.switch_role = "narrator"
         # причина сбоя последнего хода ("network", "refusal", ...) или None
@@ -217,6 +217,7 @@ class GameApp:
         self.expertise_picks = []
         # класс нового уровня, выбранный первым шагом окна повышения (КМ18); не в сейве
         self.level_class = None
+        self.caster_debt = None
         if hero.pending_level is not None:
             return "level_up"
         return self.next_catchup()
@@ -224,17 +225,33 @@ class GameApp:
     def next_catchup(self):
         # следующий догон: экспертиза, второй стиль Чемпиона, Тактика Охотника (К8.11)
         hero = hero_of(self.bundle)
+        self.caster_debt = None
         if expertise_owed(hero, self.registry) > 0:
             return "expertise"
         if styles_owed(hero, self.registry) > 0:
             return "fighting_style"
-        return TACTICS if tactics_owed(hero, self.registry) else None
+        if tactics_owed(hero, self.registry):
+            return TACTICS
+        # К9.14: умения и списки заклинателей 6-10, подвыборы воззваний
+        self.caster_debt = caster_catchup.next_debt(hero, self.registry)
+        return self.caster_debt[0] if self.caster_debt else None
+
+    def catchup_line(self):
+        # строка-приглашение текущего догона или None
+        if self.pending in CATCHUP_LINES:
+            return CATCHUP_LINES[self.pending]
+        if self.caster_pending():
+            return caster_catchup.invite(self.registry, *self.caster_debt)
+        return None
+
+    def caster_pending(self) -> bool:
+        return self.caster_debt is not None and self.pending == self.caster_debt[0]
 
     def menu_for(self, pending):
         if pending == "expertise":
             return choice_options(hero_of(self.bundle), self.registry, "expertise")
-        if pending in CATCHUP_DONE:
-            return catchup_options(hero_of(self.bundle), self.registry, pending)
+        if pending in CATCHUP_DONE or (self.caster_pending() and pending == self.pending):
+            return self.catchup_menu(pending)
         if pending == "level_up":
             return self.level_menu()
         if pending == "model_choice":
@@ -390,7 +407,7 @@ class GameApp:
             return self.choose_level_up(key)
         if self.pending == "expertise":
             return self.choose_expertise(key)
-        if self.pending in CATCHUP_DONE:
+        if self.pending in CATCHUP_DONE or self.caster_pending():
             return self.choose_catchup(key)
         if self.pending == "error_menu":
             return self.choose_error(key)
@@ -498,11 +515,30 @@ class GameApp:
         if expertise_owed(hero, self.registry) > 0:
             return self.reply([f"Выберите: {CHOICE_TITLES['expertise']}."])
         self.pending = self.next_catchup()
-        lines = [f"Экспертиза: {', '.join(self.expertise_picks)}."]
-        return self.reply(lines + ([CATCHUP_LINES[self.pending]] if self.pending else []))
+        return self.catchup_reply([f"Экспертиза: {', '.join(self.expertise_picks)}."])
+
+    def catchup_menu(self, pending) -> list[str]:
+        hero = hero_of(self.bundle)
+        if pending in CATCHUP_DONE:
+            return catchup_options(hero, self.registry, pending)
+        return caster_catchup.options(hero, self.registry, pending)
+
+    def catchup_reply(self, lines) -> Reply:
+        line = self.catchup_line()
+        return self.reply(lines + ([line] if line else []))
+
+    def choose_caster(self, key) -> Reply:
+        # догон заклинателя (К9.14): выбор сразу пишется в лист
+        done = self.pending
+        caster_catchup.apply(hero_of(self.bundle), done, key)
+        self.pending = self.next_catchup()
+        title = caster_catchup.title(self.registry, done)
+        return self.catchup_reply([f"{title}: {self.plain_label(key)}."])
 
     def choose_catchup(self, key) -> Reply:
-        # догон стиля или Тактики: выбор сразу пишется в лист (К8.11)
+        # догон стиля или Тактики: выбор сразу пишется в лист (К8.11); заклинатели -- К9.14
+        if self.caster_pending():
+            return self.choose_caster(key)
         sheet = hero_of(self.bundle).sheet
         done = self.pending
         if done == "fighting_style":
@@ -510,8 +546,7 @@ class GameApp:
         else:
             sheet.feature_choices[TACTICS] = [key]
         self.pending = self.next_catchup()
-        lines = [f"{CATCHUP_DONE[done]}: {self.plain_label(key)}."]
-        return self.reply(lines + ([CATCHUP_LINES[self.pending]] if self.pending else []))
+        return self.catchup_reply([f"{CATCHUP_DONE[done]}: {self.plain_label(key)}."])
 
     def step_title(self, step) -> str:
         if step in CHOICE_TITLES:
@@ -638,8 +673,8 @@ class GameApp:
         lines = [f"{LOADED_PREFIX}{slot}."]
         if context.report:
             lines.append(context.warning())
-        if self.pending in CATCHUP_LINES:
-            lines.append(CATCHUP_LINES[self.pending])
+        if self.catchup_line():
+            lines.append(self.catchup_line())
         if pending_boundary:
             # граница сцены не была завершена: достраиваем до первого хода
             result = TurnResult("")
