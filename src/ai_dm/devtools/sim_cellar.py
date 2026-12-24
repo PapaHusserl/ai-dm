@@ -10,6 +10,15 @@ from ai_dm.state.world import WorldState
 CELLAR_POOL = ("wight", "ghast", "ghoul", "shadow", "skeleton", "zombie", "giant_rat")
 # больше врагов в сцене не ставится
 CELLAR_CAP = 6
+# с 6-го уровня подвал пополняет нежить посильнее; два вида по 1800 ПО чередуются по seed
+CELLAR_HIGH = ("wraith", "vampire_spawn")
+
+
+def cellar_pool(level, seed) -> tuple[str, ...]:
+    if level <= 5:
+        return CELLAR_POOL
+    high = CELLAR_HIGH if seed % 2 == 0 else CELLAR_HIGH[::-1]
+    return (*high, "mummy", *CELLAR_POOL)
 
 
 def fill_budget(budget, pool, registry, cap=CELLAR_CAP) -> list[str]:
@@ -56,7 +65,8 @@ def build_cellar(registry, cfg, seed, hero, difficulty):
             ref="hero", side="heroes", group_id="party", zone_id="stairs", controller="auto_hero"
         )
     ]
-    for index, monster_id in enumerate(fill_budget(budget, CELLAR_POOL, registry)):
+    pool = cellar_pool(hero.sheet.level, seed)
+    for index, monster_id in enumerate(fill_budget(budget, pool, registry)):
         zone_id = ("crypt", "barrels")[index % 2]
         participants.append(cellar_monster(registry, f"enemy_{index + 1}", monster_id, zone_id))
     groups = {"party": Group(leader_id="hero")}

@@ -253,3 +253,76 @@ def test_build_scenario_keeps_the_given_hero_level(registry, cfg):
     hero = build_hero("fighter", 5, registry)
     scenario = build_scenario("cellar", registry, cfg, 3, hero=hero, difficulty="hard")
     assert enemies(scenario) == ["wight", "ghoul", "ghoul"]
+
+
+# К10.4: пул подвала на уровнях 6-10
+
+OLD_CASTS = {
+    1: {"easy": ["skeleton"], None: ["skeleton", "giant_rat"], "hard": ["shadow"]},
+    2: {"easy": ["shadow"], None: ["shadow", "skeleton"], "hard": ["ghoul"]},
+    3: {"easy": ["shadow", "skeleton"], None: ["ghoul", "giant_rat"], "hard": ["ghoul", "ghoul"]},
+    4: {
+        "easy": ["ghoul", "skeleton"],
+        None: ["ghoul", "shadow", "skeleton", "giant_rat"],
+        "hard": ["ghast", "skeleton"],
+    },
+    5: {
+        "easy": ["ghast", "skeleton"],
+        None: ["wight", "skeleton"],
+        "hard": ["wight", "ghoul", "ghoul"],
+    },
+}
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+@pytest.mark.parametrize("difficulty", ["easy", None, "hard"])
+@pytest.mark.parametrize("level", [1, 2, 3, 4, 5])
+def test_cellar_levels_1_to_5_keep_the_old_cast(registry, cfg, level, difficulty, seed):
+    scenario = build(registry, cfg, difficulty, level=level, seed=seed)
+    assert enemies(scenario) == OLD_CASTS[level][difficulty]
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+@pytest.mark.parametrize("level", [1, 2, 3, 4, 5])
+def test_cellar_pool_below_six_is_the_old_pool(level, seed):
+    from ai_dm.devtools.sim_cellar import cellar_pool
+
+    assert cellar_pool(level, seed) == CELLAR_POOL
+
+
+@pytest.mark.parametrize("level", [6, 7, 8, 9, 10])
+def test_cellar_pool_even_seed_puts_wraith_first(level):
+    from ai_dm.devtools.sim_cellar import cellar_pool
+
+    assert cellar_pool(level, 2) == ("wraith", "vampire_spawn", "mummy") + CELLAR_POOL
+
+
+@pytest.mark.parametrize("level", [6, 7, 8, 9, 10])
+def test_cellar_pool_odd_seed_puts_vampire_spawn_first(level):
+    from ai_dm.devtools.sim_cellar import cellar_pool
+
+    assert cellar_pool(level, 3) == ("vampire_spawn", "wraith", "mummy") + CELLAR_POOL
+
+
+def test_cellar_pool_is_pure():
+    from ai_dm.devtools.sim_cellar import cellar_pool
+
+    assert cellar_pool(7, 4) == cellar_pool(7, 4)
+    assert cellar_pool(7, 4) == cellar_pool(7, 6)
+    assert cellar_pool(7, 4) != cellar_pool(7, 5)
+    assert isinstance(cellar_pool(7, 4), tuple)
+
+
+def test_cellar_levels_6_to_10_overall_meet_wraith_vampire_spawn_and_mummy(registry, cfg):
+    seen = set()
+    for level in range(6, 11):
+        for seed in range(4):
+            for difficulty in ("easy", None, "hard"):
+                seen.update(enemies(build(registry, cfg, difficulty, level=level, seed=seed)))
+    assert {"wraith", "vampire_spawn", "mummy"} <= seen
+
+
+def test_cellar_high_level_hard_seed_order_changes_the_cast(registry, cfg):
+    even = enemies(build(registry, cfg, "hard", level=10, seed=2))
+    odd = enemies(build(registry, cfg, "hard", level=10, seed=3))
+    assert even[0] == "wraith" and odd[0] == "vampire_spawn"
