@@ -1,0 +1,47 @@
+id: frost_giant
+name: Морозный великан
+source: srd-5.2
+license: CC-BY-4.0
+size: huge
+creature_type: giant
+speed_ft: 40
+skills:
+  athletics: 9
+  perception: 3
+ac: 15
+hp: 149
+hp_dice: 13d12+65
+cr: '8'
+abilities:
+  str: 23
+  dex: 9
+  con: 21
+  int: 9
+  wis: 10
+  cha: 12
+damage_immunities:
+- cold
+actions:
+- name: Ледяной топор
+  kind: melee
+  attack_bonus: 9
+  reach_ft: 10
+  damage_dice: 2d12+6
+  damage_type: slashing
+  extra_damage_dice: 2d8
+  extra_damage_type: cold
+- name: Большой лук
+  kind: ranged
+  attack_bonus: 9
+  range_normal_ft: 150
+  range_long_ft: 600
+  damage_dice: 2d10+6
+  damage_type: piercing
+  extra_damage_dice: 2d6
+  extra_damage_type: cold
+multiattack:
+- action: Ледяной топор
+  count: 2
+# Мультиатака: в SRD 5.2 -- две атаки Ледяным топором или Большим луком в любом сочетании; в движке -- две топором.
+# действие без движка, только текст: Большой лук: скорость цели меньше на 10 фт. до конца её следующего хода.
+# действие без движка, только текст: Боевой клич (бонусное, перезарядка 5-6): великан или союзник, который его видит или слышит, получает 2d10+5 временных HP и преимущество на атаки до начала следующего хода великана.

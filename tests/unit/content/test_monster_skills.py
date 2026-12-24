@@ -46,10 +46,10 @@ def test_unknown_skill_raises_content_error_with_the_path(tmp_path):
     assert str(path) in str(exc.value)
 
 
-def test_all_60_srd_monsters_load(registry):
+def test_all_63_srd_monsters_load(registry):
     # 32 + 10 зверей для Дикого облика (К5 П4) + Потусторонний скакун (К6 П3)
-    # + 9 статблоков призывов (К9.6б) + 8 монстров ПО 3–5 (К10.2)
-    assert len(registry.all("monster")) == 60
+    # + 9 статблоков призывов (К9.6б) + 8 монстров ПО 3–5 (К10.2) + 3 монстра ПО 6–8 (К10.3)
+    assert len(registry.all("monster")) == 63
 
 
 def test_srd_monster_skills_are_integers(registry):

@@ -1,0 +1,45 @@
+id: wyvern
+name: Виверна
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: dragon
+speed_ft: 30
+fly_ft: 80
+skills:
+  perception: 4
+ac: 14
+hp: 127
+hp_dice: 15d10+45
+cr: '6'
+abilities:
+  str: 19
+  dex: 10
+  con: 16
+  int: 5
+  wis: 12
+  cha: 6
+actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 7
+  reach_ft: 5
+  damage_dice: 2d8+4
+  damage_type: piercing
+- name: Жало
+  kind: melee
+  attack_bonus: 7
+  reach_ft: 10
+  damage_dice: 2d6+4
+  damage_type: piercing
+  extra_damage_dice: 7d6
+  extra_damage_type: poison
+  on_hit:
+    condition: poisoned
+    duration: source_turn
+multiattack:
+- action: Укус
+  count: 1
+- action: Жало
+  count: 1
+# Жало: в SRD 5.2 отравление -- до начала следующего хода виверны; в движке ближайшее -- source_turn.

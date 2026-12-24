@@ -94,6 +94,9 @@
 | Hill Giant | Холмовой великан | `hill_giant` | К10.2 |
 | Wraith | Призрак-рейф | `wraith` | К10.2, рабочий (Specter — «призрак») |
 | Vampire Spawn | Порождение вампира | `vampire_spawn` | К10.2 |
+| Wyvern | Виверна | `wyvern` | К10.3 |
+| Stone Giant | Каменный великан | `stone_giant` | К10.3 |
+| Frost Giant | Морозный великан | `frost_giant` | К10.3 |
 | Steam Mephit | Паровой мефит | `steam_mephit` | К7д |
 | Dust Mephit | Пылевой мефит | `dust_mephit` | К7д |
 | Magmin | Магмин | `magmin` | К7д |

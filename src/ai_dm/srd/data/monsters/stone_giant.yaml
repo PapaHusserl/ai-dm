@@ -1,0 +1,44 @@
+id: stone_giant
+name: Каменный великан
+source: srd-5.2
+license: CC-BY-4.0
+size: huge
+creature_type: giant
+speed_ft: 40
+skills:
+  athletics: 12
+  perception: 4
+  stealth: 5
+ac: 17
+hp: 126
+hp_dice: 11d12+55
+cr: '7'
+abilities:
+  str: 23
+  dex: 15
+  con: 20
+  int: 10
+  wis: 12
+  cha: 9
+actions:
+- name: Каменная дубина
+  kind: melee
+  attack_bonus: 9
+  reach_ft: 15
+  damage_dice: 3d10+6
+  damage_type: bludgeoning
+- name: Валун
+  kind: ranged
+  attack_bonus: 9
+  range_normal_ft: 60
+  range_long_ft: 240
+  damage_dice: 2d8+6
+  damage_type: bludgeoning
+  on_hit:
+    condition: prone
+    max_size: large
+multiattack:
+- action: Каменная дубина
+  count: 2
+# Мультиатака: в SRD 5.2 -- две атаки Каменной дубиной или Валуном в любом сочетании; в движке -- две дубиной.
+# действие без движка, только текст: Отражение снаряда (реакция, перезарядка 5-6): дальняя атака попала -- урон меньше на 1d10+6; до 0 -- спасбросок Ловкости СЛ 17 существа в 60 фт., провал -- 1d10+6 урона силовым полем.
