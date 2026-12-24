@@ -86,6 +86,14 @@
 | Ghast | Вурдалак | `ghast` | К7д, рабочий |
 | Ogre Zombie | Зомби-огр | `ogre_zombie` | К7д |
 | Wight | Умертвие | `wight` | К7д |
+| Owlbear | Совомедведь | `owlbear` | К10.2 |
+| Knight | Рыцарь | `knight` | К10.2 |
+| Mummy | Мумия | `mummy` | К10.2 |
+| Ettin | Эттин | `ettin` | К10.2 |
+| Troll | Тролль | `troll` | К10.2 |
+| Hill Giant | Холмовой великан | `hill_giant` | К10.2 |
+| Wraith | Призрак-рейф | `wraith` | К10.2, рабочий (Specter — «призрак») |
+| Vampire Spawn | Порождение вампира | `vampire_spawn` | К10.2 |
 | Steam Mephit | Паровой мефит | `steam_mephit` | К7д |
 | Dust Mephit | Пылевой мефит | `dust_mephit` | К7д |
 | Magmin | Магмин | `magmin` | К7д |

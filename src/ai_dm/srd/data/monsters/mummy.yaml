@@ -1,0 +1,41 @@
+id: mummy
+name: Мумия
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: undead
+speed_ft: 20
+ac: 11
+hp: 58
+hp_dice: 9d8+18
+cr: '3'
+abilities:
+  str: 16
+  dex: 8
+  con: 15
+  int: 6
+  wis: 12
+  cha: 12
+damage_immunities:
+- necrotic
+- poison
+condition_immunities:
+- charmed
+- exhaustion
+- frightened
+- paralyzed
+- poisoned
+actions:
+- name: Гнилой кулак
+  kind: melee
+  attack_bonus: 5
+  reach_ft: 5
+  damage_dice: 1d10+3
+  damage_type: bludgeoning
+  extra_damage_dice: 3d6
+  extra_damage_type: necrotic
+multiattack:
+- action: Гнилой кулак
+  count: 2
+# действие без движка, только текст: Проклятие Гнилого кулака: проклятая цель не восстанавливает HP, её максимум HP не возвращается после долгого отдыха и уменьшается на 3к6 каждые 24 часа; убитая этой атакой рассыпается прахом.
+# действие без движка, только текст: Жуткий взгляд (в мультиатаке после двух кулаков): Мдр СЛ 11, одно видимое существо в 60 фт., провал -- испуг до конца следующего хода мумии, успех -- иммунитет к взгляду этой мумии на 24 часа.

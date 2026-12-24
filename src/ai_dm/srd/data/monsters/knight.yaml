@@ -1,0 +1,42 @@
+id: knight
+name: Рыцарь
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: humanoid
+speed_ft: 30
+ac: 18
+hp: 52
+hp_dice: 8d8+16
+cr: '3'
+abilities:
+  str: 16
+  dex: 11
+  con: 14
+  int: 11
+  wis: 11
+  cha: 15
+actions:
+- name: Двуручный меч
+  kind: melee
+  attack_bonus: 5
+  reach_ft: 5
+  damage_dice: 2d6+3
+  damage_type: slashing
+  weapon_id: greatsword
+  extra_damage_dice: 1d8
+  extra_damage_type: radiant
+- name: Тяжёлый арбалет
+  kind: ranged
+  attack_bonus: 2
+  range_normal_ft: 100
+  range_long_ft: 400
+  damage_dice: 2d10
+  damage_type: piercing
+  weapon_id: heavy_crossbow
+  extra_damage_dice: 1d8
+  extra_damage_type: radiant
+multiattack:
+- action: Двуручный меч
+  count: 2
+# действие без движка, только текст: Парирование (реакция): по рыцарю с оружием в руке попала рукопашная атака -- +2 к КД против неё, атака может промахнуться.

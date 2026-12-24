@@ -1,0 +1,48 @@
+id: wraith
+name: Призрак-рейф
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: undead
+speed_ft: 5
+fly_ft: 60
+ac: 13
+hp: 67
+hp_dice: 9d8+27
+cr: '5'
+abilities:
+  str: 6
+  dex: 16
+  con: 16
+  int: 12
+  wis: 14
+  cha: 15
+damage_immunities:
+- necrotic
+- poison
+damage_resistances:
+- acid
+- cold
+- fire
+condition_immunities:
+- charmed
+- exhaustion
+- grappled
+- paralyzed
+- petrified
+- poisoned
+- prone
+- restrained
+- unconscious
+traits:
+- incorporeal_movement
+- sunlight_sensitivity
+actions:
+- name: Похищение жизни
+  kind: melee
+  attack_bonus: 6
+  reach_ft: 5
+  damage_dice: 4d8+3
+  damage_type: necrotic
+# действие без движка, только текст: Похищение жизни: максимум HP цели уменьшается на полученный урон.
+# действие без движка, только текст: Создание призрака: труп гуманоида в 10 фт., мёртвый не дольше минуты, встаёт Призраком под властью рейфа (не больше семи).

@@ -1,0 +1,43 @@
+id: hill_giant
+name: Холмовой великан
+source: srd-5.2
+license: CC-BY-4.0
+size: huge
+creature_type: giant
+speed_ft: 40
+skills:
+  perception: 2
+ac: 13
+hp: 105
+hp_dice: 10d12+40
+cr: '5'
+abilities:
+  str: 21
+  dex: 8
+  con: 19
+  int: 5
+  wis: 9
+  cha: 6
+actions:
+- name: Дубина-дерево
+  kind: melee
+  attack_bonus: 8
+  reach_ft: 10
+  damage_dice: 3d8+5
+  damage_type: bludgeoning
+  on_hit:
+    condition: prone
+    max_size: large
+- name: Бросок мусора
+  kind: ranged
+  attack_bonus: 8
+  range_normal_ft: 60
+  range_long_ft: 240
+  damage_dice: 2d10+5
+  damage_type: bludgeoning
+  on_hit:
+    condition: poisoned
+    duration: target_turn
+multiattack:
+- action: Дубина-дерево
+  count: 2

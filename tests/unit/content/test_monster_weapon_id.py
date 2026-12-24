@@ -56,6 +56,8 @@ def test_weapon_id_must_be_a_string():
         ("goblin_warrior", "Короткий лук", "shortbow"),
         ("goblin_boss", "Скимитар", "scimitar"),
         ("goblin_boss", "Короткий лук", "shortbow"),
+        ("knight", "Двуручный меч", "greatsword"),
+        ("knight", "Тяжёлый арбалет", "heavy_crossbow"),
     ],
 )
 def test_srd_monster_action_is_marked_with_its_weapon(registry, monster_id, name, weapon_id):

@@ -1,0 +1,42 @@
+id: ettin
+name: Эттин
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: giant
+speed_ft: 40
+skills:
+  perception: 4
+ac: 12
+hp: 85
+hp_dice: 10d10+30
+cr: '4'
+abilities:
+  str: 21
+  dex: 8
+  con: 17
+  int: 6
+  wis: 10
+  cha: 8
+actions:
+- name: Боевой топор
+  kind: melee
+  attack_bonus: 7
+  reach_ft: 5
+  damage_dice: 2d8+5
+  damage_type: slashing
+  on_hit:
+    condition: prone
+    max_size: large
+- name: Моргенштерн
+  kind: melee
+  attack_bonus: 7
+  reach_ft: 5
+  damage_dice: 2d8+5
+  damage_type: piercing
+multiattack:
+- action: Боевой топор
+  count: 1
+- action: Моргенштерн
+  count: 1
+# действие без движка, только текст: Моргенштерн: цель с помехой на следующий бросок атаки до конца своего следующего хода.

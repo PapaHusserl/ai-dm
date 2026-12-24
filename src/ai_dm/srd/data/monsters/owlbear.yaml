@@ -1,0 +1,30 @@
+id: owlbear
+name: Совомедведь
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: monstrosity
+speed_ft: 40
+skills:
+  perception: 5
+ac: 13
+hp: 59
+hp_dice: 7d10+21
+cr: '3'
+abilities:
+  str: 20
+  dex: 12
+  con: 17
+  int: 3
+  wis: 12
+  cha: 7
+actions:
+- name: Разрыв
+  kind: melee
+  attack_bonus: 7
+  reach_ft: 5
+  damage_dice: 2d8+5
+  damage_type: slashing
+multiattack:
+- action: Разрыв
+  count: 2
