@@ -18,11 +18,11 @@ abilities:
   wis: 14
   cha: 14
 damage_resistances:
-- force
-- necrotic
-- psychic
-- radiant
-- thunder
+- acid
+- cold
+- fire
+- lightning
+- poison
 condition_immunities:
 - charmed
 - frightened
@@ -41,10 +41,11 @@ breath:
   save: dex
   dc: 0
   dice: 2d6
-  damage_type: force
+  damage_type: cold
 summon:
   base_circle: 5
   ac_per_circle: 1
   hp_per_circle: 10
   damage_per_circle: 1
   attacks_half_circle: true
+  shared_resist: cold

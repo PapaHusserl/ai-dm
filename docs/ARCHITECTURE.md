@@ -393,6 +393,15 @@ ai-dm/
     Умения 6–10 воинских классов (К8): `combat/actions/brutal.py`, `monk_focus.py`, `hunter_tactics.py`,
     `paladin_channel.abjure_*`; `rules/evasion.py`, `rules/paladin_aura.py`, `roll_pipeline.reliable_term`;
     догон выборов при `/load` — `progression.styles_owed` / `tactics_owed`, `app.next_catchup`.
+    Заклинатели 6–10 (К9): виды эффекта `sentry` (`combat/sentries.py` — стражи и Стена огня), длящиеся эффекты
+    (`combat/actions/cast_lasting.py`, повтор в `end_turn`), преграды (`combat/barriers.py`), контроль
+    (`control.py`, `telekinesis.py`, приказы — `orders.py`), призывы со статблоком (`conjured.py`; блок растёт по id
+    «база@круг:бонус:СЛ[:мод]» — `content/summon_scale.py`, поле `summon` монстра). Умения: `rules/discoveries.py`,
+    `countercharm.py`, `intervention.py`, `natural_recovery.py`, `elemental_affinity.py`, `dark_luck.py`,
+    `fiendish_resilience.py`, `contact_patron.py`; удары `combat/actions/blessed.py`, Жизнепийца и Дар —
+    `pact_gifts.py`; Лепка и Усиленное — `cast_support`. Поля запросов: `saving_throw.against`,
+    `cast_spell.divine_intervention` / `natural_recovery` / `contact_patron`, `rest.resilience_swap`. Догон
+    6–10 — `rules/caster_catchup.py`, меню — `app.choose_caster`.
 18. **Контроллеры и тактика** — `Controller.choose(options, ctx)`, `available_actions` со стабильными id,
     `EngineTactics` (детерминированная; порядок: `pick_special`, `pick_shove` -- толчок вниз раз за бой при kill/drive_off,
     `step_to_weapon` -- шаг к своему выбитому оружию в соседней зоне), `ScriptedController`, `AutoHeroController`.

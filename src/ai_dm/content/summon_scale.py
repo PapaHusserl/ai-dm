@@ -1,17 +1,19 @@
 import re
 
-# Статблок призыва под круг ячейки и заклинателя (К9.6б, решение 14): id «база@круг:бонус:СЛ».
+# Статблок призыва под круг ячейки и заклинателя (К9.6б, решение 14): id «база@круг:бонус:СЛ[:мод]»;
+# мод -- модификатор заклинательной характеристики (К9.15: удар предмета), в старых id его нет.
 # Реестр собирает такой блок по первому запросу, поэтому id годится и в сейв (Minion.monster_id).
 
 SEP = "@"
 DICE = re.compile(r"^(\d+)d(\d+)([+-]\d+)?$")
 
 
-def scaled_id(base_id: str, circle: int, attack_bonus: int, dc: int) -> str:
-    return f"{base_id}{SEP}{circle}:{attack_bonus}:{dc}"
+def scaled_id(base_id: str, circle: int, attack_bonus: int, dc: int, mod: int | None = None) -> str:
+    tail = "" if mod is None else f":{mod}"
+    return f"{base_id}{SEP}{circle}:{attack_bonus}:{dc}{tail}"
 
 
-SUFFIX = re.compile(r"^\d+:-?\d+:\d+$")
+SUFFIX = re.compile(r"^\d+:-?\d+:\d+(:-?\d+)?$")
 
 
 def is_scaled(monster_id: str) -> bool:
@@ -37,14 +39,15 @@ def grow_dice(expr: str, dice: int, bonus: int) -> str:
 
 def build(base, monster_id: str):
     # base -- Monster с блоком summon; растёт КД, HP, урон действий; бонус атаки и СЛ -- заклинателя
-    circle, attack_bonus, dc = (int(x) for x in monster_id.split(SEP)[1].split(":"))
+    circle, attack_bonus, dc, *rest = (int(x) for x in monster_id.split(SEP)[1].split(":"))
     scale = base.summon
     steps = circle - scale.base_circle
+    flat = steps * scale.damage_per_circle + (rest[0] if rest and scale.caster_mod_damage else 0)
     actions = [
         action.model_copy(update={
             "attack_bonus": attack_bonus if action.attack_bonus is not None else None,
             "damage_dice": None if action.damage_dice is None else grow_dice(
-                action.damage_dice, steps * scale.dice_per_circle, steps * scale.damage_per_circle
+                action.damage_dice, steps * scale.dice_per_circle, flat
             ),
         })
         for action in base.actions

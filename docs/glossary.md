@@ -38,6 +38,32 @@
 | Heightened Focus | Обострённый фокус | `heightened_focus` | монах 10 ур. |
 | Self-Restoration | Самовосстановление | `self_restoration` | монах 10 ур. |
 | Reliable Talent | Надёжный талант | `reliable_talent` | плут 7 ур. |
+| Sculpt Spells | Лепка заклинаний | `sculpt_spells` | Воплотитель 6 ур.: союзники в области не задеты (К9) |
+| Empowered Evocation | Усиленное воплощение | `empowered_evocation` | Воплотитель 10 ур.: + мод. Инт к одному броску урона (К9) |
+| Dark One's Own Luck | Удача Тёмного | `dark_ones_own_luck` | Исчадие 6 ур.: +1d10 на провале (К9) |
+| Contact Patron | Связь с покровителем | `contact_patron` | колдун 9 ур.: Связь с иным планом без ячейки (К9) |
+| Fiendish Resilience | Стойкость исчадия | `fiendish_resilience` | Исчадие 10 ур.: сопротивление типу, смена на отдыхе (К9) |
+| Elemental Affinity | Родство со стихией | `elemental_affinity` | Драконья магия 6 ур.: сопротивление и + мод. Хар (К9) |
+| Sorcery Incarnate | Воплощённое чародейство | `sorcery_incarnate` | чародей 7 ур.: две Метамагии под Врождённым (К9) |
+| Natural Recovery | Естественное восстановление | `natural_recovery` | Круг земли 6 ур. (К9) |
+| Elemental Fury | Ярость стихий | `elemental_fury` | друид 7 ур.: Мощное заклинательство или Первобытный удар (К9) |
+| Primal Strike | Первобытный удар | `primal_strike` | вариант Ярости стихий: +1d8, тип выбирает игрок (К9) |
+| Nature's Ward | Защита природы | `natures_ward` | Круг земли 10 ур. (К9) |
+| Blessed Healer | Благословенный целитель | `blessed_healer` | Домен жизни 6 ур. (К9) |
+| Blessed Strikes | Благословенные удары | `blessed_strikes` | жрец 7 ур.: Божественный удар или Мощное заклинательство (К9) |
+| Divine Strike | Божественный удар | `divine_strike` | вариант Благословенных ударов: +1d8 излучением (К9) |
+| Potent Spellcasting | Мощное заклинательство | `potent_spellcasting` | жрец и друид 7 ур.: + мод. Мдр к урону заговора (К9) |
+| Divine Intervention | Божественное вмешательство | `divine_intervention` | жрец 10 ур.: заклинание до 5 круга без ячейки (К9) |
+| Magical Discoveries | Магические открытия | `magical_discoveries` | Коллегия знаний 6 ур.: два заклинания чужих списков (К9) |
+| Countercharm | Контрочарование | `countercharm` | бард 7 ур.: переброс спасброска с преимуществом (К9) |
+| Magical Secrets | Магические тайны | `magical_secrets` | бард 10 ур. (К9) |
+| Ascendant Step | Восходящий шаг | `ascendant_step` | воззвание, колдун 5 ур. (К9) |
+| Whispers of the Grave | Шёпот могилы | `whispers_of_the_grave` | воззвание, колдун 7 ур. (К9) |
+| Gift of the Protectors | Дар защитников | `gift_of_the_protectors` | воззвание, колдун 9 ур. (К9) |
+| Lifedrinker | Жизнепийца | `lifedrinker` | воззвание, колдун 9 ур. (К9) |
+| Visions of Distant Realms | Видения далёких миров | `visions_of_distant_realms` | воззвание, колдун 9 ур. (К9) |
+| Domain/Land/Patron spells | Заклинания подкласса (7, 9 уровень) | `life_domain_spells_7` и др. | всегда подготовлены (К9.7) |
+| Damage type option | Кислота, Холод, Огонь, Молния, Яд… | `affinity_<тип>`, `fiendish_<тип>` | варианты Родства и Стойкости; гром — «Звук» (К9) |
 | Supreme Sneak | Непревзойдённая скрытность | `supreme_sneak` | Вор 9 ур. |
 | Aura of Protection | Аура защиты | `aura_of_protection` | паладин 6 ур. |
 | Aura of Devotion | Аура преданности | `aura_of_devotion` | Преданность 7 ур. |
@@ -313,6 +339,78 @@
 | Web | Паутина | `web` | К3 |
 | Wind Wall | Стена ветра | `wind_wall` | К8с |
 | Zone of Truth | Зона правды | `zone_of_truth` | К3 |
+| Animate Objects | Оживление предметов | `animate_objects` | 5 круг, К9 |
+| Antilife Shell | Преграда жизни | `antilife_shell` | 5 круг, К9 |
+| Arcane Eye | Магический глаз | `arcane_eye` | 4 круг, К9 |
+| Arcane Hand | Магическая длань | `arcane_hand` | 5 круг, К9 |
+| Aura of Life | Аура жизни | `aura_of_life` | 4 круг, К9 |
+| Awaken | Пробуждение разума | `awaken` | 5 круг, К9 |
+| Banishment | Изгнание | `banishment` | 4 круг, К9 |
+| Black Tentacles | Чёрные щупальца | `black_tentacles` | 4 круг, К9 |
+| Blight | Увядание | `blight` | 4 круг, К9 |
+| Charm Monster | Очарование чудовища | `charm_monster` | 4 круг, К9 |
+| Cloudkill | Смертельное облако | `cloudkill` | 5 круг, К9 |
+| Commune | Общение с божеством | `commune` | 5 круг, К9 |
+| Commune with Nature | Единение с природой | `commune_with_nature` | 5 круг, К9 |
+| Compulsion | Принуждение | `compulsion` | 4 круг, К9 |
+| Cone of Cold | Конус холода | `cone_of_cold` | 5 круг, К9 |
+| Confusion | Смятение | `confusion` | 4 круг, К9 |
+| Conjure Elemental | Призыв элементаля | `conjure_elemental` | 5 круг, К9 |
+| Conjure Minor Elementals | Призыв малых элементалей | `conjure_minor_elementals` | 4 круг, К9 |
+| Conjure Woodland Beings | Призыв лесных существ | `conjure_woodland_beings` | 4 круг, К9 |
+| Contact Other Plane | Связь с иным планом | `contact_other_plane` | 5 круг, К9 |
+| Contagion | Заражение | `contagion` | 5 круг, К9 |
+| Control Water | Управление водами | `control_water` | 4 круг, К9 |
+| Creation | Сотворение | `creation` | 5 круг, К9 |
+| Death Ward | Защита от смерти | `death_ward` | 4 круг, К9 |
+| Dimension Door | Переносящая дверь | `dimension_door` | 4 круг, К9 |
+| Dispel Evil and Good | Развеивание добра и зла | `dispel_evil_and_good` | 5 круг, К9 |
+| Divination | Предсказание | `divination` | 4 круг, К9 |
+| Dominate Beast | Подчинение зверя | `dominate_beast` | 4 круг, К9 |
+| Dominate Person | Подчинение личности | `dominate_person` | 5 круг, К9 |
+| Dream | Сновидение | `dream` | 5 круг, К9 |
+| Fabricate | Изготовление | `fabricate` | 4 круг, К9 |
+| Faithful Hound | Верный пёс | `faithful_hound` | 4 круг, К9 |
+| Fire Shield | Огненный щит | `fire_shield` | 4 круг, К9 |
+| Flame Strike | Огненный столп | `flame_strike` | 5 круг, К9 |
+| Freedom of Movement | Свобода перемещения | `freedom_of_movement` | 4 круг, К9 |
+| Geas | Обет | `geas` | 5 круг, К9 |
+| Giant Insect | Гигантское насекомое | `giant_insect` | 4 круг, К9 |
+| Greater Invisibility | Высшая невидимость | `greater_invisibility` | 4 круг, К9 |
+| Greater Restoration | Высшее восстановление | `greater_restoration` | 5 круг, К9 |
+| Guardian of Faith | Страж веры | `guardian_of_faith` | 4 круг, К9 |
+| Hallow | Освящение | `hallow` | 5 круг, К9 |
+| Hallucinatory Terrain | Мираж | `hallucinatory_terrain` | 4 круг, К9 |
+| Hold Monster | Удержание чудовища | `hold_monster` | 5 круг, К9 |
+| Ice Storm | Град | `ice_storm` | 4 круг, К9 |
+| Insect Plague | Нашествие насекомых | `insect_plague` | 5 круг, К9 |
+| Legend Lore | Знание легенд | `legend_lore` | 5 круг, К9 |
+| Locate Creature | Поиск существа | `locate_creature` | 4 круг, К9 |
+| Mass Cure Wounds | Множественное лечение ран | `mass_cure_wounds` | 5 круг, К9 |
+| Mislead | Фальшивый двойник | `mislead` | 5 круг, К9 |
+| Modify Memory | Изменение памяти | `modify_memory` | 5 круг, К9 |
+| Passwall | Создание прохода | `passwall` | 5 круг, К9 |
+| Phantasmal Killer | Воображаемый убийца | `phantasmal_killer` | 4 круг, К9 |
+| Planar Binding | Планарные узы | `planar_binding` | 5 круг, К9 |
+| Polymorph | Превращение | `polymorph` | 4 круг, К9 |
+| Private Sanctum | Личное убежище | `private_sanctum` | 4 круг, К9 |
+| Raise Dead | Оживление | `raise_dead` | 5 круг, К9 |
+| Reincarnate | Реинкарнация | `reincarnate` | 5 круг, К9 |
+| Resilient Sphere | Упругая сфера | `resilient_sphere` | 4 круг, К9 |
+| Scrying | Наблюдение | `scrying` | 5 круг, К9 |
+| Secret Chest | Тайный сундук | `secret_chest` | 4 круг, К9 |
+| Seeming | Притворство | `seeming` | 5 круг, К9 |
+| Stone Shape | Изменение формы камня | `stone_shape` | 4 круг, К9 |
+| Stoneskin | Каменная кожа | `stoneskin` | 4 круг, К9 |
+| Summon Dragon | Призыв дракона | `summon_dragon` | 5 круг, К9 |
+| Telekinesis | Телекинез | `telekinesis` | 5 круг, К9 |
+| Telepathic Bond | Телепатическая связь | `telepathic_bond` | 5 круг, К9 |
+| Teleportation Circle | Круг телепортации | `teleportation_circle` | 5 круг, К9 |
+| Tree Stride | Древесный путь | `tree_stride` | 5 круг, К9 |
+| Vitriolic Sphere | Едкая сфера | `vitriolic_sphere` | 4 круг, К9 |
+| Wall of Fire | Стена огня | `wall_of_fire` | 4 круг, К9 |
+| Wall of Force | Стена силы | `wall_of_force` | 5 круг, К9 |
+| Wall of Stone | Каменная стена | `wall_of_stone` | 5 круг, К9 |
 
 ## Оружие, доспехи, предметы
 

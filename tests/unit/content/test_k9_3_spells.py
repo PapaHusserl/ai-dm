@@ -59,8 +59,8 @@ def test_utility_spell(registry, spell_id):
 
 
 @pytest.mark.parametrize("spell_id, casting_time", [
-    ("awaken", "1h"), ("hallow", "1h"), ("planar_binding", "1h"), ("reincarnate", "1h"),
-    ("arcane_eye", "action"), ("scrying", "1m"),
+    ("awaken", "8h"), ("hallow", "24h"), ("planar_binding", "1h"), ("reincarnate", "1h"),
+    ("arcane_eye", "action"), ("scrying", "10m"),
 ])
 def test_casting_time(registry, spell_id, casting_time):
     assert registry.get("spell", spell_id).casting_time == casting_time

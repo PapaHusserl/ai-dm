@@ -1,5 +1,5 @@
 id: private_sanctum
-name: Убежище Морденкайнена
+name: Личное убежище
 description: "На сутки вы защищаете куб до 100 фт.: выбираете, что внутрь не проникает — звук, взгляд снаружи, сенсоры прорицаний, телепортация, межпланарные путешествия. Ячейка 5 круга и выше увеличивает куб на 100 фт.; сотворение здесь каждый день год подряд делает защиту постоянной."
 source: srd-5.2
 license: CC-BY-4.0
@@ -7,7 +7,7 @@ level: 4
 school: abjuration
 range_kind: ranged
 range_ft: 120
-casting_time: 1m
+casting_time: 10m
 duration: 24h
 classes:
 - wizard

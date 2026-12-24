@@ -48,3 +48,4 @@ summon:
   hp_per_circle: 10
   damage_per_circle: 1
   attacks_half_circle: true
+  shared_resist: lightning

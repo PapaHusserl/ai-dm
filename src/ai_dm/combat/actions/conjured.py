@@ -56,7 +56,11 @@ def monster_for(hero, registry, spell, circle, base_id) -> str:
     # id блока под круг и заклинателя
     attack = spell_attack_bonus(hero, registry, spell.id)
     dc = spell_save_dc(hero, registry, spell.id)
-    return scaled_id(base_id, circle, attack, dc)
+    if not registry.get("monster", base_id).summon.caster_mod_damage:
+        return scaled_id(base_id, circle, attack, dc)
+    # удар большого и огромного предмета: + модификатор заклинательной характеристики (К9.15)
+    mod = ability_mod(hero, spellcasting_ability(hero, registry, spell.id))
+    return scaled_id(base_id, circle, attack, dc, mod)
 
 
 def cast(engine, ref, spell, target, circle) -> list[DomainEvent]:
@@ -90,9 +94,23 @@ def cast(engine, ref, spell, target, circle) -> list[DomainEvent]:
         order.insert(place, one)
         place += 1
         engine.controllers[one] = EngineTactics(engine)
+    share(engine, ref, spell, monster)
     times = f" ×{count}" if count > 1 else ""
     engine.log(f"{engine.name(ref)}: {spell.name} — {monster.name}{times} рядом")
     return []
+
+
+def share(engine, ref, spell, monster) -> None:
+    # «Общие сопротивления» Драконьего духа: заклинателю -- сопротивление семейства на концентрацию
+    damage_type = monster.summon.shared_resist
+    if damage_type is None:
+        return
+    engine.creature(ref).active_effects.append(
+        ActiveEffect(
+            id=spell.id, source=ref, kind="resist", params={"damage_type": damage_type},
+            expires=Expiry(kind="concentration", owner=ref),
+        )
+    )
 
 
 def mark(ref, spell) -> ActiveEffect:

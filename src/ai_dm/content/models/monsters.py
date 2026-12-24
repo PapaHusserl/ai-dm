@@ -82,6 +82,10 @@ class SummonScale(ContentModel):
     dice_per_circle: int = 0
     # число атак каждого шага мультиатаки -- половина круга
     attacks_half_circle: bool = False
+    # к урону действий -- мод заклинательной характеристики (удар большого и огромного предмета)
+    caster_mod_damage: bool = False
+    # «Общие сопротивления» (Драконий дух, решение 32 К9): это сопротивление -- заклинателю до конца
+    shared_resist: str | None = None
 
 
 class MultiattackStep(ContentModel):

@@ -83,8 +83,9 @@ def test_insect_block_grows_with_circle(registry):
 def test_dragon_and_objects_blocks(registry):
     dragon = registry.get("monster", scaled_id("draconic_spirit_gem", 6, 8, 16))
     assert (dragon.ac, dragon.hp, dragon.multiattack[0].count) == (20, 60, 3)
-    assert dragon.breath.dc == 16 and dragon.breath.damage_type == "force"
-    assert "psychic" in dragon.damage_resistances
+    # решение 32 К9: сопротивления SRD у всех семейств, самоцветный дышит холодом
+    assert dragon.breath.dc == 16 and dragon.breath.damage_type == "cold"
+    assert dragon.damage_resistances == ["acid", "cold", "fire", "lightning", "poison"]
     huge = registry.get("monster", scaled_id("animated_object_huge", 7, 8, 16))
     assert (huge.ac, huge.hp, huge.actions[0].damage_dice) == (15, 40, "4d12+3")
     medium = registry.get("monster", scaled_id("animated_object_medium", 5, 8, 16))
@@ -548,7 +549,7 @@ def test_breath_log_lines(registry, cfg):
     log = engine.state.log
     assert f"  {dragon.name}: дыхание" in log
     roll = [line for line in log if line.startswith("  Дыхание: 2d6 (")]
-    assert len(roll) == 1 and roll[0].endswith("силовой")
+    assert len(roll) == 1 and roll[0].endswith("холодный")
     assert f"  {engine.name('goblin_1')}: {engine.hp_text('goblin_1')}" in log
 
 

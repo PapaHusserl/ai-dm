@@ -7,7 +7,7 @@ level: 4
 school: illusion
 range_kind: ranged
 range_ft: 300
-casting_time: 1m
+casting_time: 10m
 duration: 24h
 classes:
 - bard

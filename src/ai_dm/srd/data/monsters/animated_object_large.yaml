@@ -14,7 +14,7 @@ abilities:
   dex: 10
   con: 10
   int: 3
-  wis: 10
+  wis: 3
   cha: 1
 damage_immunities:
 - poison
@@ -35,3 +35,4 @@ actions:
 summon:
   base_circle: 5
   dice_per_circle: 1
+  caster_mod_damage: true
