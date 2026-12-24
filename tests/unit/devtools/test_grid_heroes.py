@@ -134,6 +134,16 @@ ALL_CLASSES = [
 ]
 
 
+# К10.1: сетка до 10 ур. -- герой каждого из 12 классов собирается на 6-10 ур.
+@pytest.mark.parametrize("class_id", CLASSES)
+@pytest.mark.parametrize("level", [6, 7, 8, 9, 10])
+def test_k10_build_hero_reaches_levels_6_to_10(registry, class_id, level):
+    hero = build_hero(class_id, level, registry)
+    assert hero.sheet.level == level
+    assert hero.sheet.level_history == [class_id] * level
+    assert max(hero.sheet.abilities.values()) <= 20
+
+
 # К8.1: третье ASI воина (6 ур.) не уводит характеристику выше 20 -- герои 10 ур. собираются
 @pytest.mark.parametrize("class_id", ALL_CLASSES)
 def test_k8_every_class_builds_at_10(registry, class_id):

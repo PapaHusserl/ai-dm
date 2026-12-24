@@ -13,7 +13,9 @@ from ai_dm.game.difficulty import DIFFICULTIES
 
 # сцены сетки: имя сценария sim_combat; cellar -- подвал Вейла, состав по бюджету боя
 SCENES = {"goblins3": "goblins3", "cellar": "cellar"}
-LEVELS = range(1, 6)
+LEVELS = range(1, 11)
+# уровни, которые считает сцена; goblins3 для 6-10 слишком лёгкая (К10, решение 2)
+SCENE_LEVELS = {"goblins3": range(1, 6), "cellar": range(1, 11)}
 BASELINE_PATH = Path(__file__).resolve().parents[3] / "devtools" / "sim_grid_baseline.yaml"
 DEFAULT_SEEDS = 200
 DEFAULT_TOLERANCE_PP = 10
@@ -71,8 +73,11 @@ def run_grid(context, grid, seeds, difficulty=None) -> list[Row]:
     classes, levels, scenes = grid
     rows = []
     for scene in scenes:
+        scene_levels = SCENE_LEVELS.get(scene, LEVELS)
         for class_id in classes:
             for level in levels:
+                if level not in scene_levels:
+                    continue
                 cell = run_cell((class_id, level, scene), context, seeds, difficulty)
                 rows.append(Row(scene, class_id, level, cell))
     return rows
@@ -97,6 +102,8 @@ def compare(rows, baseline, tolerance) -> list[str]:
     # клетки хуже базовой линии больше чем на tolerance п.п.; клетки без базовой -- тоже строка
     lines = []
     for row in rows:
+        if row.level not in SCENE_LEVELS.get(row.scene, LEVELS):
+            continue
         known = baseline.get(row.scene, {}).get(row.class_id, {})
         label = f"{row.class_id} {row.level} ур."
         if row.level not in known:
@@ -110,8 +117,10 @@ def compare(rows, baseline, tolerance) -> list[str]:
     return lines
 
 
-def baseline_data(rows, seeds, tolerance) -> dict:
-    data = {"seeds": seeds, "tolerance_pp": tolerance}
+def baseline_data(rows, seeds, tolerance, old=None) -> dict:
+    # old -- прежний файл базы: непосчитанные клетки сохраняются
+    data = dict(old or {})
+    data.update({"seeds": seeds, "tolerance_pp": tolerance})
     for row in rows:
         scene = data.setdefault(row.scene, {})
         scene.setdefault(row.class_id, {})[row.level] = round(row.cell.share, 1)
@@ -138,7 +147,10 @@ def main(argv=None) -> int:
     for line in table_lines(rows):
         print(line)
     if args.write_baseline:
-        data = baseline_data(rows, args.seeds, DEFAULT_TOLERANCE_PP)
+        old = None
+        if args.baseline.exists():
+            old = yaml.safe_load(args.baseline.read_text(encoding="utf-8"))
+        data = baseline_data(rows, args.seeds, DEFAULT_TOLERANCE_PP, old)
         args.baseline.write_text(
             yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
         )

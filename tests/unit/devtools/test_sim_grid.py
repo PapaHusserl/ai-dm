@@ -58,7 +58,79 @@ def run_main(argv, capsys):
 
 def test_scenes_and_levels():
     assert SCENES == {"goblins3": "goblins3", "cellar": "cellar"}
-    assert list(LEVELS) == [1, 2, 3, 4, 5]
+    assert list(LEVELS) == list(range(1, 11))
+
+
+# К10.1: у сцены свои уровни; клетка вне них не считается
+
+def test_scene_levels_goblins3_1_to_5_cellar_1_to_10():
+    from ai_dm.devtools.sim_grid import SCENE_LEVELS
+
+    assert list(SCENE_LEVELS) == ["goblins3", "cellar"]
+    assert list(SCENE_LEVELS["goblins3"]) == [1, 2, 3, 4, 5]
+    assert list(SCENE_LEVELS["cellar"]) == list(range(1, 11))
+
+
+def test_run_grid_skips_cells_outside_the_scene_levels(registry, cfg, monkeypatch):
+    calls = []
+
+    def fake(cell, context, seeds, difficulty=None):
+        calls.append(cell)
+        return Cell(1, 0, 0, 1.0)
+
+    monkeypatch.setattr(sim_grid, "run_cell", fake)
+    rows = run_grid((registry, cfg), (["fighter"], [4, 5, 6, 10], ["goblins3", "cellar"]),
+                    range(1))
+    assert [(r.scene, r.level) for r in rows] == [
+        ("goblins3", 4), ("goblins3", 5),
+        ("cellar", 4), ("cellar", 5), ("cellar", 6), ("cellar", 10),
+    ]
+    assert ("fighter", 6, "goblins3") not in calls
+    assert len(calls) == 6
+
+
+def test_run_grid_level_outside_the_scene_does_not_stop_the_later_levels(
+    registry, cfg, monkeypatch
+):
+    monkeypatch.setattr(sim_grid, "run_cell", lambda *args, **kwargs: Cell(1, 0, 0, 1.0))
+    rows = run_grid((registry, cfg), (["fighter"], [6, 4], ["goblins3"]), range(1))
+    assert [(r.scene, r.level) for r in rows] == [("goblins3", 4)]
+
+
+def test_compare_level_outside_the_scene_does_not_stop_the_later_rows():
+    rows = [row(level=7), row(level=1, share_wins=0, total=5)]
+    assert compare(rows, baseline(90.0, level=1), 10) == [
+        "fighter 1 ур.: 0 % < базовой 90 % − 10 п.п."
+    ]
+
+
+def test_run_grid_full_default_grid_is_60_plus_120_rows(registry, cfg, monkeypatch):
+    monkeypatch.setattr(sim_grid, "run_cell", lambda *args, **kwargs: Cell(1, 0, 0, 1.0))
+    rows = run_grid((registry, cfg), (CLASSES, LEVELS, ["goblins3", "cellar"]), range(1))
+    assert len([r for r in rows if r.scene == "goblins3"]) == 60
+    assert len([r for r in rows if r.scene == "cellar"]) == 120
+    assert max(r.level for r in rows if r.scene == "goblins3") == 5
+    assert max(r.level for r in rows if r.scene == "cellar") == 10
+
+
+def test_compare_cell_outside_the_scene_levels_is_not_no_baseline():
+    assert compare([row(level=7, scene="goblins3")], {}, 10) == []
+
+
+def test_compare_cell_outside_the_scene_levels_is_not_checked_even_with_a_line():
+    assert compare([row(level=6, share_wins=0, total=5)], baseline(90.0, level=6), 10) == []
+
+
+def test_compare_cellar_level_10_without_baseline_is_no_baseline():
+    rows = [row(level=10, scene="cellar")]
+    assert compare(rows, {}, 10) == ["fighter 10 ур.: нет базовой линии"]
+
+
+def test_compare_cellar_level_10_below_the_line():
+    rows = [row(level=10, share_wins=0, total=5, scene="cellar")]
+    assert compare(rows, baseline(50.0, level=10, scene="cellar"), 10) == [
+        "fighter 10 ур.: 0 % < базовой 50 % − 10 п.п."
+    ]
 
 
 # Cell
@@ -206,7 +278,8 @@ def test_run_grid_full_grid_has_60_rows(registry, cfg, monkeypatch):
     monkeypatch.setattr(sim_grid, "run_cell", fake)
     rows = run_grid((registry, cfg), (CLASSES, LEVELS, ["goblins3"]), range(2))
     assert len(rows) == 60
-    assert {(r.class_id, r.level) for r in rows} == {(c, n) for c in CLASSES for n in LEVELS}
+    # К10.1: goblins3 считает только 1–5 из LEVELS 1–10
+    assert {(r.class_id, r.level) for r in rows} == {(c, n) for c in CLASSES for n in range(1, 6)}
     assert calls[0] == ("fighter", 1, "goblins3", [0, 1], None)
 
 
@@ -366,12 +439,43 @@ def test_main_runs_the_classes_and_levels_asked(tmp_path, capsys):
     assert len(cells) == 4
 
 
-def test_main_default_grid_is_two_scenes_of_60_cells(capsys, monkeypatch):
-    # К6 П4: 12 классов × 5 уровней на сцену
+def test_main_default_grid_is_60_cells_of_goblins3_and_120_of_cellar(capsys, monkeypatch):
+    # К10.1: 12 классов × свои уровни сцены (goblins3 1-5, cellar 1-10)
     monkeypatch.setattr(sim_grid, "run_cell", lambda *args, **kwargs: Cell(1, 0, 0, 1.0))
     code, out = run_main(["--seeds", "1"], capsys)
     assert code == 0
-    assert len([line for line in out.splitlines() if " ур.:" in line]) == 120
+    assert len([line for line in out.splitlines() if " ур.:" in line]) == 180
+
+
+def test_main_default_levels_are_1_to_10(capsys, monkeypatch):
+    seen = {}
+
+    def fake(context, grid, seeds, difficulty=None):
+        seen["levels"] = grid[1]
+        return []
+
+    monkeypatch.setattr(sim_grid, "run_grid", fake)
+    main([])
+    assert list(seen["levels"]) == list(range(1, 11))
+
+
+def test_main_levels_outside_a_scene_are_not_run_and_not_checked(tmp_path, capsys, monkeypatch):
+    calls = []
+
+    def fake(cell, context, seeds, difficulty=None):
+        calls.append(cell)
+        return Cell(1, 0, 0, 1.0)
+
+    monkeypatch.setattr(sim_grid, "run_cell", fake)
+    data = {"seeds": 3, "tolerance_pp": 10, "cellar": {"fighter": {7: 0.0}}}
+    (tmp_path / "base.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    argv = ["--seeds", "1", "--classes", "fighter", "--levels", "7", "--scene", "goblins3",
+            "cellar", "--baseline", str(tmp_path / "base.yaml"), "--check"]
+    code, out = run_main(argv, capsys)
+    assert calls == [("fighter", 7, "cellar")]
+    assert code == 0
+    assert "нет базовой линии" not in out
+    assert "Сцена goblins3" not in out
 
 
 def test_main_passes_seeds_and_difficulty(capsys, monkeypatch):
@@ -456,6 +560,74 @@ def test_write_baseline_writes_yaml_with_seeds_and_tolerance(tmp_path, capsys):
     assert list(data["goblins3"]["fighter"]) == [1]
     assert 0 <= data["goblins3"]["fighter"][1] <= 100
     assert "базовая линия записана" in out
+
+
+# К10.1: частичная запись сливает клетки с файлом, а не затирает его
+
+def old_baseline(tmp_path):
+    data = {
+        "seeds": 200, "tolerance_pp": 10,
+        "goblins3": {"fighter": {1: 55.5, 2: 60.0}, "wizard": {1: 10.0}},
+        "cellar": {"fighter": {1: 70.0}},
+    }
+    (tmp_path / "base.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return data
+
+
+def read_base(tmp_path):
+    return yaml.safe_load((tmp_path / "base.yaml").read_text(encoding="utf-8"))
+
+
+def test_partial_write_baseline_replaces_only_the_cells_run(tmp_path, capsys):
+    old_baseline(tmp_path)
+    run_main(small(tmp_path, "--write-baseline"), capsys)
+    data = read_base(tmp_path)
+    assert data["goblins3"]["fighter"][1] != 55.5
+    assert 0 <= data["goblins3"]["fighter"][1] <= 100
+
+
+def test_partial_write_baseline_keeps_other_levels_classes_and_scenes(tmp_path, capsys):
+    old = old_baseline(tmp_path)
+    run_main(small(tmp_path, "--write-baseline"), capsys)
+    data = read_base(tmp_path)
+    assert data["goblins3"]["fighter"][2] == 60.0
+    assert data["goblins3"]["wizard"] == {1: 10.0}
+    assert data["cellar"] == old["cellar"]
+
+
+def test_partial_write_baseline_adds_a_new_cell_to_the_old_ones(tmp_path, capsys):
+    old_baseline(tmp_path)
+    argv = ["--seeds", "1", "--classes", "rogue", "--levels", "1", "--scene", "goblins3",
+            "--baseline", str(tmp_path / "base.yaml"), "--write-baseline"]
+    run_main(argv, capsys)
+    data = read_base(tmp_path)
+    assert sorted(data["goblins3"]) == ["fighter", "rogue", "wizard"]
+    assert data["goblins3"]["fighter"] == {1: 55.5, 2: 60.0}
+
+
+def test_partial_write_baseline_adds_a_new_scene_after_the_old_ones(tmp_path, capsys):
+    data = {"seeds": 200, "tolerance_pp": 10, "goblins3": {"fighter": {1: 55.5}}}
+    (tmp_path / "base.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    argv = ["--seeds", "1", "--classes", "fighter", "--levels", "6", "--scene", "cellar",
+            "--baseline", str(tmp_path / "base.yaml"), "--write-baseline"]
+    run_main(argv, capsys)
+    data = read_base(tmp_path)
+    assert list(data) == ["seeds", "tolerance_pp", "goblins3", "cellar"]
+    assert data["goblins3"] == {"fighter": {1: 55.5}}
+    assert list(data["cellar"]["fighter"]) == [6]
+
+
+def test_write_baseline_without_a_file_writes_just_the_cells_run(tmp_path, capsys):
+    run_main(small(tmp_path, "--write-baseline"), capsys)
+    data = read_base(tmp_path)
+    assert list(data["goblins3"]) == ["fighter"]
+    assert list(data["goblins3"]["fighter"]) == [1]
+
+
+def test_partial_write_baseline_then_check_in_one_run_uses_the_merged_file(tmp_path, capsys):
+    old_baseline(tmp_path)
+    code, _ = run_main(small(tmp_path, "--write-baseline", "--check"), capsys)
+    assert code == 0
 
 
 def test_written_baseline_passes_its_own_check(tmp_path, capsys):

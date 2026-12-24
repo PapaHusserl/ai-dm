@@ -94,12 +94,20 @@ def test_repo_baseline_goblins3_is_the_k2_line():
 
 
 def test_repo_baseline_covers_the_whole_cellar_grid():
+    # К10.1: cellar -- уровни 1-10 (goblins3 остаётся 1-5)
     scene = repo_baseline()["cellar"]
     assert list(scene) == list(CLASSES)
     for class_id in CLASSES:
-        assert sorted(scene[class_id]) == [1, 2, 3, 4, 5]
+        assert sorted(scene[class_id]) == list(range(1, 11))
         for share in scene[class_id].values():
             assert 0 <= share <= 100
+
+
+def test_repo_baseline_levels_match_scene_levels():
+    data = repo_baseline()
+    for scene, levels in sim_grid.SCENE_LEVELS.items():
+        for class_id in CLASSES:
+            assert sorted(data[scene][class_id]) == list(levels)
 
 
 def test_repo_baseline_scene_order():
