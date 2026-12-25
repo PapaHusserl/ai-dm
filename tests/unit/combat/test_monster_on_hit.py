@@ -326,3 +326,133 @@ def test_rider_accepts_a_full_description():
 def test_rider_condition_is_required():
     with pytest.raises(ValidationError):
         HitRider(save="con", dc=10)
+
+
+# К10.6: повторный спасбросок у эффекта статблока (docs/plan-k10.md, «Правки по ходу»).
+#   HitRider.repeat_save: bool = False; true без save/dc -- ValidationError. При наложенном
+#   состоянии цель получает ActiveEffect(kind="held", id="on_hit:<действие>", source=бьющий,
+#   params ability/dc/condition/name, expires как у состояния). repeat_saves в конце хода цели:
+#   успех снимает состояние (id == condition, source == source эффекта) и эффект, лог
+#   «<цель>: <имя> кончается»; провал держит.
+REPEAT = {**PARALYZE, "repeat_save": True}
+
+
+def held(engine, ref="hero"):
+    return [e for e in creature(engine, ref).active_effects if e.kind == "held"]
+
+
+def end_turn_save(engine, ref="hero"):
+    from ai_dm.combat.actions.cast_conditions import repeat_saves
+
+    repeat_saves(engine, ref)
+
+
+def test_repeat_save_defaults_to_false():
+    assert HitRider(condition="prone").repeat_save is False
+
+
+def test_repeat_save_needs_save_and_dc():
+    with pytest.raises(ValidationError):
+        HitRider(condition="prone", repeat_save=True)
+
+
+def test_repeat_save_accepts_save_and_dc():
+    assert HitRider(**REPEAT).repeat_save is True
+
+
+def test_failed_save_adds_the_held_effect(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5], d6=[1]), REPEAT)
+    strike(engine)
+    effect = held(engine)[0]
+    assert (effect.id, effect.source, effect.params) == (
+        "on_hit:bite", "ghoul",
+        {"ability": "con", "dc": 10, "condition": "paralyzed", "name": "bite"},
+    )
+
+
+def test_held_effect_expires_like_the_condition(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5], d6=[1]), REPEAT)
+    strike(engine)
+    assert held(engine)[0].expires == creature(engine, "hero").conditions[0].expires
+
+
+def test_passed_first_save_adds_no_held_effect(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 6], d6=[1]), REPEAT)
+    strike(engine)
+    assert held(engine) == []
+
+
+def test_rider_without_repeat_save_adds_no_held_effect(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5], d6=[1]), PARALYZE)
+    strike(engine)
+    assert held(engine) == []
+
+
+def test_repeat_save_success_lifts_the_condition(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 6], d6=[1]), REPEAT)
+    strike(engine)
+    end_turn_save(engine)
+    assert conds(engine) == []
+
+
+def test_repeat_save_success_removes_the_held_effect(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 6], d6=[1]), REPEAT)
+    strike(engine)
+    end_turn_save(engine)
+    assert held(engine) == []
+
+
+def test_repeat_save_success_is_logged(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 6], d6=[1]), REPEAT)
+    strike(engine)
+    end_turn_save(engine)
+    assert any(line.endswith(": bite кончается") for line in engine.state.log)
+
+
+def test_repeat_save_failure_keeps_the_condition(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 5], d6=[1]), REPEAT)
+    strike(engine)
+    end_turn_save(engine)
+    assert conds(engine) == [("paralyzed", "ghoul")]
+
+
+def test_repeat_save_failure_keeps_the_held_effect(registry, cfg):
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 5], d6=[1]), REPEAT)
+    strike(engine)
+    end_turn_save(engine)
+    assert len(held(engine)) == 1
+
+
+def test_repeat_save_rolls_through_next_turn(registry, cfg):
+    # конец хода цели в engine.next_turn: успех снимает состояние
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 6], d6=[1]), REPEAT)
+    strike(engine)
+    engine.state.turn_index = engine.state.initiative_order.index("hero")
+    engine.next_turn()
+    assert conds(engine) == []
+
+
+def test_repeat_save_leaves_the_same_condition_from_another_source(registry, cfg):
+    from ai_dm.state.creature import AppliedCondition
+
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 6], d6=[1]), REPEAT)
+    strike(engine)
+    creature(engine, "hero").conditions.append(AppliedCondition(id="paralyzed", source="other"))
+    end_turn_save(engine)
+    assert conds(engine) == [("paralyzed", "other")]
+
+
+def test_repeat_save_rolls_for_the_effect_after_a_statblock_one(registry, cfg):
+    from ai_dm.state.creature import ActiveEffect, AppliedCondition
+
+    engine = fight(registry, cfg, ScriptedRng(d20=[15, 5, 6, 6], d6=[1]), REPEAT)
+    strike(engine)
+    hero = creature(engine, "hero")
+    hero.conditions.append(AppliedCondition(id="prone", source="ghoul"))
+    first = held(engine)[0]
+    hero.active_effects.append(ActiveEffect(
+        id="on_hit:claw", source="ghoul", kind="held", expires=first.expires,
+        params={"ability": "con", "dc": 10, "condition": "prone", "name": "claw"},
+    ))
+    end_turn_save(engine)
+    assert (conds(engine), held(engine)) == ([], [])

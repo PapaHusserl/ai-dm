@@ -19,11 +19,15 @@ class HitRider(ContentModel):
     damage_type: str | None = None
     # на кого не действует: тип существа монстра или id вида героя (упырь: нежить и эльфы)
     exempt: list[str] = []
+    # повтор спасброска в конце каждого хода цели, успех снимает состояние
+    repeat_save: bool = False
 
     @model_validator(mode="after")
     def check_pairs(self):
         if (self.save is None) != (self.dc is None):
             raise ValueError("on_hit: save и dc вместе")
+        if self.repeat_save and self.save is None:
+            raise ValueError("on_hit: repeat_save без save")
         if (self.dice is None) != (self.damage_type is None):
             raise ValueError("on_hit: dice и damage_type вместе")
         return self

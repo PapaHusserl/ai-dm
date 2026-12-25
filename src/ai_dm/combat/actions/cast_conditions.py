@@ -127,6 +127,19 @@ def release_held(engine, target_ref, effect) -> None:
     ]
 
 
+def repeat_rider(engine, ref, effect) -> None:
+    # эффект статблока (on_hit с repeat_save): успех снимает его состояние от того же источника
+    if engine.save(ref, effect.params["ability"], effect.params["dc"]).outcome != "success":
+        return
+    creature = engine.creature(ref)
+    creature.conditions = [
+        c for c in creature.conditions
+        if not (c.id == effect.params["condition"] and c.source == effect.source)
+    ]
+    creature.active_effects.remove(effect)
+    engine.log(f"  {engine.name(ref)}: {effect.params['name']} кончается")
+
+
 def repeat_saves(engine, ref) -> None:
     # конец хода цели: повторный спасбросок удержанного (Р10); успех снимает заклинание,
     # провал у двухстадийного (Усыпление) -- «без сознания»
@@ -137,6 +150,9 @@ def repeat_saves(engine, ref) -> None:
         if e.kind == "held" and not e.params.get("lasting")
     ]
     for effect in held:
+        if "name" in effect.params:
+            repeat_rider(engine, ref, effect)
+            continue
         spell = engine.registry.get("spell", effect.id)
         if engine.save(ref, effect.params["ability"], effect.params["dc"]).outcome == "success":
             release_held(engine, ref, effect)

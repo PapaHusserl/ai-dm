@@ -1,7 +1,7 @@
 from ai_dm.rules import countercharm
 from ai_dm.rules.modifiers.base import Modifier
 from ai_dm.rules.modifiers.conditions import with_implied
-from ai_dm.state.creature import AppliedCondition, Expiry
+from ai_dm.state.creature import ActiveEffect, AppliedCondition, Expiry
 
 # ходовых раундов в минуте
 MINUTE_ROUNDS = 10
@@ -133,4 +133,17 @@ def on_hit(engine, pair, info, dealt, provoked=False):
     if engine.impose(target_ref, condition):
         word = engine.registry.get("condition", rider.condition).name
         engine.log(f"  {engine.name(target_ref)}: {word.lower()}")
+        if rider.repeat_save:
+            hold_rider(engine, target_ref, condition, rider, info.name)
     return dealt
+
+
+def hold_rider(engine, target_ref, condition, rider, name) -> None:
+    # повтор спасброска в конце хода цели -- общим механизмом заклинаний (repeat_saves)
+    params = {"ability": rider.save, "dc": rider.dc, "condition": rider.condition, "name": name}
+    engine.creature(target_ref).active_effects.append(
+        ActiveEffect(
+            id=f"on_hit:{name}", source=condition.source, kind="held", params=params,
+            expires=condition.expires,
+        )
+    )
