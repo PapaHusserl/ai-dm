@@ -319,3 +319,22 @@ def test_unknown_scenario_still_raises_with_hero(registry, cfg):
 
     with pytest.raises(ValueError):
         build_scenario("nope", registry, cfg, 1, hero=build_hero("fighter", 1, registry))
+
+
+# К10.5: сцена lair
+
+def test_scenarios_list_the_lair():
+    assert SCENARIOS == ("goblins3", "cellar", "lair")
+
+
+def test_build_scenario_lair_has_the_lair_group(registry, cfg):
+    scenario = build_scenario("lair", registry, cfg, 1)
+    assert set(scenario.state.groups) == {"party", "lair"}
+    assert [z.id for z in scenario.state.zones] == ["entrance", "hall", "den"]
+
+
+def test_cli_lair_prints_the_log_and_the_outcome(capsys):
+    code = main(["--scenario", "lair", "--seed", "1"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "outcome:" in out and len(out.splitlines()) > 1

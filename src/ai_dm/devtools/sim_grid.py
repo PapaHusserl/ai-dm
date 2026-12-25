@@ -11,11 +11,12 @@ from ai_dm.devtools.grid_heroes import CLASSES, build_hero
 from ai_dm.devtools.sim_combat import build_scenario, simulate
 from ai_dm.game.difficulty import DIFFICULTIES
 
-# сцены сетки: имя сценария sim_combat; cellar -- подвал Вейла, состав по бюджету боя
-SCENES = {"goblins3": "goblins3", "cellar": "cellar"}
+# сцены сетки: имя сценария sim_combat; cellar -- подвал Вейла, состав по бюджету боя;
+# lair -- вожак со свитой, бюджет high
+SCENES = {"goblins3": "goblins3", "cellar": "cellar", "lair": "lair"}
 LEVELS = range(1, 11)
 # уровни, которые считает сцена; goblins3 для 6-10 слишком лёгкая (К10, решение 2)
-SCENE_LEVELS = {"goblins3": range(1, 6), "cellar": range(1, 11)}
+SCENE_LEVELS = {"goblins3": range(1, 6), "cellar": range(1, 11), "lair": range(6, 11)}
 BASELINE_PATH = Path(__file__).resolve().parents[3] / "devtools" / "sim_grid_baseline.yaml"
 DEFAULT_SEEDS = 200
 DEFAULT_TOLERANCE_PP = 10

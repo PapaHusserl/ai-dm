@@ -111,4 +111,4 @@ def test_repo_baseline_levels_match_scene_levels():
 
 
 def test_repo_baseline_scene_order():
-    assert list(repo_baseline())[2:] == ["goblins3", "cellar"]
+    assert list(repo_baseline())[2:] == ["goblins3", "cellar", "lair"]

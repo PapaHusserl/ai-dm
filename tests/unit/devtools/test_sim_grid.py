@@ -57,7 +57,7 @@ def run_main(argv, capsys):
 # константы
 
 def test_scenes_and_levels():
-    assert SCENES == {"goblins3": "goblins3", "cellar": "cellar"}
+    assert SCENES == {"goblins3": "goblins3", "cellar": "cellar", "lair": "lair"}
     assert list(LEVELS) == list(range(1, 11))
 
 
@@ -66,9 +66,21 @@ def test_scenes_and_levels():
 def test_scene_levels_goblins3_1_to_5_cellar_1_to_10():
     from ai_dm.devtools.sim_grid import SCENE_LEVELS
 
-    assert list(SCENE_LEVELS) == ["goblins3", "cellar"]
+    assert list(SCENE_LEVELS) == ["goblins3", "cellar", "lair"]
     assert list(SCENE_LEVELS["goblins3"]) == [1, 2, 3, 4, 5]
     assert list(SCENE_LEVELS["cellar"]) == list(range(1, 11))
+    assert list(SCENE_LEVELS["lair"]) == [6, 7, 8, 9, 10]
+
+
+def test_run_grid_lair_runs_only_levels_6_to_10(registry, cfg, monkeypatch):
+    monkeypatch.setattr(sim_grid, "run_cell", lambda *args, **kwargs: Cell(1, 0, 0, 1.0))
+    rows = run_grid((registry, cfg), (["fighter"], [1, 5, 6, 10], ["lair"]), range(1))
+    assert [(r.scene, r.level) for r in rows] == [("lair", 6), ("lair", 10)]
+
+
+def test_run_cell_lair_builds_the_lair_scene(registry, cfg):
+    cell = run_cell(("fighter", 6, "lair"), (registry, cfg), range(2))
+    assert cell.total == 2
 
 
 def test_run_grid_skips_cells_outside_the_scene_levels(registry, cfg, monkeypatch):
@@ -439,12 +451,14 @@ def test_main_runs_the_classes_and_levels_asked(tmp_path, capsys):
     assert len(cells) == 4
 
 
-def test_main_default_grid_is_60_cells_of_goblins3_and_120_of_cellar(capsys, monkeypatch):
-    # К10.1: 12 классов × свои уровни сцены (goblins3 1-5, cellar 1-10)
+def test_main_default_grid_is_60_cells_of_goblins3_120_of_cellar_and_60_of_lair(
+    capsys, monkeypatch
+):
+    # К10.5: 12 классов × свои уровни сцены (goblins3 1-5, cellar 1-10, lair 6-10)
     monkeypatch.setattr(sim_grid, "run_cell", lambda *args, **kwargs: Cell(1, 0, 0, 1.0))
     code, out = run_main(["--seeds", "1"], capsys)
     assert code == 0
-    assert len([line for line in out.splitlines() if " ур.:" in line]) == 180
+    assert len([line for line in out.splitlines() if " ур.:" in line]) == 240
 
 
 def test_main_default_levels_are_1_to_10(capsys, monkeypatch):
@@ -492,7 +506,7 @@ def test_main_passes_seeds_and_difficulty(capsys, monkeypatch):
     assert list(seen["seeds"]) == list(range(7))
     assert seen["classes"] == ["rogue"]
     assert seen["levels"] == [2, 3]
-    assert seen["scenes"] == ["goblins3", "cellar"]
+    assert seen["scenes"] == ["goblins3", "cellar", "lair"]
     assert seen["difficulty"] == "hard"
 
 
