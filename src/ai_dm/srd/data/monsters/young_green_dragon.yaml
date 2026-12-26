@@ -1,0 +1,51 @@
+id: young_green_dragon
+name: Молодой зелёный дракон
+source: srd-5.2
+license: CC-BY-4.0
+size: large
+creature_type: dragon
+speed_ft: 40
+fly_ft: 80
+skills:
+  deception: 5
+  perception: 7
+  stealth: 4
+ac: 18
+hp: 136
+hp_dice: 16d10+48
+cr: '8'
+abilities:
+  str: 19
+  dex: 12
+  con: 17
+  int: 16
+  wis: 13
+  cha: 15
+damage_immunities:
+- poison
+condition_immunities:
+- poisoned
+multiattack:
+- action: Разрыв
+  count: 3
+actions:
+- name: Разрыв
+  kind: melee
+  attack_bonus: 7
+  reach_ft: 10
+  damage_dice: 2d6+4
+  damage_type: slashing
+  extra_damage_dice: 2d6
+  extra_damage_type: poison
+- name: Ядовитое дыхание
+  kind: area
+  description: Тел СЛ 14, все в конусе 30 фт., 12к6 яда; успех -- половина.
+  recharge: 5
+  area:
+    target: cone
+    size_ft: 30
+    save: con
+    dc: 14
+    dice: 12d6
+    damage_type: poison
+# черта без движка, только текст: Амфибия -- дышит воздухом и водой.

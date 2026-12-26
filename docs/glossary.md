@@ -97,6 +97,11 @@
 | Wyvern | Виверна | `wyvern` | К10.3 |
 | Stone Giant | Каменный великан | `stone_giant` | К10.3 |
 | Frost Giant | Морозный великан | `frost_giant` | К10.3 |
+| Hell Hound | Адская гончая | `hell_hound` | К10.7 |
+| Young White Dragon | Молодой белый дракон | `young_white_dragon` | К10.7 |
+| Young Green Dragon | Молодой зелёный дракон | `young_green_dragon` | К10.7 |
+| Rend | Разрыв | — | атака драконов, К10.7 |
+| Recharge | Перезарядка | `recharge` | к6 в начале хода монстра, К10.7 |
 | Steam Mephit | Паровой мефит | `steam_mephit` | К7д |
 | Dust Mephit | Пылевой мефит | `dust_mephit` | К7д |
 | Magmin | Магмин | `magmin` | К7д |

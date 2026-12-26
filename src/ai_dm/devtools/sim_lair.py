@@ -7,7 +7,10 @@ from ai_dm.state.combat import CombatState, Group, Participant, Zone
 from ai_dm.state.world import WorldState
 
 # вожаки логова, от дешёвых к дорогим; равные по цене чередуются по seed
-LAIR_BOSSES = ("ettin", "troll", "hill_giant", "wyvern", "stone_giant")
+LAIR_BOSSES = (
+    "ettin", "troll", "hill_giant", "wyvern", "young_white_dragon", "stone_giant",
+    "young_green_dragon",
+)
 # свита вожака, порядок жадного набора
 LAIR_RETINUE = ("dire_wolf", "wolf", "goblin_warrior")
 # ПО, оставляемые свите сверх цены вожака

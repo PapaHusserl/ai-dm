@@ -1,0 +1,47 @@
+id: hell_hound
+name: Адская гончая
+source: srd-5.2
+license: CC-BY-4.0
+size: medium
+creature_type: fiend
+speed_ft: 50
+skills:
+  perception: 5
+ac: 15
+hp: 58
+hp_dice: 9d8+18
+cr: '3'
+abilities:
+  str: 17
+  dex: 12
+  con: 14
+  int: 6
+  wis: 13
+  cha: 6
+damage_immunities:
+- fire
+traits:
+- pack_tactics
+multiattack:
+- action: Укус
+  count: 2
+actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 5
+  reach_ft: 5
+  damage_dice: 1d8+3
+  damage_type: piercing
+  extra_damage_dice: 1d6
+  extra_damage_type: fire
+- name: Огненное дыхание
+  kind: area
+  description: Лов СЛ 12, все в конусе 15 фт., 5к6 огня; успех -- половина.
+  recharge: 5
+  area:
+    target: cone
+    size_ft: 15
+    save: dex
+    dc: 12
+    dice: 5d6
+    damage_type: fire

@@ -34,7 +34,6 @@ WOLVES = ["dire_wolf", "wolf", "wolf"]
 CASTS = {
     6: ["ettin", *WOLVES],
     7: ["ettin", "dire_wolf", "dire_wolf", "dire_wolf"],
-    9: ["wyvern", *WOLVES],
     10: ["stone_giant", "dire_wolf"],
 }
 
@@ -42,7 +41,12 @@ CASTS = {
 def test_constants():
     from ai_dm.devtools.sim_lair import LAIR_BOSSES, LAIR_RESERVE, LAIR_RETINUE
 
-    assert LAIR_BOSSES == ("ettin", "troll", "hill_giant", "wyvern", "stone_giant")
+    # К10.7: к вожакам добавлены оба молодых дракона (порядок равных по цене не фиксирован)
+    assert set(LAIR_BOSSES) == {
+        "ettin", "troll", "hill_giant", "wyvern", "young_white_dragon", "stone_giant",
+        "young_green_dragon",
+    }
+    assert len(LAIR_BOSSES) == 7
     assert LAIR_RETINUE == ("dire_wolf", "wolf", "goblin_warrior")
     assert LAIR_RESERVE == 200
 
@@ -59,7 +63,35 @@ def test_boss_costs_match_the_plan(registry):
     from ai_dm.devtools.sim_lair import LAIR_BOSSES
     from ai_dm.rules.encounter import enemy_cost
 
-    assert [enemy_cost(m, registry) for m in LAIR_BOSSES] == [1100, 1800, 1800, 2300, 2900]
+    assert [enemy_cost(m, registry) for m in LAIR_BOSSES] == [
+        1100, 1800, 1800, 2300, 2300, 2900, 3900,
+    ]
+
+
+def test_young_dragons_are_lair_bosses():
+    from ai_dm.devtools.sim_lair import LAIR_BOSSES
+
+    assert "young_white_dragon" in LAIR_BOSSES
+    assert "young_green_dragon" in LAIR_BOSSES
+
+
+def test_white_dragon_alternates_with_the_wyvern_by_seed(registry):
+    from ai_dm.devtools.sim_lair import lair_boss
+
+    picks = [lair_boss(2600, seed, registry) for seed in range(6)]
+    assert set(picks) == {"wyvern", "young_white_dragon"}
+    assert picks[0] == picks[2] == picks[4] != picks[1] == picks[3] == picks[5]
+
+
+def test_green_dragon_is_picked_only_by_a_huge_budget(registry):
+    from ai_dm.devtools.sim_lair import lair_boss
+
+    assert lair_boss(4100, 0, registry) == "young_green_dragon"
+    assert lair_boss(4099, 0, registry) != "young_green_dragon"
+
+
+def test_lair_never_picks_the_green_dragon_at_level_10(registry, cfg):
+    assert enemies(build(registry, cfg, level=10))[0] == "stone_giant"
 
 
 # lair_boss
@@ -75,12 +107,10 @@ def test_boss_costs_match_the_plan(registry):
         (2100, 2, "troll"),
         (2100, 1, "hill_giant"),
         (2499, 5, "hill_giant"),
-        (2500, 0, "wyvern"),
-        (2600, 1, "wyvern"),
-        (3099, 2, "wyvern"),
         (3100, 1, "stone_giant"),
         (3100, 2, "stone_giant"),
-        (10000, 7, "stone_giant"),
+        (4099, 7, "stone_giant"),
+        (10000, 7, "young_green_dragon"),
     ],
 )
 def test_lair_boss_table(registry, budget, seed, expected):
@@ -119,9 +149,16 @@ def test_lair_boss_is_deterministic(registry):
 
 # build_lair: состав по уровням
 
-@pytest.mark.parametrize("level", [6, 7, 9, 10])
+@pytest.mark.parametrize("level", [6, 7, 10])
 def test_cast_by_level(registry, cfg, level):
     assert enemies(build(registry, cfg, level=level)) == CASTS[level]
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+def test_level_9_boss_is_wyvern_or_white_dragon(registry, cfg, seed):
+    boss, *retinue = enemies(build(registry, cfg, level=9, seed=seed))
+    assert boss in ("wyvern", "young_white_dragon")
+    assert retinue == WOLVES
 
 
 @pytest.mark.parametrize(

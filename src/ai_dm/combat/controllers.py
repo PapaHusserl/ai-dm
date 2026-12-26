@@ -124,7 +124,10 @@ class EngineTactics:
             for option in options:
                 if option.kind == kind:
                     return option.id
-        return None
+        # заряженное дыхание или паутина (К10.7) -- раньше мультиатаки
+        from ai_dm.combat.actions.area_pick import pick
+
+        return pick(self.engine, options, ref)
 
     def pick_shove(self, options, ref):
         # монстр сталкивает цель в зону ниже (большая разница высот лучше), раз за бой,

@@ -30,4 +30,14 @@ actions:
   damage_type: piercing
   extra_damage_dice: 2d6
   extra_damage_type: poison
-# действие без движка, только текст: Паутина (перезарядка 5-6): Лов СЛ 13, цель в 60 фт., провал -- опутана, пока паутина цела (КД 10, 5 HP, уязвима к огню).
+- name: Паутина
+  kind: area
+  description: Лов СЛ 13, одна цель в 60 фт.; провал -- опутана, пока не вырвется (Сила, Атлетика, СЛ 13).
+  recharge: 5
+  area:
+    target: one
+    range_ft: 60
+    save: dex
+    dc: 13
+    condition: restrained
+    web: true

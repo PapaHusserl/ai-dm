@@ -33,6 +33,33 @@ class HitRider(ContentModel):
         return self
 
 
+class AreaAction(ContentModel):
+    # действие спасброском без атаки (дыхание, паутина): cone -- все в зонах конуса, кроме себя;
+    # one -- одна цель в range_ft; успех -- половина урона и нет состояния
+    target: Literal["cone", "one"] = "cone"
+    size_ft: int = 15
+    range_ft: int = 60
+    save: Ability
+    dc: int
+    dice: str | None = None
+    damage_type: str | None = None
+    condition: str | None = None
+    # source_turn -- до конца следующего хода монстра; None -- пока не снимут
+    duration: Literal["source_turn"] | None = None
+    # паутина: освобождение действием, проверка Силы (Атлетика) против dc
+    web: bool = False
+
+    @model_validator(mode="after")
+    def check_pairs(self):
+        if (self.dice is None) != (self.damage_type is None):
+            raise ValueError("area: dice и damage_type вместе")
+        if self.dice is None and self.condition is None:
+            raise ValueError("area: нужен урон или состояние")
+        if self.web and self.condition is None:
+            raise ValueError("area: web без condition")
+        return self
+
+
 class MonsterAction(ContentModel):
     name: str
     description: str = ""
@@ -51,11 +78,18 @@ class MonsterAction(ContentModel):
     range_long_ft: int | None = None
     # оружие из srd/data/weapons, если действие -- удар предметом (его можно выбить)
     weapon_id: str | None = None
+    # перезарядка: в начале хода к6 >= recharge -- снова доступно (5 -- «5–6», 6 -- «6»)
+    recharge: int | None = None
+    area: AreaAction | None = None
 
     @model_validator(mode="after")
     def check_extra(self):
         if (self.extra_damage_dice is None) != (self.extra_damage_type is None):
             raise ValueError("extra_damage_dice и extra_damage_type вместе")
+        if self.recharge is not None and self.area is None:
+            raise ValueError("recharge без area")
+        if self.recharge is not None and not 2 <= self.recharge <= 6:
+            raise ValueError("recharge: от 2 до 6")
         return self
 
 

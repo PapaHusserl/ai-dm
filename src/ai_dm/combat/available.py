@@ -14,6 +14,7 @@ from ai_dm.combat import (
     tempo,
 )
 from ai_dm.combat.actions import (
+    area_pick,
     barbarian,
     blessed,
     breath,
@@ -550,7 +551,19 @@ def escape_options(engine, ref) -> list[ActionOption]:
                 params={"spell": spell.id},
             )
         )
-    return result
+    return result + web_escape_options(engine, ref)
+
+
+def web_escape_options(engine, ref) -> list[ActionOption]:
+    # опутанный паутиной монстра (К10.7) рвёт её: Сила (Атлетика) против СЛ паутины
+    return [
+        ActionOption(
+            id=f"escape:web:{e.id}", kind="escape",
+            label=f"Вырваться: {e.params['name']} (Сила, Атлетика, СЛ {e.params['dc']})",
+            params={"web": e.id},
+        )
+        for e in engine.creature(ref).active_effects if e.kind == "web"
+    ]
 
 
 def parley_options(engine, ref) -> list[ActionOption]:
@@ -1128,6 +1141,7 @@ def list_options(engine, ref) -> list[ActionOption]:
     if p.turn.action:
         options += multiattack_options(engine, ref)
     options += cast_options(engine, ref) + breath.breath_options(engine, ref)
+    options += area_pick.area_options(engine, ref)
     options += move_options(engine, ref)
     options += bonus_actions(engine, ref) + strike_options(engine, ref)
     options += reckless_options(engine, ref) + monk_choice_options(engine, ref)

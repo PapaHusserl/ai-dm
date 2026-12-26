@@ -48,6 +48,7 @@ from ai_dm.combat.actions import (
     parley,
     polymorph,
     rebuke,
+    recharge,
     rogue,
     sorcerer,
     standard,
@@ -149,6 +150,7 @@ PERFORM = {
     "summon_move": summons.summon_move,
     "escape": standard.escape,
     "breath": breath.perform,
+    "area": recharge.perform,
     "smite": paladin.smite,
     "smite_skip": paladin.skip,
     "lay_on_hands": paladin.lay_on_hands,
@@ -535,6 +537,7 @@ class CombatEngine:
             fighter.heroic_warrior(self, ref)
             stand_up(self, ref)
             tempo.start_turn(self, ref)
+            recharge.start_turn(self, ref)
             paladin_channel.abjure_turn(self, ref)
             zone_effects.sleet_prone(self, ref)
             return events + move.hazard_check(self, ref)

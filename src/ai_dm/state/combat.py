@@ -100,6 +100,8 @@ class Participant(BaseModel):
     name: str = ""
     # None -- не задано, по статблоку
     equipment: Equipment | None = None
+    # id разряженных действий с перезарядкой (К10.7); пусто -- всё заряжено
+    spent: list[str] = Field(default_factory=list)
 
 
 class Group(BaseModel):

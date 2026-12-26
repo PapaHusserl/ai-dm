@@ -23,6 +23,12 @@ def check_action(action, id, has, bad) -> None:
     check_type(id, "actions", action.extra_damage_type, bad)
     for dice in (action.damage_dice, action.advantage_damage_dice, action.extra_damage_dice):
         check_dice(id, "actions", dice, bad)
+    area = action.area
+    if area is not None:
+        if area.condition is not None and not has("condition", area.condition):
+            bad("monster", id, "area", f"неизвестное состояние '{area.condition}'")
+        check_type(id, "area", area.damage_type, bad)
+        check_dice(id, "area", area.dice, bad)
     rider = action.on_hit
     if rider is None:
         return
