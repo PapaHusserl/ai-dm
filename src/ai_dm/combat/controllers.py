@@ -73,6 +73,12 @@ class EngineTactics:
             chosen = self.pick_early(options, ref)
             if chosen is not None:
                 return chosen
+        # Коготь упыря, пока цель не парализована (К10.8) -- раньше мультиатаки
+        from ai_dm.combat.actions import rider_pick
+
+        rider = rider_pick.pick(self.engine, options, ref)
+        if rider is not None:
+            return rider
         if "multiattack" in ids:
             return "multiattack"
         attack = self.pick_attack(options, ref)

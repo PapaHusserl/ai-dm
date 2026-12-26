@@ -26,8 +26,15 @@ condition_immunities:
 - poisoned
 traits:
 - stench
-# порядок действий намеренный: Коготь (паралич) первым, иначе ИИ его не использует
 actions:
+- name: Укус
+  kind: melee
+  attack_bonus: 5
+  reach_ft: 5
+  damage_dice: 1d8+3
+  damage_type: piercing
+  extra_damage_dice: 2d8
+  extra_damage_type: necrotic
 - name: Коготь
   kind: melee
   attack_bonus: 5
@@ -41,11 +48,3 @@ actions:
     duration: target_turn
     exempt:
     - undead
-- name: Укус
-  kind: melee
-  attack_bonus: 5
-  reach_ft: 5
-  damage_dice: 1d8+3
-  damage_type: piercing
-  extra_damage_dice: 2d8
-  extra_damage_type: necrotic
